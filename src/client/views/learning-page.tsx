@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import type { LearningClientState, LearningPageProps } from '../contracts';
 import { diagramCss } from '../diagram';
 import { markdownCss } from '../markdown';
+import { refinedCss } from '../refined-styles';
 import { learningCss } from '../styles';
 import { BlindResultView, BlindSelectView, BlindSessionView } from './blind-views';
 import { ImportDialog } from './import-dialog';
@@ -30,7 +31,7 @@ import { UnresolvedView } from './unresolved-view';
  * 避免在作答期间暴露其他问题与来源信息。
  */
 
-const pageStyles = [learningCss, diagramCss, markdownCss].join('\n');
+const pageStyles = [learningCss, refinedCss, diagramCss, markdownCss].join('\n');
 
 /** 稳定恒等选择器：把整个状态切片交给根组件，再由纯选择器派生只读视图数据。 */
 function selectWholeState(state: LearningClientState): LearningClientState {
@@ -180,7 +181,7 @@ export function LearningPage(props: LearningPageProps): ReactElement {
                 : state.view === 'blind-select'
                   ? '从复习队列选择 3 至 5 道题；盲测只显示问题、进度与自评。'
                   : '只显示当前问题、进度与自评。'
-              : '可回溯的追问式学习、复述讲解与间隔复习'}
+              : '追问、复述与间隔复习'}
           </p>
         </div>
         <div className="dsh-learning-header-actions">

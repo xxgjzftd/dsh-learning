@@ -364,8 +364,7 @@ export function AnswerSection({
             </button>
           </div>
           <p className="dsh-learning-hint">
-            选中回答中的文字后点击「追问」或「图示解释」；未选中时「图示解释」按整段回答生成。
-            也可以点击下方的可追问概念。
+            选中文字后点击「追问」或「图示解释」；未选中时「图示解释」按整段回答生成。
           </p>
           {selectionHint === null ? null : (
             <p

@@ -141,3 +141,48 @@ describe('补充回归：当前路径折叠与回答区局部状态', () => {
     await host.close()
   })
 })
+
+describe('补充回归：精简版式与默认收起的辅助区', () => {
+  it('总览不再展示长说明，追问树与管理区默认收起且保留全部控件与节点', async () => {
+    const host = await createSystemHost({ initial: uiData(), now: '2026-01-10T04:00:00.000Z' })
+    await openPage(host, { timeZone: SHANGHAI })
+
+    expect(screen.queryByTestId('overview-guide')).toBeNull()
+    expect(screen.getByTestId('overview-view').textContent).not.toContain('学习路径')
+
+    await clickTestId('tree-open-tree-1')
+    expect(screen.queryByRole('complementary', { name: '追问树导航' })).toBeNull()
+    expect(screen.queryByTestId('node-path')).toBeNull()
+    expect(screen.queryByTestId('node-root-question-block')).toBeNull()
+    expect(screen.getByTestId('node-root-question').textContent).toBe('R 根问题')
+    expect(screen.getByTestId('node-understanding').textContent).not.toContain('当前：')
+
+    const fullTree = screen.getByTestId('full-tree') as HTMLDetailsElement
+    expect(fullTree.tagName).toBe('DETAILS')
+    expect(fullTree.open).toBe(false)
+    expect(within(fullTree).getByTestId('tree-node-item-node-r')).toBeTruthy()
+    expect(within(fullTree).getByTestId('tree-node-item-node-a1')).toBeTruthy()
+    expect(within(fullTree).getByTestId('tree-node-item-node-b1')).toBeTruthy()
+    expect(within(fullTree).getByTestId('tree-toggle-node-b')).toBeTruthy()
+
+    const topicDetails = screen.getByTestId('nav-topic-details') as HTMLDetailsElement
+    const dataDetails = screen.getByTestId('nav-data-details') as HTMLDetailsElement
+    expect(topicDetails.tagName).toBe('DETAILS')
+    expect(dataDetails.tagName).toBe('DETAILS')
+    expect(topicDetails.open).toBe(false)
+    expect(dataDetails.open).toBe(false)
+    expect(screen.getByTestId('topic-name-input')).toBeTruthy()
+    expect(screen.getByTestId('nav-blind-start')).toBeTruthy()
+    expect(screen.getByTestId('export-button')).toBeTruthy()
+    expect(screen.getByTestId('import-input')).toBeTruthy()
+
+    await clickTestId('tree-node-node-a1')
+    expect(screen.getByTestId('node-current-question').textContent).toBe('A1 问题')
+    const path = screen.getByTestId('node-path')
+    expect(within(path).getAllByRole('listitem')).toHaveLength(3)
+    expect(path.querySelector('[aria-current="page"]')?.textContent).toContain('A1 问题')
+    expect(screen.getByTestId('node-root-question').textContent).toBe('R 根问题')
+
+    await host.close()
+  })
+})

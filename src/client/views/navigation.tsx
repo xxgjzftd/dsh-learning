@@ -17,9 +17,10 @@ import { TopicManager } from './topic-manager';
 /**
  * 常驻学习导航。
  *
- * 包含根问题提问区、全局未解与到期计数入口、主题筛选与追问树列表、主题管理、
- * 盲测入口与导入导出。主题筛选只作用于追问树列表，不改变全局计数与待复习数据。
- * 复习会话与盲测会话使用专注布局，不渲染本导航，避免在作答与会话期间暴露来源问题。
+ * 根问题提问区、全局未解与到期入口、主题筛选与追问树列表常驻显示；主题管理、盲测与
+ * 导入导出默认收起，收起时仍保留全部控件与可访问名称。主题筛选只作用于追问树列表，
+ * 不改变全局计数与待复习数据。复习会话与盲测会话使用专注布局，不渲染本导航，避免
+ * 在作答与会话期间暴露来源问题。
  */
 export function Navigation({
   state,
@@ -35,8 +36,6 @@ export function Navigation({
   const importId = useId();
   const questionHeadingId = useId();
   const treeHeadingId = useId();
-  const topicHeadingId = useId();
-  const dataHeadingId = useId();
 
   if (data === undefined) {
     return null;
@@ -107,7 +106,10 @@ export function Navigation({
         </button>
       </div>
 
-      <section className="dsh-learning-nav-section" aria-labelledby={questionHeadingId}>
+      <section
+        className="dsh-learning-nav-section dsh-learning-nav-section-first"
+        aria-labelledby={questionHeadingId}
+      >
         <h2 id={questionHeadingId} className="dsh-learning-nav-heading">
           提问
         </h2>
@@ -118,7 +120,7 @@ export function Navigation({
           <textarea
             id={rootInputId}
             className="dsh-learning-textarea"
-            rows={3}
+            rows={2}
             placeholder="输入你想弄懂的问题…"
             value={state.rootQuestionDraft}
             disabled={rootLocked}
@@ -147,7 +149,6 @@ export function Navigation({
             >
               {rootRunning ? '正在生成回答…' : '提交问题'}
             </button>
-            <span className="dsh-learning-hint">Ctrl + Enter 提交</span>
           </div>
         </form>
       </section>
@@ -180,7 +181,7 @@ export function Navigation({
           追问树
         </h2>
         <div className="dsh-learning-filter">
-          <label className="dsh-learning-field-label" htmlFor={filterId}>
+          <label className="dsh-learning-visually-hidden" htmlFor={filterId}>
             主题筛选
           </label>
           <select
@@ -200,7 +201,7 @@ export function Navigation({
               </option>
             ))}
           </select>
-          <span className="dsh-learning-hint" data-testid="tree-list-count">
+          <span className="dsh-learning-tree-count-hint" data-testid="tree-list-count">
             显示 {visibleTrees.length} / {summaries.length} 棵追问树
           </span>
         </div>
@@ -233,19 +234,19 @@ export function Navigation({
                   </button>
                   <p className="dsh-learning-nav-tree-counts">
                     <span>
-                      未解问题 <strong data-testid={`tree-unresolved-count-${tree.id}`}>{treeUnresolved}</strong>
+                      未解问题{' '}
+                      <strong data-testid={`tree-unresolved-count-${tree.id}`}>{treeUnresolved}</strong>
                     </span>
                     <span>
-                      到期复习 <strong data-testid={`tree-due-count-${tree.id}`}>{treeDue}</strong>
+                      到期复习{' '}
+                      <strong data-testid={`tree-due-count-${tree.id}`}>{treeDue}</strong>
                     </span>
                   </p>
                   <div className="dsh-learning-nav-tree-topic">
-                    <span className="dsh-learning-field-label" aria-hidden="true">
-                      归类
-                    </span>
                     <select
                       className="dsh-learning-select dsh-learning-select-small"
                       aria-label={`主题归类：${rootQuestion}`}
+                      title="设置主题归类"
                       value={tree.topicId ?? ''}
                       disabled={writesBlocked}
                       data-testid={`tree-topic-select-${tree.id}`}
@@ -269,68 +270,65 @@ export function Navigation({
         )}
       </section>
 
-      <section className="dsh-learning-nav-section" aria-labelledby={topicHeadingId}>
-        <h2 id={topicHeadingId} className="dsh-learning-nav-heading">
-          主题
-        </h2>
-        <TopicManager state={state} actions={actions} writesBlocked={writesBlocked} />
-      </section>
+      <details className="dsh-learning-nav-details" data-testid="nav-topic-details">
+        <summary className="dsh-learning-nav-details-summary">主题管理</summary>
+        <div className="dsh-learning-nav-details-body">
+          <TopicManager state={state} actions={actions} writesBlocked={writesBlocked} />
+        </div>
+      </details>
 
-      <section className="dsh-learning-nav-section" aria-labelledby={dataHeadingId}>
-        <h2 id={dataHeadingId} className="dsh-learning-nav-heading">
-          盲测与数据
-        </h2>
-        <div className="dsh-learning-nav-actions">
-          {state.view === 'blind-select' ? null : (
+      <details className="dsh-learning-nav-details" data-testid="nav-data-details">
+        <summary className="dsh-learning-nav-details-summary">盲测与数据</summary>
+        <div className="dsh-learning-nav-details-body">
+          <div className="dsh-learning-nav-actions">
+            {state.view === 'blind-select' ? null : (
+              <button
+                type="button"
+                className="dsh-learning-button"
+                onClick={() => actions.openBlindSelect()}
+                data-testid="nav-blind-start"
+              >
+                开始盲测
+              </button>
+            )}
             <button
               type="button"
               className="dsh-learning-button"
-              onClick={() => actions.openBlindSelect()}
-              data-testid="nav-blind-start"
+              aria-current={state.view === 'blind-result' ? 'page' : undefined}
+              onClick={() => actions.openBlindResult()}
+              data-testid="nav-blind-result"
             >
-              开始盲测
+              最近盲测结果
             </button>
-          )}
-          <button
-            type="button"
-            className="dsh-learning-button"
-            aria-current={state.view === 'blind-result' ? 'page' : undefined}
-            onClick={() => actions.openBlindResult()}
-            data-testid="nav-blind-result"
-          >
-            最近盲测结果
-          </button>
+          </div>
+          <div className="dsh-learning-data-actions">
+            <button
+              type="button"
+              className="dsh-learning-button"
+              disabled={state.exporting || state.importing || state.importConfirm !== null}
+              aria-busy={state.exporting}
+              onClick={() => void actions.exportArchive()}
+              data-testid="export-button"
+            >
+              <span role="status" aria-live="polite">
+                {state.exporting ? '正在导出…' : '导出学习数据'}
+              </span>
+            </button>
+            <label className="dsh-learning-field-label" htmlFor={importId}>
+              导入学习数据（ZIP）
+            </label>
+            <input
+              id={importId}
+              className="dsh-learning-file-input"
+              type="file"
+              accept=".zip,application/zip,application/x-zip-compressed"
+              disabled={state.importing || state.exporting || state.importConfirm !== null}
+              data-testid="import-input"
+              onChange={handleImportFile}
+            />
+          </div>
         </div>
-        <div className="dsh-learning-data-actions">
-          <button
-            type="button"
-            className="dsh-learning-button"
-            disabled={state.exporting || state.importing || state.importConfirm !== null}
-            aria-busy={state.exporting}
-            onClick={() => void actions.exportArchive()}
-            data-testid="export-button"
-          >
-            <span role="status" aria-live="polite">
-              {state.exporting ? '正在导出…' : '导出学习数据'}
-            </span>
-          </button>
-          <label className="dsh-learning-field-label" htmlFor={importId}>
-            导入学习数据（ZIP）
-          </label>
-          <input
-            id={importId}
-            className="dsh-learning-file-input"
-            type="file"
-            accept=".zip,application/zip,application/x-zip-compressed"
-            disabled={state.importing || state.exporting || state.importConfirm !== null}
-            data-testid="import-input"
-            onChange={handleImportFile}
-          />
-          <p className="dsh-learning-hint">
-            选择 ZIP 后先显示确认弹窗；取消或按 Escape 不会发送导入请求。
-          </p>
-        </div>
-      </section>
+      </details>
     </nav>
   );
 }

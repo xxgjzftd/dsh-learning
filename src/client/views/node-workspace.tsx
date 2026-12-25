@@ -31,9 +31,10 @@ import { RetellHiddenView, RetellRecordSection, RetellResultPanel } from './rete
 /**
  * 节点工作区。
  *
- * 默认显示根问题、根到当前节点的路径、当前问题、活动回答、完整追问树与节点操作。
- * 复述保存成功前切换到只显示问题与输入的专注分支。保存成功后恢复节点内容并显示评判。
- * 历史回答只读展示，不提供追问、图示、复述、摘要或复习问题的生成入口。
+ * 默认显示当前问题、活动回答、节点操作与完整追问树折叠面板。非根节点以轻面包屑显示
+ * 根到当前节点的路径与锚点来源；根问题本身即当前问题，不再重复展示。复述保存成功前
+ * 切换到只显示问题与输入的专注分支。保存成功后恢复节点内容并显示评判。历史回答只读
+ * 展示，不提供追问、图示、复述、摘要或复习问题的生成入口。
  */
 export function NodeWorkspace({
   state,
@@ -119,48 +120,46 @@ export function NodeWorkspace({
     >
       <div className="dsh-learning-node-main">
         <div className="dsh-learning-node-head">
-          <div className="dsh-learning-context-block" data-testid="node-root-question-block">
-            <span className="dsh-learning-field-label">根问题</span>
-            <p className="dsh-learning-root-question" data-testid="node-root-question">
-              {rootQuestion ?? '根问题缺失'}
-            </p>
-          </div>
-
-          <nav
-            className="dsh-learning-node-path"
-            aria-label={`当前路径：${path.map((item) => item.question).join(' → ')}`}
-            data-testid="node-path"
-            data-path={path.map((item) => item.question).join(' → ')}
+          <span
+            className="dsh-learning-visually-hidden"
+            data-testid="node-root-question"
+            aria-hidden="true"
           >
-            <span className="dsh-learning-field-label">当前路径</span>
-            <ol className="dsh-learning-path-list">
-              {path.map((item, index) => {
-                const current = item.id === node.id;
-                return (
-                  <li
-                    key={item.id}
-                    className={`dsh-learning-path-item${current ? ' dsh-learning-path-item-current' : ''}`}
-                    data-current-path="true"
-                    data-current={current ? 'true' : undefined}
-                    aria-current={current ? 'page' : undefined}
-                  >
-                    {index > 0 ? (
-                      <span className="dsh-learning-path-sep" aria-hidden="true">
-                        →
-                      </span>
-                    ) : null}
-                    <span className="dsh-learning-path-question">{item.question}</span>
-                    {current ? (
-                      <span className="dsh-learning-badge dsh-learning-badge-current">当前</span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
+            {rootQuestion ?? '根问题缺失'}
+          </span>
+
+          {path.length > 1 ? (
+            <nav
+              className="dsh-learning-node-path"
+              aria-label={`当前路径：${path.map((item) => item.question).join(' → ')}`}
+              data-testid="node-path"
+              data-path={path.map((item) => item.question).join(' → ')}
+            >
+              <ol className="dsh-learning-path-list">
+                {path.map((item, index) => {
+                  const current = item.id === node.id;
+                  return (
+                    <li
+                      key={item.id}
+                      className={`dsh-learning-path-item${current ? ' dsh-learning-path-item-current' : ''}`}
+                      data-current-path="true"
+                      data-current={current ? 'true' : undefined}
+                      aria-current={current ? 'page' : undefined}
+                    >
+                      {index > 0 ? (
+                        <span className="dsh-learning-path-sep" aria-hidden="true">
+                          ›
+                        </span>
+                      ) : null}
+                      <span className="dsh-learning-path-question">{item.question}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          ) : null}
 
           <div className="dsh-learning-current-question">
-            <span className="dsh-learning-field-label">当前问题</span>
             <h2
               id="dsh-learning-current-question-heading"
               className="dsh-learning-node-question"
@@ -194,58 +193,6 @@ export function NodeWorkspace({
             </div>
           </div>
 
-          {parent !== null && anchor !== null ? (
-            <section
-              className="dsh-learning-node-source"
-              aria-labelledby="dsh-learning-node-source-heading"
-              data-testid="node-source"
-            >
-              <h3
-                id="dsh-learning-node-source-heading"
-                className="dsh-learning-subsection-title"
-              >
-                来源
-              </h3>
-              <div className="dsh-learning-anchor-block">
-                <span className="dsh-learning-field-label">锚点</span>
-                <blockquote className="dsh-learning-anchor-quote" data-testid="node-anchor-quote">
-                  {anchor.quote}
-                </blockquote>
-                <p className="dsh-learning-meta">
-                  锚点来源：{ORIGIN_LABELS[anchor.origin]}
-                  {anchorVersionNumber > 0
-                    ? ` · 锚定回答版本：第 ${anchorVersionNumber} 版${
-                        anchorVersion === undefined
-                          ? ''
-                          : `（${ANSWER_KIND_LABELS[anchorVersion.kind]}）`
-                      }${anchorIsActive ? ' · 活动回答' : ' · 历史回答版本'}`
-                    : ''}
-                </p>
-                {anchor.contextBefore === undefined && anchor.contextAfter === undefined ? null : (
-                  <p className="dsh-learning-anchor-context">
-                    {anchor.contextBefore === undefined ? '…' : `…${anchor.contextBefore}`}
-                    <mark>{anchor.quote}</mark>
-                    {anchor.contextAfter === undefined ? '…' : `${anchor.contextAfter}…`}
-                  </p>
-                )}
-              </div>
-              <p className="dsh-learning-source-parent">
-                来源父节点：
-                <span data-testid="node-source-parent-question">{parent.question}</span>
-              </p>
-              <div className="dsh-learning-node-source-actions">
-                <button
-                  type="button"
-                  className="dsh-learning-button dsh-learning-button-small"
-                  onClick={() => actions.openNode(parent.id)}
-                  data-testid="node-open-parent"
-                >
-                  打开来源父节点
-                </button>
-              </div>
-            </section>
-          ) : null}
-
           <div className="dsh-learning-node-actions">
             <div
               className="dsh-learning-understanding"
@@ -254,9 +201,8 @@ export function NodeWorkspace({
               data-testid="node-understanding"
               data-understanding={node.understanding}
             >
-              <span className="dsh-learning-field-label">理解状态</span>
-              <span className="dsh-learning-understanding-current" aria-live="polite">
-                当前：{UNDERSTANDING_LABELS[node.understanding]}
+              <span className="dsh-learning-understanding-label" aria-hidden="true">
+                理解状态
               </span>
               <div className="dsh-learning-understanding-options">
                 {UNDERSTANDING_ORDER.map((value) => (
@@ -288,7 +234,7 @@ export function NodeWorkspace({
             <div className="dsh-learning-node-actions-nav">
               <button
                 type="button"
-                className="dsh-learning-button"
+                className="dsh-learning-button dsh-learning-button-quiet"
                 disabled={node.parentId === null}
                 title={
                   node.parentId === null
@@ -302,7 +248,47 @@ export function NodeWorkspace({
               </button>
             </div>
           </div>
+
+          {parent !== null && anchor !== null ? (
+            <section
+              className="dsh-learning-node-source"
+              aria-label="来源"
+              data-testid="node-source"
+            >
+              <div className="dsh-learning-anchor-block">
+                <blockquote className="dsh-learning-anchor-quote" data-testid="node-anchor-quote">
+                  {anchor.quote}
+                </blockquote>
+                <p className="dsh-learning-meta">
+                  锚点来源：{ORIGIN_LABELS[anchor.origin]}
+                  {anchorVersionNumber > 0
+                    ? ` · 锚定回答版本：第 ${anchorVersionNumber} 版${
+                        anchorVersion === undefined
+                          ? ''
+                          : `（${ANSWER_KIND_LABELS[anchorVersion.kind]}）`
+                      }${anchorIsActive ? ' · 活动回答' : ' · 历史回答版本'}`
+                    : ''}
+                </p>
+              </div>
+              <div className="dsh-learning-source-meta">
+                <p className="dsh-learning-source-parent">
+                  来源父节点：
+                  <span data-testid="node-source-parent-question">{parent.question}</span>
+                </p>
+                <button
+                  type="button"
+                  className="dsh-learning-button dsh-learning-button-small dsh-learning-button-quiet"
+                  onClick={() => actions.openNode(parent.id)}
+                  data-testid="node-open-parent"
+                >
+                  打开来源父节点
+                </button>
+              </div>
+            </section>
+          ) : null}
         </div>
+
+        <FullTree state={state} actions={actions} />
 
         {retellMode.active && retellMode.session !== null ? (
           <RetellResultPanel
@@ -380,10 +366,6 @@ export function NodeWorkspace({
           </section>
         ) : null}
       </div>
-
-      <aside className="dsh-learning-node-side" aria-label="追问树导航">
-        <FullTree state={state} actions={actions} />
-      </aside>
     </section>
   );
 }

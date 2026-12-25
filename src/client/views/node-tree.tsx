@@ -1,4 +1,4 @@
-import { useId, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import {
   selectCurrentPath,
   selectCurrentTree,
@@ -10,8 +10,9 @@ import type { LearningNode } from '../../shared/pure';
 /**
  * 节点工作区里的完整追问树。
  *
- * 当前路径保持展开并以 `data-current-path` 与 `aria-current` 标记。折叠通过不渲染
- * 子节点实现，折叠状态来自控制器的 `collapsedNodeIds`，不写入学习数据。
+ * 面板默认收起，收起时节点仍保留在 DOM 中。当前路径以 `data-current-path` 与
+ * `aria-current` 标记。折叠通过不渲染子节点实现，折叠状态来自控制器的
+ * `collapsedNodeIds`，不写入学习数据。
  */
 export function FullTree({
   state,
@@ -20,7 +21,6 @@ export function FullTree({
   state: LearningClientState;
   actions: LearningActions;
 }): ReactElement {
-  const headingId = useId();
   const tree = selectCurrentTree(state);
   const data = state.snapshot?.data;
   const pathIds = new Set(selectCurrentPath(state).map((node) => node.id));
@@ -28,12 +28,14 @@ export function FullTree({
   const collapsed = state.collapsedNodeIds;
 
   let root: LearningNode | null = null;
+  let nodeCount = 0;
   const childrenByParent = new Map<string, LearningNode[]>();
   if (tree !== null && data !== undefined) {
     for (const node of data.nodes) {
       if (node.treeId !== tree.id) {
         continue;
       }
+      nodeCount += 1;
       if (node.id === tree.rootNodeId) {
         root = node;
       }
@@ -108,7 +110,6 @@ export function FullTree({
           >
             {node.question}
           </button>
-          {isCurrent ? <span className="dsh-learning-badge dsh-learning-badge-current">当前</span> : null}
         </div>
         {hasChildren && !isCollapsed ? (
           <ul className="dsh-learning-tree-children">
@@ -120,23 +121,17 @@ export function FullTree({
   };
 
   return (
-    <section
-      className="dsh-learning-full-tree"
-      aria-labelledby={headingId}
-      data-testid="full-tree"
-    >
-      <h3 id={headingId} className="dsh-learning-section-title">
-        完整追问树
-      </h3>
-      <p className="dsh-learning-hint">
-        点击节点切换当前问题；当前路径保持展开，其余分支可以折叠或展开。
-      </p>
+    <details className="dsh-learning-full-tree" data-testid="full-tree">
+      <summary className="dsh-learning-full-tree-summary">
+        <span className="dsh-learning-full-tree-title">完整追问树</span>
+        <span className="dsh-learning-full-tree-count">{nodeCount} 个节点</span>
+      </summary>
       {root === null ? (
         <p className="dsh-learning-empty dsh-learning-empty-small">追问树没有可显示的节点。</p>
       ) : (
         <ul className="dsh-learning-tree-root">{renderNode(root)}</ul>
       )}
-    </section>
+    </details>
   );
 }
 
