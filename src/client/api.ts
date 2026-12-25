@@ -456,8 +456,3 @@ export class LearningApi {
     return body;
   }
 }
-
-/** 创建默认 API。 */
-export function createLearningApi(options: LearningApiOptions = {}): LearningApi {
-  return new LearningApi(options);
-}

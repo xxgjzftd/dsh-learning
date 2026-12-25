@@ -8,6 +8,7 @@ import {
   deriveReviewQueue,
   deriveTreeSummary,
   deriveUnresolvedNodes,
+  getNodeTrail,
   groupReviewRecordsByQuestion,
   sortBlindTestsNewestFirst,
   type LearningData,
@@ -325,5 +326,13 @@ describe('sortBlindTestsNewestFirst', () => {
     expect(
       sortBlindTestsNewestFirst([...data.blindTests].reverse()).map((record) => record.id),
     ).toEqual(['bt-1', 'bt-2'])
+  })
+})
+
+describe('getNodeTrail', () => {
+  it('returns the path from the root to the given node', () => {
+    expect(
+      getNodeTrail(createRichData(), 'node-4').map((node) => node.id),
+    ).toEqual(['node-1', 'node-2', 'node-4'])
   })
 })

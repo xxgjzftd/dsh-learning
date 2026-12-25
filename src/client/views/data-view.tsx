@@ -19,9 +19,7 @@ export function DataView({
   const importId = useId();
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
-  const exportDisabled =
-    state.exporting || state.importing || state.importConfirm !== null;
-  const importDisabled =
+  const actionsDisabled =
     state.importing || state.exporting || state.importConfirm !== null;
 
   const handleImportFile = (event: ChangeEvent<HTMLInputElement>): void => {
@@ -39,7 +37,7 @@ export function DataView({
       return;
     }
     event.preventDefault();
-    if (!importDisabled) {
+    if (!actionsDisabled) {
       importInputRef.current?.click();
     }
   };
@@ -82,7 +80,7 @@ export function DataView({
           <button
             type="button"
             className="dsh-learning-button"
-            disabled={exportDisabled}
+            disabled={actionsDisabled}
             aria-busy={state.exporting}
             onClick={() => void actions.exportArchive()}
             data-testid="export-button"
@@ -113,7 +111,7 @@ export function DataView({
             className="dsh-learning-import-input"
             type="file"
             accept=".zip,application/zip,application/x-zip-compressed"
-            disabled={importDisabled}
+            disabled={actionsDisabled}
             data-testid="import-input"
             onChange={handleImportFile}
           />
@@ -122,9 +120,9 @@ export function DataView({
             className="dsh-learning-button dsh-learning-import-pick"
             role="button"
             tabIndex={0}
-            aria-disabled={importDisabled}
+            aria-disabled={actionsDisabled}
             onClick={(event) => {
-              if (importDisabled) {
+              if (actionsDisabled) {
                 event.preventDefault();
               }
             }}
@@ -139,5 +137,3 @@ export function DataView({
     </section>
   );
 }
-
-export default DataView;

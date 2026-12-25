@@ -10,14 +10,6 @@ import remarkGfm from 'remark-gfm';
  * `noopener noreferrer`。其他协议与相对地址渲染为纯文本。代码块保留并由 React 安全转义。
  */
 
-/** `Markdown` 的属性。 */
-export interface MarkdownProps {
-  /** 待渲染的回答、解释或笔记 Markdown 原文。 */
-  markdown: string;
-  /** 追加到根容器的类名，用于视图层排版。 */
-  className?: string;
-}
-
 function safeHttpHref(value: string | undefined): string | null {
   if (typeof value !== 'string') {
     return null;
@@ -151,16 +143,11 @@ const markdownComponents: Components = {
  * 渲染安全的回答 Markdown。
  *
  * @param props.markdown 回答、解释或笔记的 Markdown 原文。
- * @param props.className 追加到 `.dsh-learning-markdown` 根容器的类名。
  * @returns 不含原始 HTML、远程图片与非法协议链接的 React 元素。
  */
-export function Markdown({ markdown, className }: MarkdownProps): ReactElement {
-  const rootClassName =
-    className === undefined || className.trim().length === 0
-      ? 'dsh-learning-markdown'
-      : `dsh-learning-markdown ${className}`;
+export function Markdown({ markdown }: { markdown: string }): ReactElement {
   return (
-    <div className={rootClassName}>
+    <div className="dsh-learning-markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         skipHtml
@@ -172,8 +159,6 @@ export function Markdown({ markdown, className }: MarkdownProps): ReactElement {
     </div>
   );
 }
-
-export default Markdown;
 
 /**
  * Markdown 组件的样式字符串。

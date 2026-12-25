@@ -234,8 +234,6 @@ export function ThreadsView({
               unresolvedCount: treeUnresolved,
               dueCount: treeDue,
             } = summary;
-            const topicName =
-              data.topics.find((topic) => topic.id === tree.topicId)?.name ?? '未分类';
             const menuOpen = openTopicTreeId === tree.id;
             return (
               <li
@@ -289,7 +287,7 @@ export function ThreadsView({
                     }
                   >
                     <TagIcon />
-                    <span>{topicName}</span>
+                    <span>{summary.topicName ?? '未分类'}</span>
                     <ChevronDownIcon />
                   </button>
                   {menuOpen ? (
@@ -337,5 +335,3 @@ export function ThreadsView({
     </section>
   );
 }
-
-export default ThreadsView;

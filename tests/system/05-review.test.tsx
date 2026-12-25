@@ -81,6 +81,25 @@ describe('S-013 转为复习问题的草稿与空值校验', () => {
     await waitUntil(() => {
       expect(screen.getByTestId('review-draft')).toBeTruthy()
     })
+    expect(screen.getByTestId('review-draft-target').textContent).toBe(
+      '保存后加入全部复习问题（初始 1 天，次日到期）',
+    )
+    expect(screen.getByTestId('answer-section').contains(screen.getByTestId('review-draft'))).toBe(
+      true,
+    )
+    expect(
+      screen
+        .getByTestId('answer-toolbar')
+        .compareDocumentPosition(screen.getByTestId('review-draft')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      screen
+        .getByTestId('review-draft')
+        .compareDocumentPosition(screen.getByTestId('answer-diagrams')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByTestId('review-question-input'))
     expect((screen.getByTestId('review-question-input') as HTMLTextAreaElement).value).toBe(
       'QUESTION_DRAFT',
     )
@@ -337,7 +356,7 @@ describe('S-015 到期复习列表排序与提交前隐藏', () => {
       'due-item-rq-0002',
     ])
     expect(
-      dueItems.map((item) => item.querySelector('button')?.textContent),
+      dueItems.map((item) => item.querySelector('.dsh-learning-due-question')?.textContent),
     ).toEqual([
       'Q1 题面：待复习问题',
       'Q3 题面：待复习问题',
@@ -345,6 +364,16 @@ describe('S-015 到期复习列表排序与提交前隐藏', () => {
       'Q6 题面：待复习问题',
       'Q2 题面：待复习问题',
     ])
+    const firstDueButton = screen.getByTestId('due-open-rq-0001')
+    expect(firstDueButton.getAttribute('aria-label')).toBeNull()
+    expect(firstDueButton.textContent).toContain('分类：未分类')
+    expect(firstDueButton.textContent).toContain('到期日：2026-01-08')
+    expect(firstDueButton.textContent).toContain('已到期')
+    expect(
+      screen.getByRole('button', {
+        name: /Q1 题面：待复习问题[\s\S]*分类：未分类[\s\S]*到期日：2026-01-08[\s\S]*已到期/,
+      }),
+    ).toBe(firstDueButton)
     expect(screen.queryByTestId('due-item-rq-0004')).toBeNull()
 
     // 到期列表与队列都不出现参考答案、解释、图示、来源、所属树文字。
@@ -363,7 +392,7 @@ describe('S-015 到期复习列表排序与提交前隐藏', () => {
     expect(reviewCenterText).not.toContain('ANSWER_Q1')
 
     // 打开 Q1：提交前只显示问题与作答控件。
-    await clickTestId('due-open-rq-0001')
+    await click(firstDueButton.querySelector('.dsh-learning-meta'), '到期元信息')
     const session = screen.getByTestId('review-session-view')
     expect(session.getAttribute('data-revealed')).toBe('false')
     expect(screen.getByTestId('review-question').textContent).toBe('Q1 题面：待复习问题')
@@ -516,9 +545,12 @@ describe('S-016 作答提交、反馈、旧版本图示与来源节点', () => {
     expect(screen.getByTestId('review-diagrams').textContent).not.toContain('D2_NEW')
     expect(screen.getByTestId('review-source').textContent).toContain('节点 N 的问题')
     expect(screen.getByTestId('review-source').textContent).toContain('历史回答版本')
+    expect(screen.getByTestId('review-source-question').textContent).toBe('节点 N 的问题')
     expect(screen.getByTestId('review-source-root').textContent).toContain(
       '根问题：来源节点在哪里？',
     )
+    expect(screen.queryByRole('button', { name: '打开所属节点' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: '打开来源节点' })).toHaveLength(1)
 
     // 点击来源节点：打开节点 N 并历史定位到 V1，而不是活动回答 V2。
     await clickTestId('review-open-source')
@@ -536,12 +568,19 @@ describe('S-016 作答提交、反馈、旧版本图示与来源节点', () => {
     await clickTestId('nav-due')
     await clickTestId('due-open-q-2')
     await clickTestId('review-cannot-recall')
+    const recallHint = screen.getByTestId('review-cannot-recall-hint')
+    expect(recallHint.textContent).toBe('勾选后可不填写回答，直接查看反馈。')
+    expect(screen.getByTestId('review-cannot-recall').getAttribute('aria-describedby')).toBe(
+      recallHint.id,
+    )
     await clickTestId('review-submit-answer')
     expect(screen.getByTestId('review-own-answer').textContent).toBe('无法回忆')
     expect(screen.getByTestId('review-reference-answer').textContent).toContain('REF_Q2')
     expect(screen.getByTestId('review-explanation').textContent).toContain('EXP_Q2')
     expect(screen.getByTestId('review-diagrams').textContent).toContain('D2_Q2')
     expect(screen.getByTestId('review-source').textContent).toContain('Q2 来源问题 2')
+    expect(screen.queryByTestId('review-source-root')).toBeNull()
+    expect(screen.getByTestId('review-source').textContent).not.toContain('所属学习脉络')
     expect(screen.getByTestId('review-diagrams').textContent).not.toContain('D1_OLD')
 
     const snapshot = await Promise.resolve(host.snapshot(SHANGHAI))
@@ -605,7 +644,13 @@ describe('S-017 三档评分、时区日历日与复习记录', () => {
       screen.getByTestId('due-list').querySelectorAll('[data-testid^="due-item-"]'),
     ).toHaveLength(3)
 
-    await rateDue('q-a', 'not_mastered')
+    await clickTestId('due-open-q-a')
+    await clickTestId('review-cannot-recall')
+    await clickTestId('review-submit-answer')
+    expect((screen.getByTestId('review-submit-rating') as HTMLButtonElement).disabled).toBe(true)
+    await clickTestId('review-rating-not_mastered')
+    expect((screen.getByTestId('review-submit-rating') as HTMLButtonElement).disabled).toBe(false)
+    await clickTestId('review-submit-rating')
     await rateDue('q-b', 'partially_mastered')
     await rateDue('q-c', 'mastered')
     expect(screen.getByTestId('due-empty')).toBeTruthy()

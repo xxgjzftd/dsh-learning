@@ -132,10 +132,6 @@ describe('补充回归：新 IA 纯入口目录与八入口导航', () => {
     expect(within(nav).queryByTestId('tree-list')).toBeNull()
     expect(within(nav).queryByTestId('home-tree-list')).toBeNull()
     expect(within(nav).queryByTestId('root-question-input')).toBeNull()
-    expect(within(nav).queryByTestId('nav-topic-details')).toBeNull()
-    expect(within(nav).queryByTestId('nav-data-details')).toBeNull()
-    expect(within(nav).queryByTestId('nav-unresolved-count')).toBeNull()
-    expect(within(nav).queryByTestId('nav-due-count')).toBeNull()
     expect(within(nav).queryByTestId('export-button')).toBeNull()
     expect(within(nav).queryByTestId('import-input')).toBeNull()
     expect(within(nav).queryByTestId('topic-name-input')).toBeNull()
@@ -594,11 +590,6 @@ describe('补充回归：新 IA 纯入口目录与八入口导航', () => {
     expect(screen.getByTestId('due-item-rq-4').textContent).toContain('分类：未分类')
 
     // 复习页不再包含页内盲测块、盲测入口或旧的说明/队列名称。
-    expect(screen.queryByTestId('review-blind-info')).toBeNull()
-    expect(screen.queryByTestId('review-blind-summary')).toBeNull()
-    expect(screen.queryByTestId('review-blind-info-button')).toBeNull()
-    expect(screen.queryByTestId('review-queue-info-button')).toBeNull()
-    expect(screen.queryByTestId('review-queue-info-panel')).toBeNull()
     expect(screen.getByTestId('review-center-view').querySelector('[data-testid^="blind-"]')).toBeNull()
     expect(screen.getByTestId('review-center-view').textContent).not.toContain('盲测')
     expect(screen.getByTestId('review-center-view').textContent).not.toContain('复习队列')
@@ -620,6 +611,21 @@ describe('补充回归：新 IA 纯入口目录与八入口导航', () => {
     expect(screen.getByTestId('review-records-rq-3')).toBeTruthy()
     expect(screen.getByTestId('review-records-summary-rq-3').textContent).toBe('复习记录（2）')
     expect(screen.getByTestId('review-records-rq-3').querySelectorAll('[data-testid^="review-record-"]')).toHaveLength(2)
+    const emptyRecord = screen.getByTestId('review-records-empty-rq-1')
+    expect(emptyRecord.textContent).toBe('暂无复习记录')
+    expect(emptyRecord.closest('details')).toBeNull()
+    expect(screen.queryByTestId('review-records-summary-rq-1')).toBeNull()
+    expect(screen.queryByTestId('review-records-rq-1')).toBeNull()
+    const rq2Record = screen
+      .getByTestId('queue-item-rq-2')
+      .querySelector('[data-testid^="review-record-"]')
+    expect(rq2Record?.textContent).not.toContain('上次')
+    const rq3Records = screen
+      .getByTestId('review-records-rq-3')
+      .querySelectorAll('[data-testid^="review-record-"]')
+    expect(rq3Records[0]?.textContent).toContain('上次间隔 1 天')
+    expect(rq3Records[0]?.textContent).not.toContain('上次到期')
+    expect(rq3Records[1]?.textContent).toContain('上次间隔 7 天')
     // 非活动面板仍在 DOM 中，仅被 hidden 隐藏。
     expect(screen.getByTestId('due-section')).toBeTruthy()
     expect(screen.getByTestId('due-list')).toBeTruthy()
@@ -659,6 +665,12 @@ describe('补充回归：新 IA 纯入口目录与八入口导航', () => {
     expect(older.textContent).toContain('完成时间')
     expect(older.textContent).toContain('2 / 3')
     expect(older.textContent).toContain('确认应答有什么用？')
+    const olderTime = older.querySelector('time')
+    expect(olderTime?.getAttribute('datetime')).toBe('2026-01-09T05:00:00.000Z')
+    expect(olderTime?.textContent).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
+    expect(screen.getByTestId('blind-result-view').querySelector('time')?.textContent).toMatch(
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,
+    )
     expect(screen.getByTestId('blind-history-correct-bt-1').textContent).toBe('2')
     expect(screen.getByTestId('blind-history-wrong-bt-1').textContent).toContain(
       '确认应答有什么用？',

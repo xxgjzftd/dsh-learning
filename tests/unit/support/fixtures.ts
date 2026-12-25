@@ -1,7 +1,6 @@
 import { expect } from 'vitest'
 import {
   LearningDomainError,
-  createEmptyLearningData,
   type AnswerDraft,
   type AnswerVersion,
   type ComparisonDiagramSpec,
@@ -19,7 +18,6 @@ export const NOW = '2026-01-10T04:00:00.000Z'
 export const TODAY = '2026-01-10'
 export const SHANGHAI = 'Asia/Shanghai'
 export const LOS_ANGELES = 'America/Los_Angeles'
-export const EARLIER_NOW = '2026-01-08T04:00:00.000Z'
 
 /** 构造依次返回给定 ID 的 ID 来源。 */
 export function createIds(...ids: string[]): () => string {
@@ -483,8 +481,4 @@ export function createRichData(): LearningData {
       },
     ],
   }
-}
-
-export function createEmptyData(): LearningData {
-  return createEmptyLearningData()
 }

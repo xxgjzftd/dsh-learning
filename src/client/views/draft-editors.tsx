@@ -1,4 +1,4 @@
-import { useId, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useId, useRef, type FormEvent, type ReactElement } from 'react';
 import type { LearningNode } from '../../shared/pure';
 import type { LearningActions, LearningClientState } from '../contracts';
 import { InfoTip } from './info-tip';
@@ -52,6 +52,14 @@ function draftLock(
   return { locked: false, note: null };
 }
 
+function useEditorReveal() {
+  const ref = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+  return ref;
+}
+
 /** 摘要草稿编辑器。确认后向父节点追加补充摘要。 */
 export function SummaryDraftEditor({
   state,
@@ -64,6 +72,7 @@ export function SummaryDraftEditor({
 }): ReactElement | null {
   const inputId = useId();
   const errorId = useId();
+  const formRef = useEditorReveal();
   const draft = state.summaryDraft;
   const parentNode =
     node.parentId === null || state.snapshot === null
@@ -85,6 +94,7 @@ export function SummaryDraftEditor({
 
   return (
     <form
+      ref={formRef}
       className="dsh-learning-draft dsh-learning-summary-draft"
       aria-label="摘要草稿"
       data-testid="summary-draft"
@@ -106,6 +116,11 @@ export function SummaryDraftEditor({
           </p>
         </InfoTip>
       </div>
+      <p className="dsh-learning-meta" data-testid="summary-target">
+        {parentNode === undefined
+          ? '将追加到父节点的补充摘要'
+          : `将追加到父节点「${parentNode.question}」的补充摘要`}
+      </p>
       <label className="dsh-learning-field-label" htmlFor={inputId}>
         摘要内容
       </label>
@@ -113,6 +128,7 @@ export function SummaryDraftEditor({
         id={inputId}
         className="dsh-learning-textarea"
         rows={4}
+        autoFocus
         value={draft.text}
         disabled={locked}
         aria-invalid={error !== null}
@@ -172,6 +188,7 @@ export function ReviewDraftEditor({
   const referenceId = useId();
   const explanationId = useId();
   const errorId = useId();
+  const formRef = useEditorReveal();
   const draft = state.reviewDraft;
   if (draft === null || draft.nodeId !== node.id) {
     return null;
@@ -189,6 +206,7 @@ export function ReviewDraftEditor({
 
   return (
     <form
+      ref={formRef}
       className="dsh-learning-draft dsh-learning-review-draft"
       aria-label="复习问题草稿"
       data-testid="review-draft"
@@ -208,6 +226,9 @@ export function ReviewDraftEditor({
           </p>
         </InfoTip>
       </div>
+      <p className="dsh-learning-meta" data-testid="review-draft-target">
+        保存后加入全部复习问题（初始 1 天，次日到期）
+      </p>
 
       <label className="dsh-learning-field-label" htmlFor={questionId}>
         复习问题
@@ -216,6 +237,7 @@ export function ReviewDraftEditor({
         id={questionId}
         className="dsh-learning-textarea"
         rows={2}
+        autoFocus
         value={draft.question}
         disabled={locked}
         aria-invalid={error !== null}

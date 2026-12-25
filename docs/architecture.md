@@ -9,9 +9,9 @@
 - **公开接口契约**：
   - 类型：`LearningState`、`LearningData`、`LearningSnapshot`、`Topic`、`InquiryTree`、`LearningNode`、`AnswerVersion`、`Anchor`、`SupplementRecord`、`RetellRecord`、`DiagramRecord`、`ReviewQuestion`、`ReviewRecord`、`BlindTestRecord`。
   - 协议：`Mutation`、`GenerationTask`、`GenerationResult`、`ErrorCode`、`LearningSnapshot` 与查询、提交、生成、导入的请求和响应类型。
-  - 纯函数：`dateKeyInTimeZone`、`addCalendarDays`、`nextReviewSchedule`、`deriveTreeSummary`、`deriveUnresolvedNodes`、`deriveDueQuestions`、`deriveReviewQueue`、`sortBlindTestsNewestFirst`、`deriveLatestBlindTest`、`validateDiagramSpec`、`validateAnswerLinks`、`describeDiagram`、`answerPlainText`、`normalizePlainText`。
+  - 纯函数：`dateKeyInTimeZone`、`addCalendarDays`、`nextReviewSchedule`、`getNodeTrail`、`deriveTreeSummary`、`deriveUnresolvedNodes`、`deriveDueQuestions`、`deriveReviewQueue`、`countBlindTestItems`、`sortBlindTestsNewestFirst`、`deriveLatestBlindTest`、`validateDiagramSpec`、`validateAnswerLinks`、`describeDiagram`、`answerPlainText`、`normalizePlainText`。
   - `answerPlainText` 是唯一的可见文本投影：使用 `unified`、`remark-parse`、`remark-gfm` 解析 Markdown AST，按文档顺序合并标题、段落、列表项、表格单元格、引用、链接文字、图片替代文本、行内代码、代码块与脚注内容，去掉格式标记与原始 HTML，再做 NFKC 与空白折叠。Client 的 `react-markdown` 使用同一解析链。渲染时跳过原始 HTML 并把图片降级为替代文本。引文按输入原文保存，比较时统一经 `normalizePlainText` 处理。Host 以该投影校验锚点、引文、概念与数值，Client 以 jsdom 渲染的可见文本做一致性测试。
-  - 时间表示：时刻字段统一为 UTC ISO 8601，`DateKey` 为本地日历日 `YYYY-MM-DD`，`timeZone` 为 IANA 名称。
+  - 时间表示：时刻字段统一为 UTC ISO 8601，`DateKey` 为本地日历日 `YYYY-MM-DD`，`timeZone` 为 IANA 名称。界面展示时刻使用浏览器本地时区的 `YYYY-MM-DD HH:mm`，日历日保持 `YYYY-MM-DD`，不改变存储值。
   - 派生口径：未解问题是 `understanding` 为 `not_understood` 或 `deferred` 的节点，按 `createdAt` 降序、`id` 升序排列。到期问题是 `dueOn <= today` 的复习问题，按 `dueOn`、`createdAt`、`id` 升序排列。全局未解数是节点数，全局到期数是问题数。每条学习脉络按 `treeId` 汇总同口径。首页「最近学习脉络」按最新节点时间倒序取最多 3 条。分类筛选只作用于学习脉络页的学习脉络列表，不改变未解、到期、全部复习问题、盲测候选与全局计数。盲测记录按完成时间倒序排列，完成时间相同按数组后追加者优先。最近一次盲测取该顺序的首条，不依赖数组末位。
   - 常量：概念与建议追问上限均为 3，盲测题数为 3 至 5，复习间隔上限为 180 天，JSON 与导入请求大小上限，图示结构上限。
 
@@ -116,7 +116,7 @@
 - **依赖**：共享领域模型、React、浏览器 fetch 与 localStorage。不把任何 DSH Client 包作为运行时依赖。
 - **公开接口契约**：
   - Client 入口导出 Cordis `inject = ['slots', 'locale']` 与 `apply`。`apply` 注册 `ctx.locale` 的 `learning` 命名空间，通过 `ctx.slots.inject` 注册 `sidebar.panellist`（`id: 'learning'`、`order: 20`）与 keyed `main`（`key: 'learning'`），并在 `main` 的 `inject` 中只提供 observable hooks 与 actions。组件不接收 `ctx` 或整个 controller。两个 id 必须一致。图标为内联 SVG，使用自包含的固定填充与描边颜色。
-  - `src/client/contracts.ts` 定义 `LearningClientState`、`LearningActions`、`LearningStateSource`、`LearningStateHook`、只读选择器与 `LEARNING_PANEL_ID`、`LEARNING_LOCALE_NAMESPACE`、`LAST_VIEWED_NODE_STORAGE_KEY` 等公开常量。`LearningView` 取值为 `overview`、`threads`、`topics`、`data`、`node`、`unresolved`、`review-center`、`review-session`、`blind-select`、`blind-session` 与 `blind-result`，其中 `threads`、`topics`、`data` 分别对应学习脉络页、分类页与数据页。`LearningActions` 提供 `showThreads`、`showTopics` 与 `showData` 等页面切换动作。到期、未解与最近盲测分别经 `selectDueQuestions`、`selectUnresolvedNodes`、`selectLatestBlindResult` 等选择器派生。视图、控制器与系统测试只依赖该契约，不接收 Cordis 上下文或整个 controller。
+  - `src/client/contracts.ts` 定义 `LearningClientState`、`LearningActions`、`LearningStateSource`、`LearningStateHook`、只读选择器与 `LEARNING_PANEL_ID`、`LEARNING_LOCALE_NAMESPACE`、`LAST_VIEWED_NODE_STORAGE_KEY` 等公开常量。`LearningView` 取值为 `overview`、`threads`、`topics`、`data`、`node`、`unresolved`、`review-center`、`review-session`、`blind-select`、`blind-session` 与 `blind-result`，其中 `threads`、`topics`、`data` 分别对应学习脉络页、分类页与数据页。`LearningActions` 提供 `showThreads`、`showTopics` 与 `showData` 等页面切换动作。到期、未解、最近盲测与全部盲测记录分别经 `selectDueQuestions`、`selectUnresolvedNodes`、共享 `deriveLatestBlindTest` 与 `selectBlindResults` 派生。视图、控制器与系统测试只依赖该契约，不接收 Cordis 上下文或整个 controller。
   - `src/client/storage.ts` 定义 `StorageLike` 与 `LastViewedNodeStore`，提供 localStorage 与内存适配器，以 `{ version: 1, nodes }` 保存每条学习脉络的最后查看节点。读取失败、数据损坏或版本不匹配按无记录处理，写入失败不影响学习数据，该存储不进入 Host 状态、导出或 revision。
   - `LearningApi` 是唯一直接调用 fetch 的模块，使用相对路径 `api/dsh-learning/...`，解析错误包络，支持 `AbortSignal`，并处理 ZIP 响应。
   - `LearningController` 持有 `LearningClientState`，提供 `load`、`commit`、`generate`、`cancelGeneration`、`exportArchive`、`importArchive`、导航与草稿动作。页面通过 `useSyncExternalStore` 订阅切片。controller 在插件 `apply` 中创建，切换 DSH 面板后保留。插件卸载时 abort 生成并释放计时器。
@@ -139,14 +139,14 @@
   - 分类页（`TopicsView`，`topics` 视图，`topics-view.tsx`）显示 H2「分类」、说明图标与分类数量。用户可创建、重命名与删除分类，名称去除首尾空白后不能为空。列表固定显示只读的「未分类」行及其关联学习脉络数量。删除分类需确认，删除后关联学习脉络归入「未分类」，节点、回答与复习问题保留。删除当前学习脉络筛选的分类后，分类筛选回到「全部」。分类操作与筛选不调用 AI。
   - 数据页（`DataView`，`data` 视图，`data-view.tsx`）显示 H2「数据」与说明图标，包含导出与导入两个区域。导出区提供「导出学习数据」按钮。导入区提供样式化的「选择 ZIP 文件」入口，底层为隐藏的 file input。导入仍经全局确认弹窗，提示将替换当前全部学习数据且不可撤销，取消不发送请求。导出等待写队列清空，导入确认、冲突与结果未知沿用既有恢复流程。
   - 未解问题页（`UnresolvedView`，`unresolved` 视图）由目录独立进入，显示理解状态为「未理解」或「暂缓」的节点。每条显示节点问题、理解状态、分类与所属学习脉络，节点为根节点时不重复显示所属学习脉络。点击「打开节点」按钮打开节点。
-  - 复习页（`ReviewCenterView`，`review-center` 视图）显示 H2「复习」与单个说明图标，只包含两个并列标签页：「到期复习」（默认）与「全部复习问题」，只显示当前标签页的内容与计数。「到期复习」按到期时间列出当前到期的问题，点击问题进入到期复习会话。「全部复习问题」列出全部复习问题与每条问题的复习记录展开，显示评分、日期、下次到期与间隔，不提供会话入口。页内不再放置盲测摘要或盲测入口。
+  - 复习页（`ReviewCenterView`，`review-center` 视图）显示 H2「复习」与单个说明图标，只包含两个并列标签页：「到期复习」（默认）与「全部复习问题」，只显示当前标签页的内容与计数。「到期复习」按到期时间列出当前到期的问题，每行是包含题名、分类、到期日、状态与箭头的整行按钮，点击进入到期复习会话。「全部复习问题」列出全部复习问题与每条问题的复习记录展开，显示评分、日期、下次到期与间隔，不提供会话入口。无复习记录时显示静态「暂无复习记录」，不提供空展开。有记录时仅在不同于复习日或当前间隔时显示上次到期与上次间隔。页内不放置盲测摘要或盲测入口。
   - 盲测由目录并列的「盲测」与「盲测记录」入口进入。「盲测」页（`BlindSelectView`、`BlindSessionView`，`blind-select` 与 `blind-session` 视图）先显示 H2「选择盲测复习问题」，列出全部复习问题供选择 3 至 5 道。盲测会话顶栏显示「盲测」，只显示当前问题、进度与自评动作。盲测记录页（`BlindResultView`，`blind-result` 视图）显示 H2「盲测记录」。有记录时突出最近一次，按完成时间倒序展示历史已保存记录，无记录时显示「还没有盲测记录。」。未确认保存成功的结果不标为最近一次。
-  - 节点页（`node` 视图）定位为学习脉络中的节点，页头提供返回「学习脉络」页的入口。节点工作区默认显示活动回答、当前问题、根到当前节点的路径与节点操作。根节点以当前问题呈现根问题，非根节点以面包屑显示路径。「完整学习脉络」（`FullTree`，`node-tree.tsx`）默认收起在面板中，展开后显示父子关系。当前路径高亮，其余分支可折叠与展开。点击节点只切换当前视图，选择“返回主线”回到根节点并保留理解状态。非根节点显示锚点引文、来源父节点与打开父节点入口，不展示冗长来源元数据。历史回答可以展开为只读版本。复习反馈打开来源节点时定位到 `sourceAnswerVersionId` 所示版本，并显示该版本的图示。
+  - 节点页（`node` 视图）定位为学习脉络中的节点，页头提供返回「学习脉络」页的入口。节点工作区默认显示活动回答、当前问题、根到当前节点的路径与节点操作。根节点以当前问题呈现根问题，非根节点以面包屑显示路径。「完整学习脉络」（`FullTree`，`node-tree.tsx`）默认收起在面板中，位于回答之后，展开后显示父子关系。当前路径高亮，其余分支可折叠与展开。点击节点只切换当前视图，选择“返回主线”回到根节点并保留理解状态。非根节点显示锚点引文、来源父节点与打开父节点入口，不展示冗长来源元数据。历史回答可以展开为只读版本。追问、摘要与复习草稿共用回答区的编辑槽，位于回答工具条后、图示前。打开后滚动并聚焦首个输入字段，宽屏操作行吸附底部，窄屏恢复普通布局。摘要与复习草稿常显保存目标，分别说明追加到父节点摘要与加入全部复习问题。复习反馈打开来源节点时定位到 `sourceAnswerVersionId` 所示版本，并显示该版本的图示。
   - 分类筛选只作用于学习脉络页的学习脉络列表。首页「最近学习脉络」、未解问题页、到期复习、全部复习问题与盲测候选不受分类筛选影响，全局计数保持不变。
   - 条件渲染遵循 F-005.5、F-008.2、F-009.2。复述保存成功前不渲染任何回答版本、图示、节点来源、补充区与旧复述记录。到期复习标签页、盲测选题与盲测会话只显示问题、到期状态和分类等非答案信息，不显示参考答案、解释、图示、来源节点或 AI 提示。「全部复习问题」标签页同样不显示答案类内容，但保留每条复习问题的复习记录。「到期复习」提交前不向会话组件传入参考答案、解释、图示、来源节点或所属学习脉络。盲测会话只接收当前问题、进度和自评动作。答案与专注会话相关内容的隐藏通过省略 DOM 实现，不使用仅视觉隐藏。学习目录抽屉关闭时保留导航 DOM 并以 `hidden` 移出可访问性树，其中不包含答案内容。
   - 用户选择文本或点击概念只建立锚点并打开追问编辑器。建议追问只在已有锚点时出现，点击只填入可编辑问题。空问题、空锚点、空讲解、空分类名、空复习问题或空参考答案在本地给出提示，Host 再校验一次。
   - 节点提供理解状态切换、图示解释入口、复述讲解入口与最近一次复述记录。`重新解释` 在已有回答的节点上可用，追加版本后旧版本保留在可展开的历史回答中，理解状态重置为「已解答」。`生成摘要` 只在非根且已理解时可用。`转为复习问题` 对有回答的节点可用，存在复习问题时显示“已加入复习”。
-  - 到期复习会话顶栏显示「到期复习」，作答页与反馈页提供「返回复习」入口，提交评分后返回复习页。会话在提交后显示参考答案、解释、保存的图示与来源节点链接，再显示三档评分。评分保存失败保留反馈与选择。盲测记录保存成功后才显示为最近一次。导入必须经确认弹窗，取消不发送请求，确认说明列出未保存草稿与进行中生成会在成功后清除。
+  - 到期复习会话顶栏显示「到期复习」，作答页与反馈页提供「返回复习」入口，提交评分后返回复习页。会话在提交后显示参考答案、解释、保存的图示与来源节点链接，再显示三档评分。反馈中的图示不重复显示所属节点，来源卡只保留一个打开来源节点入口。来源节点为根时不再重复所属学习脉络。未选择评分时「提交评分」禁用，选择后启用。「无法回忆」提供常显说明。评分保存失败保留反馈与选择。盲测记录保存成功后才显示为最近一次。导入必须经确认弹窗，取消不发送请求，确认说明列出未保存草稿与进行中生成会在成功后清除。
   - Markdown 不启用原始 HTML。图片只显示替代文本，不加载远程资源。链接仅允许 `http` 与 `https`，使用新窗口并设置 `noreferrer`。
   - 所有按钮、输入、选择器与链接使用原生语义元素。校验错误与动作结果使用可读文本与 live region。生成与保存期间显示进行中并提供取消或重试，不显示伪进度。错误说明当前数据状态与下一步操作。
 
@@ -155,7 +155,7 @@
 - **职责**：安全渲染回答、解释与复述等 Markdown 文本，启用 GFM 解析链并保留代码块，不启用原始 HTML，图片降级为替代文本。
 - **依赖**：React、`react-markdown`、`remark-gfm`、主题 token。不访问模型或网络。
 - **公开接口契约**：
-  - `Markdown` 接收 `{ markdown, className? }`，并导出 `markdownCss`。解析链与共享 `answerPlainText` 的 `react-markdown`、`remark-gfm` 投影一致。
+  - `Markdown` 接收 `{ markdown }`，并导出 `markdownCss`。解析链与共享 `answerPlainText` 的 `react-markdown`、`remark-gfm` 投影一致。
   - 链接只保留可解析的 HTTP(S) 地址，使用 `target="_blank"` 与 `rel="noopener noreferrer"`，其他协议与相对地址降级为纯文本。图片只显示替代文本，不生成 `img` 元素或发起远程图片请求。
 
 ### Client 图示渲染（`src/client/diagram`）
@@ -163,7 +163,7 @@
 - **职责**：从已验证的 `DiagramSpec` 渲染五类图示、标题、说明、所属节点、折叠控制与文字替代。
 - **依赖**：共享图示类型、React、`@dagrejs/dagre`、主题 CSS token。不访问模型，不接收原始 HTML、SVG 或 Mermaid。
 - **公开接口契约**：
-  - `DiagramFrame` 接收 `diagram`、`nodeQuestion`、`expanded`、`onToggle` 与打开所属节点的回调。正常节点视图、复述结果与复习反馈使用同一组件，复习提交前与盲测不挂载该组件。
+  - `DiagramFrame` 接收 `diagram`、`expanded` 与 `onToggle`，`nodeQuestion` 与打开所属节点的回调为可选。节点视图、复述结果与复习反馈使用同一组件。复习反馈不传所属节点信息，复习提交前与盲测不挂载该组件。
   - 对比表使用原生 `<table>`、`<caption>` 与行列表头。流程图、状态机与概念关系图由纯函数用 dagre 分层布局后输出自绘 SVG，支持有向边、边标签、状态初始标记与终态。时序图按参与者列与消息行确定性排布。布局不读取 DOM 尺寸与随机数。
   - 每张图同时生成结构化文字替代。布局或渲染失败时由错误边界回退到文字替代与标题说明。折叠只改变视图状态，不删除数据，不隐藏原回答。
   - 颜色仅来自主题 token 与 CSS 类，不把颜色作为唯一语义编码。SVG 有可访问名称与描述，滚动区域可聚焦，宽图与宽表在容器内横向滚动。窄屏不把文字整体缩小到不可读。

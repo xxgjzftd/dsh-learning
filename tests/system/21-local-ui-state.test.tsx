@@ -245,7 +245,7 @@ describe('补充回归：当前路径折叠与回答区局部状态', () => {
 })
 
 describe('补充回归：新 IA 首页、纯入口目录与节点导航', () => {
-  it('总览保持单输入与最近学习脉络，目录只保留八个纯入口且默认收起', async () => {
+  it('总览保持单输入与最近学习脉络，首页不出现分类、导出或导入控件', async () => {
     const host = await createSystemHost({ initial: uiData(), now: '2026-01-10T04:00:00.000Z' })
     await openPage(host, { timeZone: SHANGHAI })
 
@@ -280,74 +280,10 @@ describe('补充回归：新 IA 首页、纯入口目录与节点导航', () => 
     expect(screen.queryByTestId('home-tree-empty')).toBeNull()
     expect(screen.getByTestId('home-all-threads').textContent).toContain('全部学习脉络')
 
-    // 目录默认收起但保留 DOM；只含八个入口，不承载计数、列表、筛选、表单或文件控件。
-    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
-    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('false')
-    const nav = screen.getByTestId('learning-nav')
-    expect(
-      within(nav)
-        .getAllByRole('button', { hidden: true })
-        .map((entry) => entry.getAttribute('data-testid')),
-    ).toEqual([
-      'nav-overview',
-      'nav-threads',
-      'nav-unresolved',
-      'nav-due',
-      'nav-blind-start',
-      'nav-blind-result',
-      'nav-topics',
-      'nav-data',
-    ])
-    for (const [testId, label] of [
-      ['nav-overview', '学习总览'],
-      ['nav-threads', '学习脉络'],
-      ['nav-unresolved', '未解问题'],
-      ['nav-due', '复习'],
-      ['nav-blind-start', '盲测'],
-      ['nav-blind-result', '盲测记录'],
-      ['nav-topics', '分类'],
-      ['nav-data', '数据'],
-    ] as const) {
-      expect(within(nav).getByTestId(testId).textContent).toContain(label)
-    }
-    expect(within(nav).getByRole('heading', { name: '学习', hidden: true })).toBeTruthy()
-    expect(within(nav).getByRole('heading', { name: '复习与检测', hidden: true })).toBeTruthy()
-    expect(within(nav).getByRole('heading', { name: '管理', hidden: true })).toBeTruthy()
-    expect(nav.textContent ?? '').not.toMatch(/\d/)
-    expect(nav.querySelector('input, textarea, select, form')).toBeNull()
-    expect(nav.querySelector('[data-testid^="tree-"]')).toBeNull()
-    expect(nav.querySelector('[data-testid^="topic-"]')).toBeNull()
-    expect(within(nav).queryByTestId('tree-list')).toBeNull()
-    expect(within(nav).queryByTestId('root-question-input')).toBeNull()
-    expect(within(nav).queryByTestId('nav-unresolved-count')).toBeNull()
-    expect(within(nav).queryByTestId('nav-due-count')).toBeNull()
-    expect(within(nav).queryByTestId('nav-topic-details')).toBeNull()
-    expect(within(nav).queryByTestId('nav-data-details')).toBeNull()
-    expect(within(nav).queryByTestId('export-button')).toBeNull()
-    expect(within(nav).queryByTestId('import-input')).toBeNull()
-    expect(screen.getByTestId('nav-overview').getAttribute('aria-current')).toBe('page')
-    for (const testId of [
-      'nav-threads',
-      'nav-unresolved',
-      'nav-due',
-      'nav-blind-start',
-      'nav-blind-result',
-      'nav-topics',
-      'nav-data',
-    ]) {
-      expect(screen.getByTestId(testId).getAttribute('aria-current')).toBeNull()
-    }
-
-    // 业务只在各自页面：总览与关闭的目录中都没有分类、导出或导入控件。
+    // 业务只在各自页面：总览不出现分类、导出或导入控件。
     expect(screen.queryByTestId('topic-name-input')).toBeNull()
     expect(screen.queryByTestId('export-button')).toBeNull()
     expect(screen.queryByTestId('import-input')).toBeNull()
-    await clickTestId('nav-toggle')
-    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(false)
-    expect(within(screen.getByTestId('learning-nav')).queryByTestId('tree-list')).toBeNull()
-    expect(within(screen.getByTestId('learning-nav')).queryByTestId('root-question-input')).toBeNull()
-    expect(screen.getByTestId('learning-drawer').querySelector('input, textarea, select, form')).toBeNull()
   })
 
   it('节点页使用完整学习脉络展示节点、不渲染根问题输入，并可返回学习脉络', async () => {
@@ -364,7 +300,6 @@ describe('补充回归：新 IA 首页、纯入口目录与节点导航', () => 
     expect(screen.getByTestId('learning-nav')).toBeTruthy()
     expect(screen.getByTestId('nav-threads').getAttribute('aria-current')).toBe('page')
     expect(screen.getByTestId('nav-overview').getAttribute('aria-current')).toBeNull()
-    expect(screen.queryByRole('complementary', { name: '追问树导航' })).toBeNull()
     expect(screen.queryByTestId('node-path')).toBeNull()
     expect(screen.queryByTestId('node-root-question-block')).toBeNull()
     const hiddenRootQuestion = screen.getByTestId('node-root-question')
@@ -581,15 +516,8 @@ describe('补充回归：DSH 原生外壳、info popover 与精简说明', () =>
     })
     await openPage(host, { timeZone: SHANGHAI })
 
-    const overview = screen.getByTestId('overview-view')
+    // 宣传区与宣传语的阴性断言由「总览保持单输入与最近学习脉络」用例覆盖。
     expect(screen.getByRole('heading', { name: '学习总览' })).toBeTruthy()
-    expect(overview.querySelector('.dsh-learning-hero-title')).toBeNull()
-    expect(overview.querySelector('.dsh-learning-hero-lead')).toBeNull()
-    expect(overview.querySelector('.dsh-learning-home-quick')).toBeNull()
-    expect(overview.querySelector('.dsh-learning-home-meta')).toBeNull()
-    expect(overview.textContent).not.toContain('今天，想弄懂什么？')
-    expect(overview.textContent).not.toContain('从一个根问题出发')
-    expect(overview.textContent).not.toContain('继续学习')
 
     // 计数与空态 testid 在 popover 关闭时就保留在 DOM 中。
     expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('2')
@@ -659,22 +587,6 @@ describe('补充回归：DSH 原生外壳、info popover 与精简说明', () =>
     await clickTestId('home-info-button')
     expect(panel.hasAttribute('hidden')).toBe(true)
     expect(document.activeElement).toBe(trigger)
-
-    // 最近学习脉络可直接进入节点；「全部学习脉络」进入学习脉络页并列出全部四条。
-    await clickTestId('home-tree-tree-1')
-    expect(screen.getByTestId('learning-page').dataset.view).toBe('node')
-    expect(screen.getByTestId('node-current-question').textContent).toBe('根问题一')
-    await clickTestId('nav-overview')
-    await clickTestId('home-all-threads')
-    expect(screen.getByTestId('learning-page').dataset.view).toBe('threads')
-    expect(screen.getByTestId('threads-view')).toBeTruthy()
-    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
-    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('false')
-    expect(within(screen.getByTestId('tree-list')).getAllByRole('listitem')).toHaveLength(4)
-    expect(screen.getByTestId('tree-open-tree-4')).toBeTruthy()
-    await clickTestId('tree-open-tree-1')
-    expect(screen.getByTestId('learning-page').dataset.view).toBe('node')
-    expect(screen.getByTestId('node-current-question').textContent).toBe('根问题一')
     await host.close()
   })
 

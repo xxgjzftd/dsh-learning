@@ -10,6 +10,7 @@ import {
 } from '../contracts';
 import { DiagramFrame } from '../diagram';
 import { Markdown } from '../markdown';
+import { ReviewDraftEditor, SummaryDraftEditor } from './draft-editors';
 import { FollowUpEditor } from './follow-up-editor';
 import { getVersionNumber } from './derive';
 import { InfoTip } from './info-tip';
@@ -446,6 +447,14 @@ export function AnswerSection({
 
       {showToolbar && openDraft !== null ? (
         <FollowUpEditor key={node.id} state={state} actions={actions} node={node} draft={openDraft} />
+      ) : null}
+
+      {state.summaryDraft !== null && state.summaryDraft.nodeId === node.id ? (
+        <SummaryDraftEditor key={`summary:${node.id}`} state={state} actions={actions} node={node} />
+      ) : null}
+
+      {state.reviewDraft !== null && state.reviewDraft.nodeId === node.id ? (
+        <ReviewDraftEditor key={`review:${node.id}`} state={state} actions={actions} node={node} />
       ) : null}
 
       {viewedAnswer.diagrams.length > 0 ? (

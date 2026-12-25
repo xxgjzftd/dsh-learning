@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
-import { tmpdir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { Context } from '@deepseek-ai/cordis'
@@ -78,12 +77,6 @@ export function createContractPaths(label: string): ContractPaths {
 
 export function removeContractPaths(fixture: ContractPaths): void {
   rmSync(fixture.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
-}
-
-/** A fixture directory outside `os.tmpdir()` is needed to prove workspace-write denial. */
-export function outsideIsNotPlatformTemp(fixture: ContractPaths): boolean {
-  const temp = realpathSync(tmpdir()).toLowerCase()
-  return !fixture.outside.toLowerCase().startsWith(temp)
 }
 
 interface PresetPluginRow {

@@ -1,16 +1,12 @@
-import type {
-  InquiryTree,
-  LearningData,
-  LearningNode,
-  ReviewQuestion,
-  Topic,
-} from '../../shared/pure';
 import {
-  selectDueQuestions,
-  selectUnresolvedNodes,
-  type LearningClientState,
-  type TopicFilter,
-} from '../contracts';
+  deriveTreeSummary,
+  type InquiryTree,
+  type LearningData,
+  type LearningNode,
+  type ReviewQuestion,
+  type Topic,
+} from '../../shared/pure';
+import type { LearningClientState, TopicFilter } from '../contracts';
 
 /**
  * 学习视图共用的只读派生。
@@ -32,25 +28,15 @@ export interface TreeSummary {
 
 /** 按学习脉络汇总未解问题数与到期复习数，保持快照中的树顺序。 */
 export function buildTreeSummaries(state: LearningClientState): TreeSummary[] {
-  const data = state.snapshot?.data;
-  if (data === undefined) {
+  const snapshot = state.snapshot;
+  if (snapshot === null) {
     return [];
   }
-  const nodeById = new Map(data.nodes.map((node) => [node.id, node]));
+  const data = snapshot.data;
+  const summaries = new Map(
+    deriveTreeSummary(data, snapshot.today).map((summary) => [summary.treeId, summary]),
+  );
   const topicById = new Map(data.topics.map((topic) => [topic.id, topic]));
-
-  const unresolvedByTree = new Map<string, number>();
-  for (const node of selectUnresolvedNodes(state)) {
-    unresolvedByTree.set(node.treeId, (unresolvedByTree.get(node.treeId) ?? 0) + 1);
-  }
-
-  const dueByTree = new Map<string, number>();
-  for (const question of selectDueQuestions(state)) {
-    const source = nodeById.get(question.sourceNodeId);
-    if (source !== undefined) {
-      dueByTree.set(source.treeId, (dueByTree.get(source.treeId) ?? 0) + 1);
-    }
-  }
 
   const latestNodeAtByTree = new Map<string, string>();
   for (const node of data.nodes) {
@@ -61,13 +47,13 @@ export function buildTreeSummaries(state: LearningClientState): TreeSummary[] {
   }
 
   return data.trees.map((tree) => {
-    const root = nodeById.get(tree.rootNodeId);
+    const summary = summaries.get(tree.id);
     const topic = tree.topicId === null ? undefined : topicById.get(tree.topicId);
     return {
       tree,
-      rootQuestion: root?.question ?? '根问题缺失',
-      unresolvedCount: unresolvedByTree.get(tree.id) ?? 0,
-      dueCount: dueByTree.get(tree.id) ?? 0,
+      rootQuestion: summary === undefined ? '根问题缺失' : summary.rootQuestion,
+      unresolvedCount: summary?.unresolvedCount ?? 0,
+      dueCount: summary?.dueCount ?? 0,
       topicName: topic?.name ?? null,
       latestNodeAt: latestNodeAtByTree.get(tree.id) ?? tree.createdAt,
     };
@@ -115,25 +101,6 @@ export function getParentNode(data: LearningData, node: LearningNode): LearningN
     return null;
   }
   return data.nodes.find((item) => item.id === node.parentId) ?? null;
-}
-
-/** 节点到根的路径，顺序为根节点到该节点。 */
-export function getNodeTrail(data: LearningData, nodeId: string): LearningNode[] {
-  const byId = new Map(data.nodes.map((node) => [node.id, node]));
-  const trail: LearningNode[] = [];
-  const seen = new Set<string>();
-  let current = byId.get(nodeId);
-  while (current !== undefined && !seen.has(current.id)) {
-    seen.add(current.id);
-    trail.push(current);
-    current = current.parentId === null ? undefined : byId.get(current.parentId);
-  }
-  return trail.reverse();
-}
-
-/** 读取某节点的直接子节点，保持快照顺序。 */
-export function getChildren(data: LearningData, nodeId: string): LearningNode[] {
-  return data.nodes.filter((node) => node.parentId === nodeId);
 }
 
 /** 读取节点所属学习脉络的分类名称，未分类时为 null。 */

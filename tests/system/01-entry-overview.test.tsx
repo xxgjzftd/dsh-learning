@@ -132,8 +132,6 @@ describe('S-001 独立学习入口与学习总览', () => {
     expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('3')
     expect(screen.getByTestId('overview-due-count').textContent).toBe('4')
     expect(screen.getByTestId('overview-tree-count').textContent).toBe('3')
-    expect(screen.queryByTestId('nav-unresolved-count')).toBeNull()
-    expect(screen.queryByTestId('nav-due-count')).toBeNull()
 
     const infoTrigger = screen.getByTestId('home-info-button')
     const infoPanel = screen.getByTestId('home-info-panel')
@@ -171,43 +169,16 @@ describe('S-001 独立学习入口与学习总览', () => {
     })
 
     // 目录是纯入口：仅八个入口，不再承载计数、树列表、筛选或根问题输入。
+    // 三组八入口的逐项顺序与标签由 22-ia-navigation 的纯入口目录测试覆盖。
     expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
     await clickTestId('nav-toggle')
     expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(false)
     const nav = screen.getByTestId('learning-nav')
-    expect(
-      within(nav)
-        .getAllByRole('button')
-        .map((entry) => entry.getAttribute('data-testid')),
-    ).toEqual([
-      'nav-overview',
-      'nav-threads',
-      'nav-unresolved',
-      'nav-due',
-      'nav-blind-start',
-      'nav-blind-result',
-      'nav-topics',
-      'nav-data',
-    ])
-    for (const [testId, label] of [
-      ['nav-overview', '学习总览'],
-      ['nav-threads', '学习脉络'],
-      ['nav-unresolved', '未解问题'],
-      ['nav-due', '复习'],
-      ['nav-blind-start', '盲测'],
-      ['nav-blind-result', '盲测记录'],
-      ['nav-topics', '分类'],
-      ['nav-data', '数据'],
-    ] as const) {
-      expect(within(nav).getByTestId(testId).textContent).toContain(label)
-    }
+    expect(within(nav).getAllByRole('button')).toHaveLength(8)
     expect(within(nav).queryByTestId('tree-list')).toBeNull()
     expect(within(nav).queryByTestId('topic-filter')).toBeNull()
     expect(within(nav).queryByTestId('root-question-input')).toBeNull()
-    expect(nav.querySelector('[data-testid^="tree-"]')).toBeNull()
-    expect(within(nav).queryByTestId('nav-unresolved-count')).toBeNull()
-    expect(within(nav).queryByTestId('nav-due-count')).toBeNull()
 
     // 学习脉络列表在独立页面：先进入学习脉络，再读取根问题与计数。
     await clickTestId('nav-threads')

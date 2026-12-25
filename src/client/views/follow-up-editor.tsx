@@ -1,4 +1,4 @@
-import { useId, type FormEvent, type ReactElement } from 'react';
+import { useEffect, useId, useRef, type FormEvent, type ReactElement } from 'react';
 import type { FollowUpDraft, LearningActions, LearningClientState } from '../contracts';
 import type { LearningNode } from '../../shared/pure';
 import { InfoTip } from './info-tip';
@@ -25,6 +25,11 @@ export function FollowUpEditor({
   const inputId = useId();
   const errorId = useId();
   const suggestionHeadingId = useId();
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  useEffect(() => {
+    formRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
 
   const write = state.write;
   const writeForDraft =
@@ -81,6 +86,7 @@ export function FollowUpEditor({
 
   return (
     <form
+      ref={formRef}
       className="dsh-learning-followup-editor"
       aria-label="追问编辑器"
       data-testid="followup-editor"
@@ -134,6 +140,7 @@ export function FollowUpEditor({
         id={inputId}
         className="dsh-learning-textarea"
         rows={3}
+        autoFocus
         placeholder="写下你想追问的问题…"
         value={draft.question}
         disabled={textareaDisabled}

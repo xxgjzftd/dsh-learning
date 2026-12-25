@@ -195,6 +195,7 @@ export function RetellHiddenView({
           id={inputId}
           className="dsh-learning-textarea"
           rows={8}
+          autoFocus
           placeholder="用自己的语言复述这个问题的答案…"
           value={session.explanation}
           disabled={textareaDisabled}

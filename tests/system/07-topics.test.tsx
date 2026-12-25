@@ -338,7 +338,6 @@ describe('S-021 分类创建、重命名、归类、筛选与删除', () => {
     expect(threads.querySelectorAll('select')).toHaveLength(0)
     expect(threads.querySelectorAll('[role="combobox"]')).toHaveLength(0)
     expect(screen.getByTestId('topic-filter').getAttribute('role')).toBe('group')
-    expect(screen.queryByTestId('tree-topic-select-tree-1')).toBeNull()
     expect(screen.getByTestId('topic-filter-all').getAttribute('aria-pressed')).toBe('true')
 
     await clickTestId(`topic-filter-${TOPIC_NET}`)

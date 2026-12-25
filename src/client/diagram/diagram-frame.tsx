@@ -9,14 +9,15 @@ import { SequenceDiagram } from './sequence-diagram';
 /**
  * `DiagramFrame` 的属性。
  *
- * `expanded` 与 `onToggle` 构成受控折叠状态。`onOpenNode` 提供时显示打开所属节点的按钮。
+ * `expanded` 与 `onToggle` 构成受控折叠状态。`nodeQuestion` 提供时显示所属节点；
+ * `onOpenNode` 提供时显示打开所属节点的按钮。
  * 折叠只改变视图，不修改图示记录，也不影响原回答。
  */
 export interface DiagramFrameProps {
   /** 要显示的图示记录。 */
   diagram: DiagramRecord;
-  /** 所属节点的当前问题，用于标注图示归属。 */
-  nodeQuestion: string;
+  /** 所属节点的当前问题，用于标注图示归属；省略时不显示归属行。 */
+  nodeQuestion?: string;
   /** 是否展开图形、来源与文字替代。 */
   expanded: boolean;
   /** 点击折叠或展开按钮时调用。 */
@@ -205,7 +206,9 @@ function DiagramFrameContent({
         </button>
       </div>
 
-      <DiagramOwner nodeQuestion={nodeQuestion} onOpenNode={onOpenNode} />
+      {nodeQuestion !== undefined && nodeQuestion.length > 0 ? (
+        <DiagramOwner nodeQuestion={nodeQuestion} onOpenNode={onOpenNode} />
+      ) : null}
 
       {expanded ? (
         <div id={bodyId} className="dsh-learning-diagram-body">

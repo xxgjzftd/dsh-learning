@@ -141,24 +141,16 @@ export function generationBadge(generation: GenerationState): string {
   return isRetell ? '评判失败' : '生成失败';
 }
 
-/** 将 UTC 时刻格式化为本地可读时间，非法值原样返回。 */
+/** 将 UTC 时刻格式化为本地 `YYYY-MM-DD HH:mm`，非法值原样返回。 */
 export function formatDateTime(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date);
-  } catch {
-    return value;
-  }
+  const pad = (part: number): string => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
 }
 
 /** 到期状态的可见文字。 */

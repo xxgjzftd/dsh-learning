@@ -93,6 +93,20 @@ function isDue(question: ReviewQuestion, today: DateKey): boolean {
   return question.dueOn <= today;
 }
 
+/** 节点到根的路径，顺序为根节点到该节点。 */
+export function getNodeTrail(data: LearningData, nodeId: string): LearningNode[] {
+  const byId = new Map(data.nodes.map((node) => [node.id, node]));
+  const trail: LearningNode[] = [];
+  const seen = new Set<string>();
+  let current = byId.get(nodeId);
+  while (current !== undefined && !seen.has(current.id)) {
+    seen.add(current.id);
+    trail.push(current);
+    current = current.parentId === null ? undefined : byId.get(current.parentId);
+  }
+  return trail.reverse();
+}
+
 /**
  * 派生全部学习脉络的汇总。
  *
@@ -252,6 +266,27 @@ export function groupReviewRecordsByQuestion(
   return groups;
 }
 
+/** 统计一次盲测的题数、正确数与错题列表，保持题目顺序。 */
+export function countBlindTestItems(
+  items: readonly { questionId: string; correct: boolean }[],
+) {
+  const incorrectQuestionIds: string[] = [];
+  let correctCount = 0;
+  for (const item of items) {
+    if (item.correct) {
+      correctCount += 1;
+    } else {
+      incorrectQuestionIds.push(item.questionId);
+    }
+  }
+  return {
+    totalCount: items.length,
+    correctCount,
+    incorrectCount: incorrectQuestionIds.length,
+    incorrectQuestionIds,
+  };
+}
+
 /**
  * 派生一次盲测的正确数、错误数与错题列表。
  *
@@ -260,22 +295,10 @@ export function groupReviewRecordsByQuestion(
 export function deriveBlindTestResult(
   record: BlindTestRecord,
 ): BlindTestResult {
-  const incorrectQuestionIds: string[] = [];
-  let correctCount = 0;
-  for (const item of record.items) {
-    if (item.correct) {
-      correctCount += 1;
-    } else {
-      incorrectQuestionIds.push(item.questionId);
-    }
-  }
   return {
     blindTestId: record.id,
     createdAt: record.createdAt,
-    totalCount: record.items.length,
-    correctCount,
-    incorrectCount: incorrectQuestionIds.length,
-    incorrectQuestionIds,
+    ...countBlindTestItems(record.items),
   };
 }
 

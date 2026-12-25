@@ -3,9 +3,9 @@ import {
   deriveDueQuestions,
   deriveGlobalSummary,
   createEmptyLearningData,
+  getNodeTrail,
   type Anchor,
   type DiagramFocus,
-  type ErrorCode,
   type GenerationInputFor,
   type GenerationResultFor,
   type GenerationTask,
@@ -16,7 +16,6 @@ import {
   type MutationResult,
   type ReviewRating,
   type UnderstandingState,
-  type ValidationIssue,
 } from '../shared/pure';
 import {
   LearningApi,
@@ -27,6 +26,7 @@ import {
 } from './api';
 import {
   createInitialLearningState,
+  selectCurrentPath,
   selectReviewFeedback,
   type ActionFeedback,
   type CommitContext,
@@ -123,8 +123,6 @@ interface PendingImport {
   fileName: string | null;
   requestId: string | null;
   timeZone: string | null;
-  lastAttemptUnknown: boolean;
-  loadedArchive?: boolean;
 }
 
 function defaultRequestId(): string {
@@ -201,20 +199,7 @@ function sameAnchor(left: Anchor, right: Anchor): boolean {
 }
 
 function isNodeOnCurrentPath(state: LearningClientState, nodeId: string): boolean {
-  if (state.snapshot === null || state.currentNodeId === null) {
-    return false;
-  }
-  const byId = new Map(state.snapshot.data.nodes.map((node) => [node.id, node]));
-  let current = byId.get(state.currentNodeId);
-  const seen = new Set<string>();
-  while (current !== undefined && !seen.has(current.id)) {
-    if (current.id === nodeId) {
-      return true;
-    }
-    seen.add(current.id);
-    current = current.parentId === null ? undefined : byId.get(current.parentId);
-  }
-  return false;
+  return selectCurrentPath(state).some((node) => node.id === nodeId);
 }
 
 /**
@@ -325,7 +310,6 @@ export class LearningController implements LearningStateSource {
       returnToRoot: this.returnToRoot.bind(this),
       selectAnswerVersion: this.selectAnswerVersion.bind(this),
       toggleNodeCollapsed: this.toggleNodeCollapsed.bind(this),
-      setNodeCollapsed: this.setNodeCollapsed.bind(this),
       setTopicFilter: this.setTopicFilter.bind(this),
       setRootQuestionDraft: this.setRootQuestionDraft.bind(this),
       submitRootQuestion: this.submitRootQuestion.bind(this),
@@ -488,12 +472,6 @@ export class LearningController implements LearningStateSource {
 
   private setFeedback(kind: ActionFeedback['kind'], message: string): void {
     this.patch({ feedback: { kind, message } });
-  }
-
-  private clearFeedback(): void {
-    if (this.state.feedback !== null) {
-      this.patch({ feedback: null });
-    }
   }
 
   private get currentRevision(): number | null {
@@ -719,9 +697,6 @@ export class LearningController implements LearningStateSource {
       if (typeof details?.currentRevision === 'number') {
         problem.currentRevision = details.currentRevision;
       }
-      if (Array.isArray(details?.issues)) {
-        problem.issues = details.issues as ValidationIssue[];
-      }
       return problem;
     }
     return { message: '操作失败，请重试。', code: 'INTERNAL', retryable: true };
@@ -731,8 +706,6 @@ export class LearningController implements LearningStateSource {
     const global = deriveGlobalSummary(snapshot.data, snapshot.today);
     const text = `当前数据版本 ${snapshot.revision}，含 ${snapshot.data.topics.length} 个分类、${global.treeCount} 条学习脉络、${global.nodeCount} 个节点、${global.reviewQuestionCount} 道复习问题（其中 ${global.dueCount} 道到期）、${snapshot.data.blindTests.length} 条盲测记录。`;
     return {
-      revision: snapshot.revision,
-      today: snapshot.today,
       topicCount: snapshot.data.topics.length,
       treeCount: global.treeCount,
       nodeCount: global.nodeCount,
@@ -787,16 +760,9 @@ export class LearningController implements LearningStateSource {
       }
     }
 
-    const pathIds = new Set<string>();
-    if (currentNodeId !== null) {
-      let cursor = nodeById.get(currentNodeId);
-      const seen = new Set<string>();
-      while (cursor !== undefined && !seen.has(cursor.id)) {
-        pathIds.add(cursor.id);
-        seen.add(cursor.id);
-        cursor = cursor.parentId === null ? undefined : nodeById.get(cursor.parentId);
-      }
-    }
+    const pathIds = new Set(
+      getNodeTrail(data, currentNodeId ?? '').map((node) => node.id),
+    );
     const collapsed = new Set<string>();
     for (const id of this.state.collapsedNodeIds) {
       if (nodeById.has(id) && !pathIds.has(id)) {
@@ -934,13 +900,8 @@ export class LearningController implements LearningStateSource {
         ? requestedVersion
         : null;
     const collapsed = new Set(this.state.collapsedNodeIds);
-    const byId = new Map(snapshot.data.nodes.map((item) => [item.id, item]));
-    let cursor: LearningNode | undefined = node;
-    const seen = new Set<string>();
-    while (cursor !== undefined && !seen.has(cursor.id)) {
-      seen.add(cursor.id);
-      collapsed.delete(cursor.id);
-      cursor = cursor.parentId === null ? undefined : byId.get(cursor.parentId);
+    for (const ancestor of getNodeTrail(snapshot.data, node.id)) {
+      collapsed.delete(ancestor.id);
     }
     if (persist) {
       this.lastViewed.set(node.treeId, node.id);
@@ -1399,8 +1360,6 @@ export class LearningController implements LearningStateSource {
     error: LearningProblem | null,
   ): WriteState {
     return {
-      requestId: item.requestId,
-      expectedRevision: item.expectedRevision,
       mutation: item.mutation,
       status,
       error,
@@ -1876,7 +1835,7 @@ export class LearningController implements LearningStateSource {
       return;
     }
     const after = this.state.snapshot;
-    if (after === null || this.state.write === null || this.state.write.requestId !== item.requestId) {
+    if (after === null || this.state.write === null) {
       return;
     }
     const reconciled = this.reconcileMutation(item.baseline, after, item.mutation);
@@ -2269,14 +2228,10 @@ export class LearningController implements LearningStateSource {
 
   /** 折叠或展开节点分支。当前路径上的节点不可折叠。 */
   toggleNodeCollapsed(nodeId: string): void {
-    this.setNodeCollapsed(nodeId, !this.state.collapsedNodeIds.has(nodeId));
-  }
-
-  /** 设置节点分支折叠状态。 */
-  setNodeCollapsed(nodeId: string, collapsed: boolean): void {
     if (this.findNode(nodeId) === null) {
       return;
     }
+    const collapsed = !this.state.collapsedNodeIds.has(nodeId);
     if (collapsed && isNodeOnCurrentPath(this.state, nodeId)) {
       return;
     }
@@ -2425,7 +2380,7 @@ export class LearningController implements LearningStateSource {
       existing.anchor.contextAfter === anchor.contextAfter;
     const draft: FollowUpDraft = sameExisting
       ? { ...existing, anchor }
-      : { nodeId: node.id, anchor, question: '', error: null };
+      : { anchor, question: '', error: null };
     const generationClear =
       this.state.generation?.phase === 'failed' &&
       this.state.generation.task === 'answer-followup' &&
@@ -3566,7 +3521,9 @@ export class LearningController implements LearningStateSource {
       this.setFeedback('error', '当前正在导入或导出，请稍候。');
       return;
     }
-    this.clearFeedback();
+    if (this.state.feedback !== null) {
+      this.patch({ feedback: null });
+    }
     if (this.state.snapshot === null) {
       await this.load();
     }
@@ -3585,7 +3542,6 @@ export class LearningController implements LearningStateSource {
       fileName: fileName ?? null,
       requestId: null,
       timeZone: null,
-      lastAttemptUnknown: false,
     };
     this.patch({
       importError: null,
@@ -3691,7 +3647,7 @@ export class LearningController implements LearningStateSource {
         this.unpauseWritesAndPump();
         return;
       }
-      await this.handleImportFailure(error, pending, expectedRevision, requestId);
+      await this.handleImportFailure(error, pending);
     }
   }
 
@@ -3736,9 +3692,6 @@ export class LearningController implements LearningStateSource {
     }
     const summary = this.summarize(snapshot);
     if (snapshot.revision === confirmation.expectedRevision) {
-      if (this.pendingImport !== null) {
-        this.pendingImport.lastAttemptUnknown = false;
-      }
       this.patch({
         importError: {
           message: '查询确认：暂未看到本次导入生效。请稍后再次查询，或沿用同一请求标识重试。',
@@ -3765,17 +3718,11 @@ export class LearningController implements LearningStateSource {
     });
   }
 
-  private async handleImportFailure(
-    error: unknown,
-    pending: PendingImport,
-    expectedRevision: number,
-    requestId: string,
-  ): Promise<void> {
+  private async handleImportFailure(error: unknown, pending: PendingImport): Promise<void> {
     const problem = this.toProblem(error, 'import');
     if (problem.code === 'REVISION_CONFLICT') {
       pending.requestId = null;
       pending.timeZone = null;
-      pending.lastAttemptUnknown = false;
       await this.loadFresh();
       if (this.disposed) {
         return;
@@ -3804,7 +3751,6 @@ export class LearningController implements LearningStateSource {
     }
     const retryable = problem.retryable || problem.unknownOutcome === true;
     if (retryable) {
-      pending.lastAttemptUnknown = problem.unknownOutcome === true;
       this.patch({
         importing: false,
         importError: problem,
@@ -3820,8 +3766,6 @@ export class LearningController implements LearningStateSource {
       feedback: { kind: 'error', message: problem.message },
     });
     this.unpauseWritesAndPump();
-    void requestId;
-    void expectedRevision;
   }
 
   private completeImportSuccess(snapshot: LearningSnapshot): void {
@@ -4057,6 +4001,3 @@ export class LearningController implements LearningStateSource {
 export function createLearningController(options: LearningControllerOptions = {}): LearningController {
   return new LearningController(options);
 }
-
-/** 供其他模块复用的错误码类型别名。 */
-export type LearningErrorCode = ErrorCode;

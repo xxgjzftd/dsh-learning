@@ -27,35 +27,26 @@ export function RootQuestionForm({
 }): ReactElement {
   const inputId = useId();
   const errorId = useId();
-  const generation = state.generation;
-  const generationRunning = generation?.phase === 'running';
-  const rootRunning = generationRunning === true && generation.task === 'answer-initial';
+  const generationRunning = state.generation?.phase === 'running';
+  const rootRunning = generationRunning && state.generation?.task === 'answer-initial';
   const unresolvedWrite = state.write !== null && state.write.status !== 'saving';
-  const canGenerate =
-    !generationRunning &&
-    !state.importing &&
-    state.importConfirm === null &&
-    !unresolvedWrite;
-  const rootLocked = rootRunning || state.importing || state.importConfirm !== null;
+  const importing = state.importing || state.importConfirm !== null;
+  const canGenerate = !generationRunning && !importing && !unresolvedWrite;
+  const rootLocked = rootRunning || importing;
   const rootError = state.rootQuestionError;
-
-  const submitCurrentDraft = (): void => {
-    if (!canGenerate) {
-      return;
-    }
-    void actions.submitRootQuestion();
-  };
 
   const submitRoot = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    submitCurrentDraft();
+    if (canGenerate) {
+      void actions.submitRootQuestion();
+    }
   };
 
   const handleRootKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      if (canGenerate && !rootLocked) {
-        submitCurrentDraft();
+      if (canGenerate) {
+        void actions.submitRootQuestion();
       }
     }
   };
@@ -116,5 +107,3 @@ export function RootQuestionForm({
     </form>
   );
 }
-
-export default RootQuestionForm;

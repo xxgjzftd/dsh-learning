@@ -1,7 +1,9 @@
 import {
+  countBlindTestItems,
   deriveDueQuestions,
   deriveReviewQueue,
   deriveUnresolvedNodes,
+  getNodeTrail,
   groupReviewRecordsByQuestion,
   sortBlindTestsNewestFirst,
 } from '../shared/pure';
@@ -22,9 +24,7 @@ import type {
   ReviewQuestion,
   ReviewRating,
   ReviewRecord,
-  Topic,
   UnderstandingState,
-  ValidationIssue,
 } from '../shared/pure';
 
 /**
@@ -66,11 +66,8 @@ export type TopicFilter =
 /** 全部分类筛选值。 */
 export const TOPIC_FILTER_ALL: TopicFilter = { kind: 'all' };
 
-/** 未分类筛选值。 */
-export const TOPIC_FILTER_UNCATEGORIZED: TopicFilter = { kind: 'uncategorized' };
-
 /** Client 侧错误码，包含接口错误码与本地传输错误类别。 */
-export type LearningProblemCode = ErrorCode | 'VALIDATION' | 'NETWORK' | 'INVALID_RESPONSE';
+export type LearningProblemCode = ErrorCode | 'NETWORK' | 'INVALID_RESPONSE';
 
 /** 可读错误描述。`message` 为中文，不含堆栈与提供方原文。 */
 export interface LearningProblem {
@@ -82,8 +79,6 @@ export interface LearningProblem {
   retryable: boolean;
   /** 写入结果未知，必须先查询确认或沿用同一 requestId 重试。 */
   unknownOutcome?: boolean;
-  /** 校验问题列表。 */
-  issues?: readonly ValidationIssue[];
   /** 冲突时 Host 报告的最新 revision。 */
   currentRevision?: number;
 }
@@ -109,8 +104,6 @@ export interface GenerationState {
 
 /** 单一写队列的队首写入。 */
 export interface WriteState {
-  requestId: string;
-  expectedRevision: number;
   mutation: Mutation;
   /** `saving` 为提交中，`failed` 为确认未写入，`unknown` 为结果未知。 */
   status: 'saving' | 'failed' | 'unknown';
@@ -120,7 +113,6 @@ export interface WriteState {
 
 /** 追问编辑器草稿，按节点保存，锚点属于草稿。 */
 export interface FollowUpDraft {
-  nodeId: string;
   anchor: Anchor;
   question: string;
   /** 本地必填校验提示。 */
@@ -198,8 +190,6 @@ export interface DiagramNotice {
 
 /** 当前已加载快照的只读摘要，用于导入确认基准。 */
 export interface DataSummary {
-  revision: number;
-  today: DateKey;
   topicCount: number;
   treeCount: number;
   nodeCount: number;
@@ -378,8 +368,6 @@ export interface LearningPageProps {
   useLearning: LearningStateHook;
   /** 控制器公开动作。 */
   actions: LearningActions;
-  /** DSH locale 注入的翻译函数。视图可忽略并使用中文文案。 */
-  t?: LearningTranslate;
 }
 
 /** observable 选择器 hook 的形状。选择器必须是稳定纯函数。 */
@@ -387,9 +375,6 @@ export type LearningStateHook = <Selected>(
   selector: (state: LearningClientState) => Selected,
   equal?: (left: Selected, right: Selected) => boolean,
 ) => Selected;
-
-/** DSH locale 翻译函数。 */
-export type LearningTranslate = (key: string, params?: Record<string, unknown>) => string;
 
 /** 可订阅状态源。`getSnapshot` 与 `getState` 返回同一引用。 */
 export interface LearningStateSource {
@@ -431,8 +416,6 @@ export interface LearningActions {
   selectAnswerVersion(answerVersionId: string | null): void;
   /** 折叠或展开节点分支。 */
   toggleNodeCollapsed(nodeId: string): void;
-  /** 设置节点分支折叠状态。 */
-  setNodeCollapsed(nodeId: string, collapsed: boolean): void;
   /** 设置学习脉络列表的分类筛选。 */
   setTopicFilter(filter: TopicFilter): void;
 
@@ -583,7 +566,6 @@ export interface ReviewFeedbackView {
   sourceNode: LearningNode;
   sourceAnswerVersion: AnswerVersion;
   diagrams: readonly DiagramRecord[];
-  tree: InquiryTree | null;
   rootQuestion: string | null;
 }
 
@@ -617,8 +599,6 @@ export interface BlindResultView {
   createdAt: string | null;
   totalCount: number;
   correctCount: number;
-  incorrectCount: number;
-  incorrectQuestionIds: readonly string[];
   incorrectQuestions: readonly BlindWrongQuestionView[];
 }
 
@@ -658,11 +638,6 @@ export function selectIsViewingHistoricalAnswer(state: LearningClientState): boo
   );
 }
 
-/** 当前快照中的学习数据，未加载时为 null。 */
-export function selectLearningData(state: LearningClientState): LearningData | null {
-  return state.snapshot?.data ?? null;
-}
-
 /** 当前学习脉络。 */
 export function selectCurrentTree(state: LearningClientState): InquiryTree | null {
   if (state.currentTreeId === null || state.snapshot === null) {
@@ -684,40 +659,12 @@ export function selectNodeById(state: LearningClientState, nodeId: string): Lear
   return state.snapshot?.data.nodes.find((node) => node.id === nodeId) ?? null;
 }
 
-/** 按 id 读取学习脉络。 */
-export function selectTreeById(state: LearningClientState, treeId: string): InquiryTree | null {
-  return state.snapshot?.data.trees.find((tree) => tree.id === treeId) ?? null;
-}
-
-/** 按 id 读取分类。 */
-export function selectTopicById(state: LearningClientState, topicId: string): Topic | null {
-  return state.snapshot?.data.topics.find((topic) => topic.id === topicId) ?? null;
-}
-
-/** 按 id 读取复习问题。 */
-export function selectReviewQuestionById(
-  state: LearningClientState,
-  questionId: string,
-): ReviewQuestion | null {
-  return state.snapshot?.data.reviewQuestions.find((question) => question.id === questionId) ?? null;
-}
-
 /** 当前节点到根节点的路径，顺序为根节点到当前节点。 */
 export function selectCurrentPath(state: LearningClientState): LearningNode[] {
   const data = state.snapshot?.data;
-  if (data === undefined) {
-    return [];
-  }
-  const byId = new Map(data.nodes.map((node) => [node.id, node]));
-  const path: LearningNode[] = [];
-  const seen = new Set<string>();
-  let current = state.currentNodeId === null ? undefined : byId.get(state.currentNodeId);
-  while (current !== undefined && !seen.has(current.id)) {
-    seen.add(current.id);
-    path.push(current);
-    current = current.parentId === null ? undefined : byId.get(current.parentId);
-  }
-  return path.reverse();
+  return data === undefined || state.currentNodeId === null
+    ? []
+    : getNodeTrail(data, state.currentNodeId);
 }
 
 /** 当前学习脉络根节点的问题。 */
@@ -727,23 +674,6 @@ export function selectRootQuestion(state: LearningClientState): string | null {
     return null;
   }
   return selectNodeById(state, tree.rootNodeId)?.question ?? null;
-}
-
-/** 按分类筛选后的学习脉络列表，保持快照中的树顺序。 */
-export function selectFilteredTrees(state: LearningClientState): InquiryTree[] {
-  const data = state.snapshot?.data;
-  if (data === undefined) {
-    return [];
-  }
-  const filter = state.topicFilter;
-  switch (filter.kind) {
-    case 'all':
-      return [...data.trees];
-    case 'uncategorized':
-      return data.trees.filter((tree) => tree.topicId === null);
-    case 'topic':
-      return data.trees.filter((tree) => tree.topicId === filter.topicId);
-  }
 }
 
 /** 当前节点的追问草稿，仅在编辑器打开时返回。 */
@@ -793,17 +723,14 @@ function treeTopicName(data: LearningData, treeId: string | null): string | null
 /** 复习提示投影，不含参考答案、解释、图示、来源与所属树。 */
 export function selectReviewPrompt(
   state: LearningClientState,
-  questionId?: string,
 ): ReviewPromptView | null {
-  const data = state.snapshot?.data;
-  if (data === undefined || state.snapshot === null) {
+  const snapshot = state.snapshot;
+  const questionId = state.reviewSession?.questionId;
+  if (snapshot === null || questionId === undefined) {
     return null;
   }
-  const id = questionId ?? state.reviewSession?.questionId;
-  if (id === undefined) {
-    return null;
-  }
-  const question = data.reviewQuestions.find((item) => item.id === id);
+  const data = snapshot.data;
+  const question = data.reviewQuestions.find((item) => item.id === questionId);
   if (question === undefined) {
     return null;
   }
@@ -813,7 +740,7 @@ export function selectReviewPrompt(
     questionId: question.id,
     question: question.question,
     dueOn: question.dueOn,
-    today: state.snapshot.today,
+    today: snapshot.today,
     topicName: treeTopicName(data, tree?.id ?? null),
   };
 }
@@ -848,7 +775,6 @@ export function selectReviewFeedback(state: LearningClientState): ReviewFeedback
     sourceNode,
     sourceAnswerVersion,
     diagrams,
-    tree,
     rootQuestion: rootNode?.question ?? null,
   };
 }
@@ -901,15 +827,8 @@ function buildBlindResult(
   blindTestId: string | null,
   createdAt: string | null,
 ): BlindResultView {
-  const incorrectQuestionIds: string[] = [];
-  let correctCount = 0;
-  for (const item of items) {
-    if (item.correct) {
-      correctCount += 1;
-    } else {
-      incorrectQuestionIds.push(item.questionId);
-    }
-  }
+  const { totalCount, correctCount, incorrectQuestionIds } =
+    countBlindTestItems(items);
   const incorrectQuestions = incorrectQuestionIds.map((questionId) => ({
     questionId,
     question: data.reviewQuestions.find((question) => question.id === questionId)?.question ?? null,
@@ -917,10 +836,8 @@ function buildBlindResult(
   return {
     blindTestId,
     createdAt,
-    totalCount: items.length,
+    totalCount,
     correctCount,
-    incorrectCount: incorrectQuestionIds.length,
-    incorrectQuestionIds,
     incorrectQuestions,
   };
 }
@@ -955,11 +872,6 @@ export function selectBlindResults(state: LearningClientState): BlindResultView[
   );
 }
 
-/** 最近一次已保存盲测记录的投影，无记录时返回 null。 */
-export function selectLatestBlindResult(state: LearningClientState): BlindResultView | null {
-  return selectBlindResults(state)[0] ?? null;
-}
-
 /** 当前节点复述讲解投影。仅当前节点与复述会话一致时 active。 */
 export function selectRetellMode(state: LearningClientState): RetellModeView {
   const session = state.retellSession;
@@ -967,13 +879,6 @@ export function selectRetellMode(state: LearningClientState): RetellModeView {
     return { active: false, hidden: false, session: null };
   }
   return { active: true, hidden: !session.completed, session };
-}
-
-/** 当前节点的最近一次复述记录，未复述时为 null。 */
-export function selectCurrentRetellRecord(
-  state: LearningClientState,
-): LearningNode['retell'] {
-  return selectCurrentNode(state)?.retell ?? null;
 }
 
 /** 新建 Client 状态。 */
@@ -1013,16 +918,4 @@ export function createInitialLearningState(): LearningClientState {
     feedback: null,
     completedResult: null,
   };
-}
-
-/** 读取当前分类筛选对应的展示名称，供 UI 的选择器使用。 */
-export function topicFilterLabel(filter: TopicFilter, topics: readonly Topic[]): string {
-  switch (filter.kind) {
-    case 'all':
-      return '全部分类';
-    case 'uncategorized':
-      return '未分类';
-    case 'topic':
-      return topics.find((topic) => topic.id === filter.topicId)?.name ?? '未分类';
-  }
 }

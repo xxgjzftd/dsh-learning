@@ -16,7 +16,6 @@ import {
   getVersionNumber,
   nodeHasReviewQuestions,
 } from './derive';
-import { ReviewDraftEditor, SummaryDraftEditor } from './draft-editors';
 import { ArrowLeftIcon } from './icons';
 import { FullTree } from './node-tree';
 import {
@@ -298,14 +297,6 @@ export function NodeWorkspace({
             node={node}
             session={retellMode.session}
           />
-        ) : null}
-
-        {state.summaryDraft !== null && state.summaryDraft.nodeId === node.id ? (
-          <SummaryDraftEditor key={`summary:${node.id}`} state={state} actions={actions} node={node} />
-        ) : null}
-
-        {state.reviewDraft !== null && state.reviewDraft.nodeId === node.id ? (
-          <ReviewDraftEditor key={`review:${node.id}`} state={state} actions={actions} node={node} />
         ) : null}
 
         <AnswerSection state={state} actions={actions} node={node} />

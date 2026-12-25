@@ -18,20 +18,7 @@ import type { DiagramSpec } from '../../../src/shared/diagram'
 /** 固定测试时区与时刻。 */
 export const SHANGHAI = 'Asia/Shanghai'
 export const LOS_ANGELES = 'America/Los_Angeles'
-export const NOW = '2026-01-10T04:00:00.000Z'
 export const TODAY = '2026-01-10'
-
-/** 空学习数据。 */
-export function emptyData(): LearningData {
-  return {
-    topics: [],
-    trees: [],
-    nodes: [],
-    reviewQuestions: [],
-    reviewRecords: [],
-    blindTests: [],
-  }
-}
 
 /** 构造回答版本。未给出的概念与建议追问为空数组。 */
 export function answer(

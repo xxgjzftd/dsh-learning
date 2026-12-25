@@ -96,6 +96,7 @@ function ReviewAttempt({
   session: ReviewSessionState;
 }): ReactElement {
   const answerId = useId();
+  const recallHintId = useId();
   const errorId = useId();
   const questionId = useId();
   const write = state.write;
@@ -152,7 +153,7 @@ function ReviewAttempt({
           onChange={(event) => actions.setReviewAnswer(event.target.value)}
         />
         <label
-          className="dsh-learning-checkbox-row"
+          className="dsh-learning-checkbox-row dsh-learning-cannot-recall"
           htmlFor={`${answerId}-cannot-recall`}
           title="选择后可不填写回答直接提交"
         >
@@ -161,11 +162,19 @@ function ReviewAttempt({
             type="checkbox"
             checked={session.cannotRecall}
             disabled={answerDisabled}
+            aria-describedby={recallHintId}
             data-testid="review-cannot-recall"
             onChange={(event) => actions.setReviewCannotRecall(event.target.checked)}
           />
           <span>无法回忆</span>
         </label>
+        <p
+          id={recallHintId}
+          className="dsh-learning-hint dsh-learning-cannot-recall-hint"
+          data-testid="review-cannot-recall-hint"
+        >
+          勾选后可不填写回答，直接查看反馈。
+        </p>
         {error === null ? null : (
           <p
             id={errorId}
@@ -300,8 +309,8 @@ function ReviewFeedback({
           {prompt.question}
         </h2>
         <p className="dsh-learning-meta">
-          到期日：{prompt.dueOn}（{dueStatusLabel(prompt.dueOn, prompt.today)}） · 分类：
-          {prompt.topicName ?? '未分类'}
+          到期日：{prompt.dueOn}（{dueStatusLabel(prompt.dueOn, prompt.today)}） · 今日：
+          {prompt.today} · 分类：{prompt.topicName ?? '未分类'}
         </p>
       </div>
 
@@ -352,10 +361,8 @@ function ReviewFeedback({
               <div key={diagram.id} data-testid={`review-diagram-${diagram.id}`}>
                 <DiagramFrame
                   diagram={diagram}
-                  nodeQuestion={feedback.sourceNode.question}
                   expanded={!collapsedDiagramIds.has(diagram.id)}
                   onToggle={() => toggleDiagram(diagram.id)}
-                  onOpenNode={() => actions.openReviewSourceNode()}
                 />
               </div>
             ))}
@@ -363,7 +370,19 @@ function ReviewFeedback({
         ) : null}
 
         <div className="dsh-learning-card dsh-learning-review-source" data-testid="review-source">
-          <h3 className="dsh-learning-section-title">来源节点</h3>
+          <div className="dsh-learning-review-source-head">
+            <h3 className="dsh-learning-section-title">来源节点</h3>
+            <button
+              type="button"
+              className="dsh-learning-button dsh-learning-button-small"
+              title="打开来源节点并定位到绑定的回答版本"
+              onClick={() => actions.openReviewSourceNode()}
+              data-testid="review-open-source"
+            >
+              打开来源节点
+            </button>
+          </div>
+          <p data-testid="review-source-question">{feedback.sourceNode.question}</p>
           <p className="dsh-learning-meta">
             来源回答版本：第 {sourceVersionNumber === 0 ? '?' : sourceVersionNumber} 版（
             {ANSWER_KIND_LABELS[sourceVersion.kind]}）
@@ -371,21 +390,11 @@ function ReviewFeedback({
               ? ' · 活动回答'
               : ' · 历史回答版本'}
           </p>
-          <p data-testid="review-source-question">{feedback.sourceNode.question}</p>
-          {feedback.rootQuestion === null ? null : (
+          {feedback.rootQuestion !== null && feedback.sourceNode.parentId !== null ? (
             <p className="dsh-learning-meta" data-testid="review-source-root">
               所属学习脉络：{feedback.rootQuestion}
             </p>
-          )}
-          <button
-            type="button"
-            className="dsh-learning-button"
-            title="打开来源节点并定位到绑定的回答版本"
-            onClick={() => actions.openReviewSourceNode()}
-            data-testid="review-open-source"
-          >
-            打开来源节点
-          </button>
+          ) : null}
         </div>
       </div>
 
@@ -448,7 +457,7 @@ function ReviewFeedback({
           <button
             type="submit"
             className="dsh-learning-button dsh-learning-button-primary"
-            disabled={ratingLocked}
+            disabled={ratingLocked || session.rating === null}
             data-testid="review-submit-rating"
           >
             提交评分

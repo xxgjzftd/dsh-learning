@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
+import { deriveLatestBlindTest } from '../../shared/pure';
 import {
   selectBlindCandidates,
   selectDueQuestions,
-  selectLatestBlindResult,
   selectReviewQueue,
   selectUnresolvedNodes,
   type LearningActions,
@@ -35,7 +35,7 @@ export function OverviewView({
   const dueCount = selectDueQuestions(state).length;
   const queueCount = selectReviewQueue(state).length;
   const candidateCount = selectBlindCandidates(state).length;
-  const latestBlind = selectLatestBlindResult(state);
+  const latestBlind = data === undefined ? null : deriveLatestBlindTest(data);
   const hasAnyData =
     trees.length > 0 || nodes.length > 0 || queueCount > 0 || topics.length > 0;
   const continueTrees = sortTreeSummariesByRecency(buildTreeSummaries(state)).slice(0, 3);
@@ -159,5 +159,3 @@ export function OverviewView({
     </section>
   );
 }
-
-export default OverviewView;

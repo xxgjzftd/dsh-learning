@@ -6,7 +6,7 @@ import {
   type LearningActions,
   type LearningClientState,
 } from '../contracts';
-import type { ReviewQuestion } from '../../shared/pure';
+import type { ReviewQuestion, ReviewRecord } from '../../shared/pure';
 import { getReviewTopicName } from './derive';
 import { ChevronRightIcon } from './icons';
 import { InfoTip } from './info-tip';
@@ -18,6 +18,17 @@ const DUE_TAB_ID = 'dsh-learning-review-tab-due';
 const ALL_TAB_ID = 'dsh-learning-review-tab-all';
 const DUE_PANEL_ID = 'dsh-learning-review-panel-due';
 const ALL_PANEL_ID = 'dsh-learning-review-panel-all';
+
+function previousRecordNote(record: ReviewRecord): string | null {
+  const parts: string[] = [];
+  if (record.previousDueOn !== record.reviewedOn) {
+    parts.push(`上次到期 ${record.previousDueOn}`);
+  }
+  if (record.previousIntervalDays !== record.intervalDays) {
+    parts.push(`上次间隔 ${record.previousIntervalDays} 天`);
+  }
+  return parts.length === 0 ? null : `（${parts.join('，')}）`;
+}
 
 /**
  * 复习页。
@@ -180,12 +191,12 @@ export function ReviewCenterView({
                   data-testid={`due-open-${question.id}`}
                 >
                   <span className="dsh-learning-due-question">{question.question}</span>
+                  <span className="dsh-learning-meta">
+                    分类：{topicOf(question)} · 到期日：{question.dueOn} ·{' '}
+                    {dueStatusLabel(question.dueOn, today)}
+                  </span>
                   <ChevronRightIcon className="dsh-learning-due-arrow" />
                 </button>
-                <p className="dsh-learning-meta">
-                  分类：{topicOf(question)} · 到期日：{question.dueOn} ·{' '}
-                  {dueStatusLabel(question.dueOn, today)}
-                </p>
               </li>
             ))}
           </ul>
@@ -226,45 +237,50 @@ export function ReviewCenterView({
                       ? ''
                       : ` · 上次评分：${RATING_LABELS[question.lastRating]}`}
                   </p>
-                  <details
-                    className="dsh-learning-review-records"
-                    data-testid={`review-records-${question.id}`}
-                  >
-                    <summary
-                      className="dsh-learning-review-records-summary"
-                      data-testid={`review-records-summary-${question.id}`}
+                  {records.length === 0 ? (
+                    <p
+                      className="dsh-learning-hint"
+                      data-testid={`review-records-empty-${question.id}`}
                     >
-                      复习记录（{records.length}）
-                    </summary>
-                    {records.length === 0 ? (
-                      <p className="dsh-learning-hint">
-                        暂无评分记录；初始到期日 {question.dueOn}，间隔 {question.intervalDays} 天。
-                      </p>
-                    ) : (
+                      暂无复习记录
+                    </p>
+                  ) : (
+                    <details
+                      className="dsh-learning-review-records"
+                      data-testid={`review-records-${question.id}`}
+                    >
+                      <summary
+                        className="dsh-learning-review-records-summary"
+                        data-testid={`review-records-summary-${question.id}`}
+                      >
+                        复习记录（{records.length}）
+                      </summary>
                       <ol className="dsh-learning-review-record-list">
-                        {records.map((record) => (
-                          <li
-                            key={record.id}
-                            className="dsh-learning-review-record"
-                            data-testid={`review-record-${record.id}`}
-                          >
-                            <span className="dsh-learning-badge dsh-learning-badge-muted">
-                              {RATING_LABELS[record.rating]}
-                            </span>
-                            <span>
-                              复习日：<time dateTime={record.reviewedOn}>{record.reviewedOn}</time>
-                            </span>
-                            <span>下次到期：{record.dueOn}</span>
-                            <span>间隔：{record.intervalDays} 天</span>
-                            <span className="dsh-learning-meta">
-                              （上次到期 {record.previousDueOn}，上次间隔{' '}
-                              {record.previousIntervalDays} 天）
-                            </span>
-                          </li>
-                        ))}
+                        {records.map((record) => {
+                          const previousNote = previousRecordNote(record);
+                          return (
+                            <li
+                              key={record.id}
+                              className="dsh-learning-review-record"
+                              data-testid={`review-record-${record.id}`}
+                            >
+                              <span className="dsh-learning-badge dsh-learning-badge-muted">
+                                {RATING_LABELS[record.rating]}
+                              </span>
+                              <span>
+                                复习日：<time dateTime={record.reviewedOn}>{record.reviewedOn}</time>
+                              </span>
+                              <span>下次到期：{record.dueOn}</span>
+                              <span>间隔：{record.intervalDays} 天</span>
+                              {previousNote === null ? null : (
+                                <span className="dsh-learning-meta">{previousNote}</span>
+                              )}
+                            </li>
+                          );
+                        })}
                       </ol>
-                    )}
-                  </details>
+                    </details>
+                  )}
                 </li>
               );
             })}

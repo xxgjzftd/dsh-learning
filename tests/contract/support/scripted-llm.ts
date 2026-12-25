@@ -26,22 +26,6 @@ export function textChunks(text: string): StreamChunk[] {
   ]
 }
 
-/** Several independent text blocks; the loop folds them into one assistant message. */
-export function multiTextChunks(texts: readonly string[]): StreamChunk[] {
-  const chunks: StreamChunk[] = []
-  texts.forEach((text, index) => {
-    chunks.push(
-      { type: 'block-start', index, blockType: 'text' },
-      { type: 'block-end', index, block: { type: 'text', text } },
-    )
-  })
-  chunks.push(
-    { type: 'usage', usage: { inputTokens: 10, outputTokens: texts.join('').length } },
-    { type: 'finish', reason: { kind: 'stop' } },
-  )
-  return chunks
-}
-
 /** A reasoning block with no visible text. */
 export function reasoningChunks(text: string): StreamChunk[] {
   return [
@@ -51,11 +35,6 @@ export function reasoningChunks(text: string): StreamChunk[] {
     { type: 'usage', usage: { inputTokens: 10, outputTokens: text.length } },
     { type: 'finish', reason: { kind: 'stop' } },
   ]
-}
-
-/** A single assistant message holding a reasoning block plus visible text. */
-export function reasoningAndTextChunks(reasoning: string, text: string): StreamChunk[] {
-  return mixedAssistantChunks(reasoning, [text])
 }
 
 /** A reasoning block followed by several independently ordered text blocks. */
@@ -124,19 +103,6 @@ export function toolCallsChunks(
     { type: 'finish', reason: { kind: finish } },
   )
   return chunks
-}
-
-/** End the model call with a provider failure instead of a message. */
-export function errorChunks(message = 'mock provider failure'): StreamChunk[] {
-  return [
-    {
-      type: 'finish',
-      reason: {
-        kind: 'error',
-        failure: { code: 'UNKNOWN', message } as never,
-      },
-    },
-  ]
 }
 
 /** An entry may be computed from the request; `'hang'` streams partial text and waits for cancellation. */

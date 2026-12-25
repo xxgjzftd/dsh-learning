@@ -180,16 +180,6 @@ export async function click(
   })
 }
 
-/** 按可访问名称点击按钮。 */
-export async function clickButton(
-  name: string | RegExp,
-  container: HTMLElement | null = null,
-): Promise<void> {
-  const root = container ?? screen.getByTestId('learning-page')
-  const button = within(root).getByRole('button', { name })
-  await click(button, `按钮「${String(name)}」`)
-}
-
 /** 按 data-testid 点击。 */
 export async function clickTestId(testId: string): Promise<void> {
   await click(screen.getByTestId(testId), `元素 ${testId}`)
@@ -208,31 +198,6 @@ export async function typeInto(
   })
 }
 
-/** 输入受控 textarea 的值。 */
-export async function typeTextarea(
-  testId: string,
-  value: string,
-  container: HTMLElement | null = null,
-): Promise<void> {
-  const root = container ?? screen.getByTestId('learning-page')
-  const input = within(root).getByTestId(testId)
-  await typeInto(input, value)
-}
-
-/** 选择下拉框的值。 */
-export async function chooseOption(
-  select: HTMLSelectElement | HTMLElement | null | undefined,
-  value: string,
-): Promise<void> {
-  if (select === null || select === undefined) {
-    throw new Error('找不到下拉框。')
-  }
-  await act(async () => {
-    fireEvent.change(select, { target: { value } })
-    await flush()
-  })
-}
-
 /** 通过文件输入选择 ZIP 字节并等待确认弹窗出现。 */
 export async function chooseImportFile(
   bytes: Uint8Array,
@@ -248,22 +213,6 @@ export async function chooseImportFile(
     fireEvent.change(input)
     await flush()
   })
-}
-
-/** 点击复选框或单选框。 */
-export async function chooseInput(element: HTMLElement | null | undefined): Promise<void> {
-  if (element === null || element === undefined) {
-    throw new Error('找不到选项控件。')
-  }
-  await act(async () => {
-    fireEvent.click(element)
-  })
-}
-
-/** 提交表单：点击其中的提交按钮。 */
-export async function submitForm(container: HTMLElement): Promise<void> {
-  const button = container.querySelector<HTMLElement>('button[type="submit"]')
-  await click(button, '表单提交按钮')
 }
 
 /** 等待条件成立（断言抛错时重试）。 */
@@ -332,21 +281,4 @@ export function selectAnswerText(container: HTMLElement, quote: string): void {
 /** 清空当前文本选择。 */
 export function clearSelection(): void {
   window.getSelection()?.removeAllRanges()
-}
-
-/** 读取当前页面显示的回答正文。 */
-export function answerText(): string {
-  return screen.getByTestId('answer-markdown').textContent ?? ''
-}
-
-/** 断言页面与可访问性树文本均不包含指定标记。 */
-export function expectTextAbsent(marker: string): void {
-  expectNoText(marker)
-}
-
-function expectNoText(marker: string): void {
-  const body = document.body.textContent ?? ''
-  if (body.includes(marker)) {
-    throw new Error(`页面文本不应包含：${marker}`)
-  }
 }
