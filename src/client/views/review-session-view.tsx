@@ -23,7 +23,7 @@ import {
  * 到期复习会话。
  *
  * 提交作答前只挂载问题、到期信息、作答控件与「无法回忆」。参考答案、解释、图示、
- * 来源节点与所属追问树的投影只在 `revealed` 为真后由 `ReviewFeedbackView` 读取，
+ * 来源节点与所属学习脉络的投影只在 `revealed` 为真后由 `ReviewFeedbackView` 读取，
  * 会话组件在提交前不会收到任何答案信息。
  */
 export function ReviewSessionView({
@@ -44,7 +44,7 @@ export function ReviewSessionView({
           className="dsh-learning-button dsh-learning-button-primary"
           onClick={() => actions.showReviewCenter()}
         >
-          返回复习中心
+          返回复习
         </button>
       </section>
     );
@@ -56,14 +56,14 @@ export function ReviewSessionView({
       <section className="dsh-learning-view dsh-learning-review-session" data-testid="review-session-view">
         <h2 className="dsh-learning-view-title">复习会话</h2>
         <p className="dsh-learning-empty">
-          无法读取当前复习问题，可能数据已经更新。请返回复习中心重新打开。
+          无法读取当前复习问题，可能数据已经更新。请返回复习重新打开。
         </p>
         <button
           type="button"
           className="dsh-learning-button dsh-learning-button-primary"
           onClick={() => actions.closeReviewSession()}
         >
-          返回复习中心
+          返回复习
         </button>
       </section>
     );
@@ -131,7 +131,7 @@ function ReviewAttempt({
         </h2>
         <p className="dsh-learning-meta" data-testid="review-prompt-meta">
           到期日：{prompt.dueOn}（{dueStatusLabel(prompt.dueOn, prompt.today)}） · 今日：
-          {prompt.today} · 主题：{prompt.topicName ?? '未归类'}
+          {prompt.today} · 分类：{prompt.topicName ?? '未分类'}
         </p>
       </div>
 
@@ -192,7 +192,7 @@ function ReviewAttempt({
             onClick={() => actions.closeReviewSession()}
             data-testid="review-back"
           >
-            返回复习中心
+            返回复习
           </button>
         </div>
       </form>
@@ -228,14 +228,14 @@ function ReviewFeedback({
       >
         <h2 className="dsh-learning-view-title">复习反馈不可用</h2>
         <p className="dsh-learning-empty">
-          无法读取该复习问题的参考答案与来源。可能数据已经更新，请返回复习中心重新打开。
+          无法读取该复习问题的参考答案与来源。可能数据已经更新，请返回复习重新打开。
         </p>
         <button
           type="button"
           className="dsh-learning-button dsh-learning-button-primary"
           onClick={() => actions.closeReviewSession()}
         >
-          返回复习中心
+          返回复习
         </button>
       </section>
     );
@@ -300,8 +300,8 @@ function ReviewFeedback({
           {prompt.question}
         </h2>
         <p className="dsh-learning-meta">
-          到期日：{prompt.dueOn}（{dueStatusLabel(prompt.dueOn, prompt.today)}） · 主题：
-          {prompt.topicName ?? '未归类'}
+          到期日：{prompt.dueOn}（{dueStatusLabel(prompt.dueOn, prompt.today)}） · 分类：
+          {prompt.topicName ?? '未分类'}
         </p>
       </div>
 
@@ -374,7 +374,7 @@ function ReviewFeedback({
           <p data-testid="review-source-question">{feedback.sourceNode.question}</p>
           {feedback.rootQuestion === null ? null : (
             <p className="dsh-learning-meta" data-testid="review-source-root">
-              所属追问树：{feedback.rootQuestion}
+              所属学习脉络：{feedback.rootQuestion}
             </p>
           )}
           <button
@@ -460,7 +460,7 @@ function ReviewFeedback({
             onClick={() => actions.closeReviewSession()}
             data-testid="review-back"
           >
-            返回复习中心
+            返回复习
           </button>
         </div>
       </form>

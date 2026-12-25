@@ -89,6 +89,7 @@ describe('S-007 复述入口隐藏、空讲解与正确评判', () => {
   it('复述期间隐藏回答与来源，拒绝空白，保存后恢复显示并展示结论', async () => {
     const host = await createSystemHost({ initial: retellData('answered') })
     const page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('supplements').textContent).toContain('SUPP_MARK')
     await clickTestId(`tree-node-${NODE}`)
@@ -216,6 +217,7 @@ describe('S-008 复述的多种结论、状态不变与最近记录', () => {
         insufficientEvidence: true,
       })
     let page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId(`tree-node-${NODE}`)
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('未理解')
@@ -262,6 +264,7 @@ describe('S-008 复述的多种结论、状态不变与最近记录', () => {
     expect(recordSection.textContent).not.toContain('EXPL_WRONG')
 
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId(`tree-node-${NODE}`)
     const recordAfterRefresh = screen.getByTestId('retell-record')
@@ -336,6 +339,7 @@ describe('S-009 摘要编辑、空值校验与主线回写', () => {
   it('仅已理解的非根节点可生成摘要，空值被拒绝，确认后追加并绑定来源回答版本', async () => {
     const host = await createSystemHost({ initial: summaryData() })
     let page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
 
     // 根节点没有生成摘要入口。未理解的子节点按钮禁用。
@@ -410,6 +414,7 @@ describe('S-009 摘要编辑、空值校验与主线回写', () => {
     expect(screen.getByTestId('answer-markdown').textContent).toContain('PARENT_ORIGINAL')
 
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId(`tree-node-${ROOT}`)
     const supplementsAfter = screen.getByTestId('supplements')

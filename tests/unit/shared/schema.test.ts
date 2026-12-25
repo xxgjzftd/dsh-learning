@@ -8,6 +8,7 @@ import {
   learningSnapshotSchema,
   mutationSchema,
   retellEvaluationSchema,
+  topicSchema,
   toValidationIssues,
 } from '../../../src/shared'
 import {
@@ -531,6 +532,25 @@ describe('mutationSchema', () => {
       { type: 'unknown' },
     ]) {
       expect(mutationSchema.safeParse(mutation).success).toBe(false)
+    }
+  })
+
+  it('uses the 分类名称 label for empty topic names', () => {
+    const results = [
+      topicSchema.safeParse({
+        id: 'topic-1',
+        name: '   ',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      }),
+      mutationSchema.safeParse({ type: 'create-topic', name: '   ' }),
+      mutationSchema.safeParse({ type: 'rename-topic', topicId: 'topic-1', name: '   ' }),
+    ]
+
+    for (const result of results) {
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        expect(result.error.issues.map((issue) => issue.message)).toContain('分类名称不能为空。')
+      }
     }
   })
 

@@ -7,7 +7,7 @@ import { textLineBaseline } from './text-layout';
  * 流程图、状态机与概念关系图的 SVG 渲染。
  *
  * 几何来自 `layoutGraphDiagram` 的确定性结果，颜色全部由 `.dsh-learning-diagram-*` 类的
- * 主题变量控制。初始、终态与起点同时使用徽标文字与形状标记。
+ * 配色变量控制。初始、终态与起点同时使用徽标文字与形状标记。
  */
 export function GraphDiagram({ spec }: { spec: GraphDiagramSpec }): ReactElement {
   const descriptionId = useId();

@@ -157,7 +157,7 @@ export type GenerateResponseFor<T extends GenerationTask> = ApiResponse<
   GenerateDataFor<T>
 >;
 
-/** `create-root` 变更。创建追问树、根节点与首个回答版本。 */
+/** `create-root` 变更。创建学习脉络、根节点与首个回答版本。 */
 export interface CreateRootMutation {
   type: "create-root";
   question: string;
@@ -250,7 +250,7 @@ export interface RenameTopicMutation {
   name: string;
 }
 
-/** `delete-topic` 变更。移除主题并清空相关追问树的归类。 */
+/** `delete-topic` 变更。移除分类并清空相关学习脉络的归类。 */
 export interface DeleteTopicMutation {
   type: "delete-topic";
   topicId: string;

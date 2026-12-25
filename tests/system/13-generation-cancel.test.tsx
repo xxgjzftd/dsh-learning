@@ -181,6 +181,7 @@ describe('S-029 回答、图示、复述、摘要、复习草稿与重新解释�
     expect(host.generation.callsFor('answer-initial')[1]?.aborted).toBe(false)
 
     // 2. 追问取消：不新增子节点，锚点与输入保留。再次提交创建 1 个子节点。
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     const nodeCountBefore = page.state().snapshot?.data.nodes.length as number
     selectAnswerText(screen.getByTestId('answer-markdown'), 'FOLLOW_ANCHOR')

@@ -11,8 +11,8 @@ import type {
 /**
  * 生成任务的最小上下文组装。
  *
- * 每个任务只读取当前问题与必要的来源、回答或用户输入，不读取其他分支、其他追问树、
- * 复习记录、盲测、主题或视图状态。任务前提在组装前校验，失败返回共享领域错误。
+ * 每个任务只读取当前问题与必要的来源、回答或用户输入，不读取其他分支、其他学习脉络、
+ * 复习记录、盲测、分类或视图状态。任务前提在组装前校验，失败返回共享领域错误。
  */
 
 /** 图示业务校验所需的上下文。 */
@@ -123,7 +123,7 @@ function questionChain(data: LearningData, parent: LearningNode): string[] {
   let current: LearningNode | undefined = parent;
   while (current !== undefined) {
     if (seen.has(current.id)) {
-      throw new LearningDomainError('PRECONDITION_FAILED', '追问树的问题链无效，请刷新后重试。');
+      throw new LearningDomainError('PRECONDITION_FAILED', '学习脉络的问题链无效，请刷新后重试。');
     }
     seen.add(current.id);
     questions.push(current.question);

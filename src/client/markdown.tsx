@@ -178,7 +178,7 @@ export default Markdown;
 /**
  * Markdown 组件的样式字符串。
  *
- * 全部选择器位于 `.dsh-learning-markdown` 作用域内，颜色读取 DSH 主题变量并带安全回退色。
+ * 全部选择器位于 `.dsh-learning-markdown` 作用域内，颜色读取 DSH 配色变量并带安全回退色。
  * 代码块与宽表在自身容器内横向滚动，不对整段文字做缩放。
  */
 export const markdownCss = `

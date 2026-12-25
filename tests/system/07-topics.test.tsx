@@ -12,6 +12,7 @@ import {
 import { createSystemHost } from './support/fake-host'
 import { installConsoleGuard } from './support/console'
 import {
+  actAndWait,
   clickTestId,
   fireEvent,
   openPage,
@@ -141,19 +142,20 @@ function visibleTreeIds(): string[] {
   ).map((item) => item.getAttribute('data-testid')?.replace('tree-item-', '') ?? '')
 }
 
-describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
-  it('创建/重命名校验、筛选只作用于树列表、改归/取消归类与删除主题保留学习实体', async () => {
+describe('S-021 分类创建、重命名、归类、筛选与删除', () => {
+  it('创建/重命名校验、筛选只作用于学习脉络列表、改归/取消归类与删除分类保留学习实体', async () => {
     const host = await createSystemHost({ initial: topicFixture() })
     let page = await openPage(host)
-    await clickTestId('nav-overview')
+    await clickTestId('nav-topics')
+    expect(screen.getByTestId('topics-view')).toBeTruthy()
 
-    // 1. 创建主题「缓存」，其他树归类不变。
+    // 1. 创建分类「缓存」，其他学习脉络归类不变。
     await typeInto(screen.getByTestId('topic-name-input'), '缓存')
     await clickTestId('topic-create-button')
     await waitUntil(() => {
       expect(page.state().snapshot?.data.topics).toHaveLength(3)
     })
-    expect(screen.getByTestId('feedback-message').textContent).toBe('主题已创建。')
+    expect(screen.getByTestId('feedback-message').textContent).toBe('分类已创建。')
     const cacheTopic = page.state().snapshot?.data.topics.find((topic) => topic.name === '缓存')
     expect(cacheTopic).toBeTruthy()
     const cacheId = cacheTopic?.id as string
@@ -168,10 +170,10 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
     const topicCount = page.state().snapshot?.data.topics.length
     await typeInto(screen.getByTestId('topic-name-input'), '')
     await clickTestId('topic-create-button')
-    expect(screen.getByTestId('topic-create-error').textContent).toBe('主题名称不能为空。')
+    expect(screen.getByTestId('topic-create-error').textContent).toBe('分类名称不能为空。')
     await typeInto(screen.getByTestId('topic-name-input'), '   ')
     await clickTestId('topic-create-button')
-    expect(screen.getByTestId('topic-create-error').textContent).toBe('主题名称不能为空。')
+    expect(screen.getByTestId('topic-create-error').textContent).toBe('分类名称不能为空。')
     expect(page.state().snapshot?.data.topics).toHaveLength(topicCount as number)
 
     // 3. 重命名「缓存」为「缓存一致性」。
@@ -184,7 +186,7 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
         page.state().snapshot?.data.topics.find((topic) => topic.id === cacheId)?.name,
       ).toBe('缓存一致性')
     })
-    expect(screen.getByTestId('feedback-message').textContent).toBe('主题已重命名。')
+    expect(screen.getByTestId('feedback-message').textContent).toBe('分类已重命名。')
     expect(page.state().snapshot?.data.trees.map((tree) => tree.topicId)).toEqual([
       TOPIC_NET,
       null,
@@ -196,33 +198,43 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
     await clickTestId(`topic-rename-button-${cacheId}`)
     await typeInto(screen.getByTestId('rename-topic-input'), '')
     await clickTestId('rename-topic-save')
-    expect(screen.getByTestId('rename-topic-error').textContent).toBe('主题名称不能为空。')
+    expect(screen.getByTestId('rename-topic-error').textContent).toBe('分类名称不能为空。')
     await typeInto(screen.getByTestId('rename-topic-input'), '   ')
     await clickTestId('rename-topic-save')
-    expect(screen.getByTestId('rename-topic-error').textContent).toBe('主题名称不能为空。')
+    expect(screen.getByTestId('rename-topic-error').textContent).toBe('分类名称不能为空。')
     expect(
       page.state().snapshot?.data.topics.find((topic) => topic.id === cacheId)?.name,
     ).toBe('缓存一致性')
     await clickTestId('rename-topic-cancel')
 
-    // 5. 按主题筛选只影响追问树列表。
+    // 5. 分类筛选只影响学习脉络列表；切换到总览、未解问题与复习页核对全局数据不变。
+    await clickTestId('nav-threads')
+    expect(screen.getByTestId('threads-view')).toBeTruthy()
     await clickTestId(`topic-filter-${TOPIC_NET}`)
     expect(visibleTreeIds()).toEqual([T1])
-    expect(screen.getByTestId('tree-list-count').textContent).toContain('显示 1 / 4')
-    expect(screen.getByTestId('nav-unresolved-count').textContent).toBe('2')
-    expect(screen.getByTestId('nav-due-count').textContent).toBe('2')
+    expect(screen.getByTestId('tree-list-count').textContent).toBe('显示 1 / 4 条')
+    expect(screen.getByTestId(`topic-filter-${TOPIC_NET}`).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    expect(screen.getByTestId('topic-filter-all').getAttribute('aria-pressed')).toBe('false')
+
     await clickTestId('nav-overview')
     expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('2')
     expect(screen.getByTestId('overview-due-count').textContent).toBe('2')
     expect(screen.getByTestId('overview-queue-count').textContent).toBe('4')
     expect(screen.getByTestId('overview-blind-candidate-count').textContent).toBe('4')
+    expect(screen.getByTestId('overview-tree-count').textContent).toBe('4')
+    expect(screen.getByTestId('overview-latest-blind').textContent).toBe('—')
     await clickTestId('nav-unresolved')
     expect(screen.getByTestId('unresolved-list').querySelectorAll('[data-testid^="unresolved-item-"]')).toHaveLength(2)
     await clickTestId('nav-due')
     expect(screen.getByTestId('due-list').querySelectorAll('[data-testid^="due-item-"]')).toHaveLength(2)
+    expect(screen.getByTestId('review-tab-due-count').textContent).toBe('2')
+    await clickTestId('review-tab-all')
     expect(screen.getByTestId('review-queue').querySelectorAll('[data-testid^="queue-item-"]')).toHaveLength(4)
-    await clickTestId('nav-overview')
+    expect(screen.getByTestId('review-tab-all-count').textContent).toBe('4')
 
+    await clickTestId('nav-threads')
     await clickTestId('topic-filter-uncategorized')
     expect(visibleTreeIds()).toEqual([T2, T3])
     await clickTestId(`topic-filter-${TOPIC_DB}`)
@@ -238,6 +250,7 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
         page.state().snapshot?.data.trees.find((tree) => tree.id === T1)?.topicId,
       ).toBe(TOPIC_DB)
     })
+    expect(screen.getByTestId('feedback-message').textContent).toBe('已更新分类。')
     await clickTestId(`topic-filter-${TOPIC_NET}`)
     expect(screen.getByTestId('tree-list-empty')).toBeTruthy()
     expect(visibleTreeIds()).toEqual([])
@@ -255,9 +268,11 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
     await clickTestId('topic-filter-uncategorized')
     expect(visibleTreeIds()).toEqual([T2, T3, T4])
 
-    // 7. 在「数据库」筛选下删除主题「数据库」并确认：筛选回未归类，T1 数据保留。
+    // 7. 在「数据库」筛选下进入分类页删除「数据库」并确认：回到学习脉络页后筛选回「全部」，T1 数据保留。
     await clickTestId(`topic-filter-${TOPIC_DB}`)
     expect(visibleTreeIds()).toEqual([T1])
+    await clickTestId('nav-topics')
+    expect(screen.getByTestId('topics-view')).toBeTruthy()
     await clickTestId(`topic-delete-button-${TOPIC_DB}`)
     expect(screen.getByTestId('delete-topic-confirm').textContent).toContain('数据库')
     await clickTestId('delete-topic-confirm-button')
@@ -268,9 +283,13 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
       '网络',
       '缓存一致性',
     ])
-    expect(screen.getByTestId('feedback-message').textContent).toContain('主题已删除')
+    expect(screen.getByTestId('feedback-message').textContent).toBe(
+      '分类已删除，相关学习脉络已归入未分类。',
+    )
+    await clickTestId('nav-threads')
     expect(visibleTreeIds()).toEqual([T1, T2, T3, T4])
-    expect(screen.getByTestId('topic-filter-uncategorized').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('topic-filter-all').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByTestId(`topic-filter-${TOPIC_DB}`)).toBeNull()
     expect(page.state().snapshot?.data.trees.map((tree) => tree.topicId)).toEqual([
       null,
       null,
@@ -289,8 +308,9 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
       'topic-diagram',
     ])
 
-    // 8. 刷新后按「未归类」筛选：T1 仍显示，删除结果保持。
+    // 8. 刷新后打开学习脉络页按「未分类」筛选：T1 仍显示，删除结果保持。
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId('topic-filter-uncategorized')
     expect(visibleTreeIds()).toEqual([T1, T2, T3, T4])
     await clickTestId(`tree-open-${T1}`)
@@ -303,14 +323,21 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
     await host.close()
   })
 
-  it('主题筛选使用内联 chips，追问树归类使用内置菜单且不出现原生 select', async () => {
+  it('分类筛选使用内联 chips，学习脉络归类使用内置菜单且不出现原生 select', async () => {
     const host = await createSystemHost({ initial: topicFixture() })
     const page = await openPage(host)
-    await clickTestId('nav-toggle')
+    await clickTestId('nav-threads')
+    expect(screen.getByTestId('threads-view')).toBeTruthy()
 
+    // 分类筛选、学习脉络列表与归类菜单都在学习脉络页；目录抽屉不承载这些业务控件。
     const drawer = screen.getByTestId('learning-drawer')
     expect(drawer.querySelectorAll('select')).toHaveLength(0)
     expect(drawer.querySelectorAll('[role="combobox"]')).toHaveLength(0)
+    expect(drawer.contains(screen.getByTestId('topic-filter'))).toBe(false)
+    const threads = screen.getByTestId('threads-view')
+    expect(threads.querySelectorAll('select')).toHaveLength(0)
+    expect(threads.querySelectorAll('[role="combobox"]')).toHaveLength(0)
+    expect(screen.getByTestId('topic-filter').getAttribute('role')).toBe('group')
     expect(screen.queryByTestId('tree-topic-select-tree-1')).toBeNull()
     expect(screen.getByTestId('topic-filter-all').getAttribute('aria-pressed')).toBe('true')
 
@@ -324,17 +351,27 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
     expect(visibleTreeIds()).toEqual([T1, T2, T3, T4])
 
     const trigger = screen.getByTestId(`tree-topic-button-${T1}`)
+    expect(trigger.getAttribute('title')).toBe('设置分类')
+    expect(trigger.getAttribute('aria-label')).toBe('设置分类：T1 根问题')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     await clickTestId(`tree-topic-button-${T1}`)
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByTestId(`tree-topic-option-${T1}-${TOPIC_NET}`).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
+    expect(
+      screen.getByTestId(`tree-topic-menu-${T1}`).getAttribute('aria-label'),
+    ).toBe('设置分类：T1 根问题')
+    expect(
+      threads.contains(screen.getByTestId(`tree-topic-menu-${T1}`)),
+    ).toBe(true)
+    expect(
+      screen.getByTestId(`tree-topic-option-${T1}-${TOPIC_NET}`).getAttribute('aria-pressed'),
+    ).toBe('true')
     await fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId(`tree-topic-menu-${T1}`)).toBeNull()
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
-    // Escape 只关闭主题菜单，不应同时关闭整个目录抽屉。
-    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(false)
+    // Escape 只关闭分类菜单，不离开学习脉络页；目录抽屉保持原来的收起状态。
+    expect(screen.getByTestId('threads-view')).toBeTruthy()
+    expect(screen.getByTestId('learning-page').getAttribute('data-view')).toBe('threads')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
 
     await clickTestId(`tree-topic-button-${T1}`)
     await fireEvent.mouseDown(document.body)
@@ -347,6 +384,7 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
         page.state().snapshot?.data.trees.find((tree) => tree.id === T1)?.topicId,
       ).toBe(TOPIC_DB)
     })
+    expect(screen.getByTestId('feedback-message').textContent).toBe('已更新分类。')
     expect(screen.queryByTestId(`tree-topic-menu-${T1}`)).toBeNull()
     expect(screen.getByTestId(`tree-topic-button-${T1}`).textContent).toContain('数据库')
 
@@ -354,10 +392,75 @@ describe('S-021 主题创建、重命名、归类、筛选与删除', () => {
     const treeInfo = screen.getByTestId('tree-info-panel')
     expect(treeInfo.hasAttribute('hidden')).toBe(false)
     expect(treeInfo.textContent).toContain('根问题')
-    expect(treeInfo.textContent).toContain('节点是一问一答')
+    expect(treeInfo.textContent).toContain('每个节点一问一答')
+    expect(treeInfo.textContent).toContain('未解问题')
     expect(treeInfo.textContent).toContain('复习问题')
     await fireEvent.keyDown(document, { key: 'Escape' })
     expect(treeInfo.hasAttribute('hidden')).toBe(true)
+    await host.close()
+  })
+
+  it('分类行内操作完成后恢复焦点，删除确认 Escape 只取消确认且不关闭抽屉', async () => {
+    const host = await createSystemHost({ initial: topicFixture() })
+    const page = await openPage(host)
+    await clickTestId('nav-topics')
+
+    const renameButton = (): HTMLElement =>
+      screen.getByTestId(`topic-rename-button-${TOPIC_NET}`)
+    const deleteButton = (): HTMLElement =>
+      screen.getByTestId(`topic-delete-button-${TOPIC_NET}`)
+
+    // 重命名保存成功后，焦点回到该行的「重命名」按钮，反馈仍可读。
+    await clickTestId(`topic-rename-button-${TOPIC_NET}`)
+    await typeInto(screen.getByTestId('rename-topic-input'), '网络基础')
+    await clickTestId('rename-topic-save')
+    await waitUntil(() => {
+      expect(
+        page.state().snapshot?.data.topics.find((topic) => topic.id === TOPIC_NET)?.name,
+      ).toBe('网络基础')
+      expect(document.activeElement).toBe(renameButton())
+    })
+    expect(screen.getByTestId('feedback-message').textContent).toBe('分类已重命名。')
+
+    // 重命名取消后，焦点回到该行「重命名」按钮。
+    await clickTestId(`topic-rename-button-${TOPIC_NET}`)
+    await clickTestId('rename-topic-cancel')
+    expect(screen.queryByTestId('rename-topic-input')).toBeNull()
+    await waitUntil(() => {
+      expect(document.activeElement).toBe(renameButton())
+    })
+
+    // 删除取消后，焦点回到该行「删除」按钮。
+    await clickTestId(`topic-delete-button-${TOPIC_NET}`)
+    expect(screen.getByTestId('delete-topic-confirm')).toBeTruthy()
+    await clickTestId('delete-topic-cancel-button')
+    expect(screen.queryByTestId('delete-topic-confirm')).toBeNull()
+    await waitUntil(() => {
+      expect(document.activeElement).toBe(deleteButton())
+    })
+
+    // 删除确认打开后再打开抽屉：Escape 只取消确认，抽屉保持打开，焦点回删除按钮。
+    await clickTestId(`topic-delete-button-${TOPIC_NET}`)
+    await clickTestId('nav-toggle')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(false)
+    await actAndWait(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    expect(screen.queryByTestId('delete-topic-confirm')).toBeNull()
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(false)
+    await waitUntil(() => {
+      expect(document.activeElement).toBe(deleteButton())
+    })
+
+    // 确认已取消后，下一发 Escape 才关闭抽屉；分类数据未被删除。
+    await actAndWait(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    expect(
+      page.state().snapshot?.data.topics.some((topic) => topic.id === TOPIC_NET),
+    ).toBe(true)
+
     await host.close()
   })
 })

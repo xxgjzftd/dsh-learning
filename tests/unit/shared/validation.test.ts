@@ -244,7 +244,7 @@ describe('validateLearningData IDs and references', () => {
 
     const result = validateLearningData(data)
 
-    expect(hasIssue(result.issues, 'trees[0].topicId', '主题不存在')).toBe(true)
+    expect(hasIssue(result.issues, 'trees[0].topicId', '学习脉络引用的分类不存在')).toBe(true)
   })
 
   it('rejects a node whose tree does not exist', () => {
@@ -253,7 +253,7 @@ describe('validateLearningData IDs and references', () => {
 
     const result = validateLearningData(data)
 
-    expect(hasIssue(result.issues, 'nodes[4].treeId', '追问树不存在')).toBe(true)
+    expect(hasIssue(result.issues, 'nodes[4].treeId', '节点引用的学习脉络不存在')).toBe(true)
   })
 })
 
@@ -273,9 +273,9 @@ describe('validateLearningData tree and parent invariants', () => {
 
     const result = validateLearningData(data)
 
-    expect(result.issues.some((issue) => issue.message.includes('根节点必须属于其追问树'))).toBe(
-      true,
-    )
+    expect(
+      hasIssue(result.issues, 'nodes[0].treeId', '根节点必须属于其学习脉络'),
+    ).toBe(true)
   })
 
   it('rejects a root node with a parent and an anchor', () => {
@@ -303,17 +303,14 @@ describe('validateLearningData tree and parent invariants', () => {
     const result = validateLearningData(data)
 
     expect(
-      result.issues.some(
-        (issue) =>
-          issue.path === 'trees[0].rootNodeId' &&
-          issue.message.includes('恰好有一个无父节点的根节点'),
+      hasIssue(
+        result.issues,
+        'trees[0].rootNodeId',
+        '每条学习脉络必须恰好有一个无父节点的根节点，当前有 2 个',
       ),
     ).toBe(true)
     expect(
-      result.issues.some(
-        (issue) =>
-          issue.path === 'nodes[2].parentId' && issue.message.includes('只能有一个根节点'),
-      ),
+      hasIssue(result.issues, 'nodes[2].parentId', '同一学习脉络只能有一个根节点'),
     ).toBe(true)
   })
 
@@ -346,8 +343,8 @@ describe('validateLearningData tree and parent invariants', () => {
 
     const result = validateLearningData(data)
 
-    expect(hasIssue(result.issues, 'nodes[1].parentId', '父节点必须位于同一追问树')).toBe(true)
-    expect(result.issues.some((issue) => issue.message.includes('父链跨越了追问树'))).toBe(true)
+    expect(hasIssue(result.issues, 'nodes[1].parentId', '父节点必须位于同一学习脉络')).toBe(true)
+    expect(result.issues.some((issue) => issue.message.includes('父链跨越了学习脉络'))).toBe(true)
   })
 
   it('rejects a cycle in the parent chain', () => {

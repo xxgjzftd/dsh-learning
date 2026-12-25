@@ -5,11 +5,12 @@ import { markdownCss } from '../markdown';
 import { refinedCss } from '../refined-styles';
 import { learningCss } from '../styles';
 import { BlindResultView, BlindSelectView, BlindSessionView } from './blind-views';
+import { DataView } from './data-view';
+import { DirectoryMenu } from './directory-menu';
 import { MenuIcon, RefreshIcon } from './icons';
 import { ImportDialog } from './import-dialog';
 import { InfoTip } from './info-tip';
 import { LearningDrawer } from './learning-drawer';
-import { Navigation } from './navigation';
 import { NodeWorkspace } from './node-workspace';
 import { OverviewView } from './overview-view';
 import { ReviewCenterView } from './review-center-view';
@@ -23,6 +24,8 @@ import {
   LoadErrorBanner,
   WriteBanner,
 } from './status-banners';
+import { ThreadsView } from './threads-view';
+import { TopicsView } from './topics-view';
 import { UnresolvedView } from './unresolved-view';
 
 /**
@@ -32,6 +35,7 @@ import { UnresolvedView } from './unresolved-view';
  * `useLearning` 选择器读取，动作只经 `actions` 调用。组件不持有控制器，不直接
  * 访问网络，也不修改状态对象。非专注视图共用细顶栏与右侧学习目录抽屉；复习会话、
  * 盲测选题与盲测会话使用专注布局，不渲染目录，避免在作答期间暴露其他问题与来源信息。
+ * 目录只渲染纯入口；学习脉络、分类与数据等业务均在各自页面完成。
  */
 
 const pageStyles = [learningCss, markdownCss, diagramCss, refinedCss].join('\n');
@@ -44,13 +48,17 @@ function selectWholeState(state: LearningClientState): LearningClientState {
 function Workspace({
   state,
   actions,
-  onOpenDirectory,
 }: {
   state: LearningClientState;
   actions: LearningPageProps['actions'];
-  onOpenDirectory: () => void;
 }): ReactElement {
   switch (state.view) {
+    case 'threads':
+      return <ThreadsView state={state} actions={actions} />;
+    case 'topics':
+      return <TopicsView state={state} actions={actions} />;
+    case 'data':
+      return <DataView state={state} actions={actions} />;
     case 'node':
       return <NodeWorkspace state={state} actions={actions} />;
     case 'unresolved':
@@ -63,9 +71,7 @@ function Workspace({
       return <BlindResultView state={state} actions={actions} />;
     case 'overview':
     default:
-      return (
-        <OverviewView state={state} actions={actions} onOpenDirectory={onOpenDirectory} />
-      );
+      return <OverviewView state={state} actions={actions} />;
   }
 }
 
@@ -89,7 +95,7 @@ export function LearningPage(props: LearningPageProps): ReactElement {
   let focusedInfoLabel = '到期复习说明';
   if (state.view === 'blind-select') {
     focusedInfo =
-      '从复习队列选择 3 至 5 道复习问题；盲测只显示问题与进度，不显示答案、解释、图示与来源，也不改变到期日与理解状态。';
+      '从全部复习问题选择 3 至 5 道复习问题；盲测只显示问题与进度，不显示答案、解释、图示与来源，也不改变到期日与理解状态。';
     focusedInfoLabel = '盲测选题说明';
   } else if (state.view === 'blind-session') {
     focusedInfo =
@@ -176,7 +182,7 @@ export function LearningPage(props: LearningPageProps): ReactElement {
   } else {
     mainBody = (
       <main className="dsh-learning-main" data-testid="learning-main">
-        <Workspace state={state} actions={actions} onOpenDirectory={openDrawer} />
+        <Workspace state={state} actions={actions} />
       </main>
     );
   }
@@ -270,12 +276,7 @@ export function LearningPage(props: LearningPageProps): ReactElement {
 
       {showNavigation ? (
         <LearningDrawer id={drawerId} open={drawerOpen} onClose={closeDrawer}>
-          <Navigation
-            state={state}
-            actions={actions}
-            showComposer={state.view !== 'overview'}
-            onNavigate={closeDrawer}
-          />
+          <DirectoryMenu state={state} actions={actions} onNavigate={closeDrawer} />
         </LearningDrawer>
       ) : null}
 

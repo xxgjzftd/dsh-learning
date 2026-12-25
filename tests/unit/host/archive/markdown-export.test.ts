@@ -25,18 +25,19 @@ describe('buildLearningMarkdown overall structure', () => {
     expect(markdown).toContain(`- 导出时间：${EXPORTED_AT}`)
     expect(markdown).toContain('- 归档格式版本：1')
     expect(markdown).toContain(
-      '- 数据计数：1 个主题、2 棵追问树、5 个节点、5 个回答版本、1 个图示、1 条摘要、1 条复述记录、4 道复习问题、3 条复习记录、2 次盲测',
+      '- 数据计数：1 个分类、2 条学习脉络、5 个节点、5 个回答版本、1 个图示、1 条摘要、1 条复述记录、4 道复习问题、3 条复习记录、2 次盲测',
     )
+    expect(markdown).toContain('## 分类与学习脉络')
     expect(markdown).toContain('完整数据以同归档中的 learning.json 为准。')
     expect(markdown.endsWith('\n')).toBe(true)
   })
 
-  it('groups trees by topic and puts unassigned trees under 未归类', () => {
+  it('groups 学习脉络 by 分类 and puts unassigned 学习脉络 under 未分类', () => {
     const markdown = render()
-    const topic = markdown.indexOf('### 主题：网络基础')
-    const tcpTree = markdown.indexOf('#### 追问树：TCP 如何保证可靠传输？')
-    const uncategorized = markdown.indexOf('### 未归类')
-    const bTree = markdown.indexOf('#### 追问树：B+ 树为什么适合范围查询？')
+    const topic = markdown.indexOf('### 分类：网络基础')
+    const tcpTree = markdown.indexOf('#### 学习脉络：TCP 如何保证可靠传输？')
+    const uncategorized = markdown.indexOf('### 未分类')
+    const bTree = markdown.indexOf('#### 学习脉络：B+ 树为什么适合范围查询？')
     const blindTests = markdown.indexOf('## 盲测记录')
 
     expect(topic).toBeGreaterThanOrEqual(0)
@@ -57,25 +58,45 @@ describe('buildLearningMarkdown overall structure', () => {
     expect(root).toBeLessThan(childA)
     expect(childA).toBeLessThan(grandchild)
     expect(grandchild).toBeLessThan(childB)
-    expect(markdown).toContain('- 追问树 ID：`tree-1`')
+    expect(markdown).toContain('- 学习脉络 ID：`tree-1`')
     expect(markdown).toContain('- 根节点 ID：`node-1`')
-    expect(markdown).toContain('- 主题：网络基础')
+    expect(markdown).toContain('- 分类：网络基础')
+    expect(markdown).toContain('- 分类 ID：`topic-1`')
     expect(markdown).toContain('- 节点数：4')
+    expect(markdown).toContain('- 所属学习脉络 ID：`tree-1`')
     expect(sectionOf(markdown, '##### 节点：TCP 如何保证可靠传输？')).toContain('- 节点层级：0')
     expect(sectionOf(markdown, '##### 节点：序列号如何回绕？')).toContain('- 节点层级：1')
     expect(sectionOf(markdown, '##### 节点：为什么序号是 32 位？')).toContain('- 节点层级：2')
-    expect(sectionOf(markdown, '#### 追问树：B+ 树为什么适合范围查询？')).toContain(
-      '- 主题：未归类',
-    )
+    const uncategorizedTree = sectionOf(markdown, '#### 学习脉络：B+ 树为什么适合范围查询？')
+    expect(uncategorizedTree).toContain('- 分类：未分类')
+    expect(uncategorizedTree).toContain('- 分类 ID：无')
+  })
+
+  it('renders an empty 学习脉络 placeholder under a 分类 without 学习脉络', () => {
+    const data = createRichData()
+    data.topics.push({
+      id: 'topic-2',
+      name: '缓存',
+      createdAt: '2026-01-03T00:00:00.000Z',
+    })
+
+    const markdown = render(data)
+    const topicStart = markdown.indexOf('### 分类：缓存')
+    const uncategorizedStart = markdown.indexOf('### 未分类')
+    const topicSection = markdown.slice(topicStart, uncategorizedStart)
+
+    expect(topicSection).toContain('- 分类 ID：`topic-2`')
+    expect(topicSection).toContain('暂无学习脉络。')
+    expect(topicSection).not.toContain('#### 学习脉络：')
   })
 
   it('renders empty data placeholders for trees and blind tests', () => {
     const markdown = render(createEmptyLearningData())
 
-    expect(markdown).toContain('暂无主题与追问树。')
+    expect(markdown).toContain('暂无分类与学习脉络。')
     expect(markdown).toContain('## 盲测记录')
     expect(markdown).toContain('暂无盲测记录。')
-    expect(markdown).toContain('- 数据计数：0 个主题、0 棵追问树、0 个节点')
+    expect(markdown).toContain('- 数据计数：0 个分类、0 条学习脉络、0 个节点')
     expect(markdown).toContain('- 导出时间：2026-01-10T04:00:00.000Z')
   })
 
@@ -284,13 +305,29 @@ describe('buildLearningMarkdown blind tests', () => {
   it('renders every blind test with the latest marker and per-question results', () => {
     const markdown = sectionOf(render(), '## 盲测记录')
 
-    expect(markdown).toContain('**盲测 1**')
-    expect(markdown).toContain('**盲测 2（最近一次）**')
+    expect(markdown).toContain('**盲测 1（最近一次）**')
+    expect(markdown).toContain('**盲测 2**')
     expect(markdown).toContain('- 盲测 ID：`bt-2`')
+    expect(markdown.indexOf('- 盲测 ID：`bt-2`')).toBeLessThan(
+      markdown.indexOf('- 盲测 ID：`bt-1`'),
+    )
     expect(markdown).toContain('- 结果：共 3 题，正确 1 题，错误 2 题')
     expect(markdown).toContain('1. 回答错误：TCP 如何保证可靠传输？（题目 ID：`rq-1`）')
     expect(markdown).toContain('2. 回答正确：确认应答有什么用？（题目 ID：`rq-2`）')
     expect(markdown).toContain('3. 回答错误：B+ 树为什么适合范围查询？（题目 ID：`rq-4`）')
+  })
+
+  it('marks the newest record by completion time even when the array is reversed', () => {
+    const data = createRichData()
+    data.blindTests.reverse()
+    const markdown = sectionOf(render(data), '## 盲测记录')
+
+    expect(markdown).toContain('**盲测 1（最近一次）**')
+    expect(markdown).toContain('**盲测 2**')
+    expect(markdown.indexOf('- 盲测 ID：`bt-2`')).toBeGreaterThan(-1)
+    expect(markdown.indexOf('- 盲测 ID：`bt-2`')).toBeLessThan(
+      markdown.indexOf('- 盲测 ID：`bt-1`'),
+    )
   })
 
   it('renders a missing referenced question as a placeholder', () => {

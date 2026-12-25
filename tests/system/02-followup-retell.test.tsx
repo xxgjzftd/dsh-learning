@@ -69,11 +69,12 @@ function branchingData() {
   })
 }
 
-describe('S-003 追问树路径、节点切换、折叠、返回主线', () => {
+describe('S-003 学习脉络路径、节点切换、折叠、返回主线', () => {
   it('显示路径、锚点与来源父节点，折叠分支，切换节点并返回主线', async () => {
     const host = await createSystemHost({ initial: branchingData() })
     await openPage(host)
 
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     // 根节点没有锚点与来源区。
     expect(screen.queryByTestId('node-source')).toBeNull()
@@ -204,6 +205,7 @@ describe('S-004 选中文本追问、建议编辑与聚焦回答', () => {
   it('以选中文本建立锚点，按编辑后的问题创建子节点，且不泄漏兄弟分支内容', async () => {
     const host = await createSystemHost({ initial: followUpData() })
     const page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
 
     const markdown = screen.getByTestId('answer-markdown')
@@ -354,6 +356,7 @@ describe('S-005 可追问概念、建议追问与不自动创建节点', () => {
   it('不自动显示编辑器，拒绝空白选择，概念与建议追问只填入草稿', async () => {
     const host = await createSystemHost({ initial: conceptsData() })
     const page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
 
     expect(screen.queryByTestId('followup-editor')).toBeNull()
@@ -426,6 +429,7 @@ describe('S-006 理解状态、未解问题与重新解释', () => {
     const host = await createSystemHost({ initial: understandingData() })
     let page = await openPage(host)
 
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已解答')
     for (const [option, label] of [
@@ -436,6 +440,7 @@ describe('S-006 理解状态、未解问题与重新解释', () => {
       await clickTestId(`understanding-option-${option}`)
       expect(screen.getByTestId('node-understanding-badge').textContent).toBe(label)
       page = await refreshPage(page)
+      await clickTestId('nav-threads')
       await clickTestId('tree-open-tree-1')
       expect(screen.getByTestId('node-understanding-badge').textContent).toBe(label)
       expect(screen.queryByTestId('write-banner')).toBeNull()
@@ -445,8 +450,11 @@ describe('S-006 理解状态、未解问题与重新解释', () => {
     await clickTestId('understanding-option-not_understood')
     await clickTestId(`tree-node-${CHILD_A}`)
     await clickTestId('understanding-option-deferred')
+    // 全局未解计数收在首页概况；未解列表在独立的未解问题页。
+    await clickTestId('nav-overview')
+    expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('2')
     await clickTestId('nav-unresolved')
-    expect(screen.getByTestId('nav-unresolved-count').textContent).toBe('2')
+    expect(screen.getByTestId('unresolved-list').querySelectorAll('li')).toHaveLength(2)
     expect(
       new Set(
         within(screen.getByTestId('unresolved-list'))
@@ -457,22 +465,28 @@ describe('S-006 理解状态、未解问题与重新解释', () => {
 
     await clickTestId(`unresolved-open-${ROOT}`)
     await clickTestId('understanding-option-understood')
+    await clickTestId('nav-overview')
+    expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('1')
     await clickTestId('nav-unresolved')
-    expect(screen.getByTestId('nav-unresolved-count').textContent).toBe('1')
     expect(screen.getByTestId(`unresolved-item-${CHILD_A}`)).toBeTruthy()
     expect(screen.queryByTestId(`unresolved-item-${ROOT}`)).toBeNull()
 
     await clickTestId(`unresolved-open-${CHILD_A}`)
     await clickTestId('understanding-option-understood')
+    await clickTestId('nav-overview')
+    expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('0')
     await clickTestId('nav-unresolved')
-    expect(screen.getByTestId('nav-unresolved-count').textContent).toBe('0')
     expect(screen.getByTestId('unresolved-empty')).toBeTruthy()
 
     // R 置为未理解后重新解释：追加 V2 并重置为已解答。
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId(`tree-node-${ROOT}`)
     await clickTestId('understanding-option-not_understood')
-    expect(screen.getByTestId('nav-unresolved-count').textContent).toBe('1')
+    await clickTestId('nav-overview')
+    expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('1')
+    await clickTestId('nav-threads')
+    await clickTestId('tree-open-tree-1')
     const gate = host.generation.hold('answer-reexplain')
     await clickTestId('reexplain-button')
     await gate.waitForCall()
@@ -488,7 +502,6 @@ describe('S-006 理解状态、未解问题与重新解释', () => {
     expect(screen.getByTestId('answer-markdown').textContent).toContain('V2_NEW_ANS')
     expect(screen.getByTestId('answer-markdown').textContent).not.toContain('V1_ORIG_ANS')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已解答')
-    expect(screen.getByTestId('nav-unresolved-count').textContent).toBe('0')
     const afterReexplain = page.state().snapshot
     const rootNode = afterReexplain?.data.nodes.find((node) => node.id === ROOT)
     expect(rootNode?.answers).toHaveLength(2)
@@ -504,7 +517,13 @@ describe('S-006 理解状态、未解问题与重新解释', () => {
       input: { nodeId: ROOT, baseAnswerVersionId: 'ans-v1' },
     })
 
+    // 重新解释后重置为已解答，首页未解计数归零。
+    await clickTestId('nav-overview')
+    expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('0')
+
     page = await refreshPage(page)
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('overview')
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('V2_NEW_ANS')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已解答')

@@ -115,6 +115,7 @@ describe('补充回归：根问题生成完成不抢占当前上下文', () => {
     const page = await openPage(host, { timeZone: SHANGHAI })
     const gate = await startHeldRootGeneration(page, 'CTX_NODE_Q')
 
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId('tree-node-node-c')
     expect(screen.getByTestId('node-current-question').textContent).toBe('子问题 C')
@@ -132,11 +133,17 @@ describe('补充回归：根问题生成完成不抢占当前上下文', () => {
     expect(host.snapshot(SHANGHAI).data.nodes.some((node) => node.question === 'CTX_NODE_Q')).toBe(
       true,
     )
-    expect((screen.getByTestId('root-question-input') as HTMLTextAreaElement).value).toBe('')
+    // 节点页不再渲染根问题输入；返回学习总览后确认新根问题草稿已清空。
+    expect(screen.queryByTestId('root-question-input')).toBeNull()
 
     await openCompletedRootResult('CTX_NODE_Q', 'CTX_NODE_ANS')
     expect(page.state().completedResult).toBeNull()
     expect(host.generation.callsFor('answer-initial')).toHaveLength(1)
+
+    await clickTestId('nav-overview')
+    expect(screen.getByTestId('overview-view')).toBeTruthy()
+    expect((screen.getByTestId('root-question-input') as HTMLTextAreaElement).value).toBe('')
+    expect(within(screen.getByTestId('home-tree-list')).getAllByRole('listitem')).toHaveLength(3)
 
     await host.close()
   })
@@ -248,36 +255,44 @@ describe('补充回归：根问题生成完成不抢占当前上下文', () => {
     await host.close()
   })
 
-  it('从节点发起根问题后切换到其他节点时保留当前节点，不自动打开结果', async () => {
+  it('从总览发起根问题后离开节点上下文，完成后停留在学习脉络页并保留结果入口', async () => {
     const host = await createSystemHost({ initial: contextData(), now: '2026-01-10T04:00:00.000Z' })
     const page = await openPage(host, { timeZone: SHANGHAI })
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-current-question').textContent).toBe('根问题 R')
+    // 新 IA 下根问题输入只在学习总览；节点页没有根问题表单。
+    expect(screen.queryByTestId('root-question-input')).toBeNull()
+    await clickTestId('nav-overview')
     const gate = await startHeldRootGeneration(page, 'CTX_FROM_NODE_Q')
 
+    await clickTestId('nav-threads')
+    await clickTestId('tree-open-tree-1')
     await clickTestId('tree-node-node-c')
     expect(screen.getByTestId('node-current-question').textContent).toBe('子问题 C')
+    await clickTestId('node-back-to-threads')
+    expect(screen.getByTestId('threads-view')).toBeTruthy()
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('threads')
     await completeRootGeneration(gate, 'CTX_FROM_NODE_ANS：新根回答。')
     await waitUntil(() => {
       expect(screen.getByTestId('completed-result-banner')).toBeTruthy()
     })
 
-    expect(screen.getByTestId('learning-page').dataset.view).toBe('node')
-    expect(screen.getByTestId('node-current-question').textContent).toBe('子问题 C')
-    expect(screen.getByTestId('answer-markdown').textContent).toContain('CHILD_EXIST_ANS')
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('threads')
+    expect(screen.queryByTestId('node-view')).toBeNull()
     expect(document.body.textContent ?? '').not.toContain('CTX_FROM_NODE_ANS')
     expect(screen.getByTestId('completed-result-banner').textContent).toContain('回答已生成并保存')
 
     await openCompletedRootResult('CTX_FROM_NODE_Q', 'CTX_FROM_NODE_ANS')
+    expect(page.state().completedResult).toBeNull()
     expect(host.generation.callsFor('answer-initial')).toHaveLength(1)
 
     await host.close()
   })
 
-  it('停留在发起根问题的原节点时仍自动打开新根节点', async () => {
+  it('停留在发起根问题的学习总览时仍自动打开新根节点', async () => {
     const host = await createSystemHost({ initial: contextData(), now: '2026-01-10T04:00:00.000Z' })
     const page = await openPage(host, { timeZone: SHANGHAI })
-    await clickTestId('tree-open-tree-1')
     const gate = await startHeldRootGeneration(page, 'CTX_SAME_NODE_Q')
 
     await completeRootGeneration(gate, 'CTX_SAME_NODE_ANS：同节点完成的回答。')
@@ -289,6 +304,9 @@ describe('补充回归：根问题生成完成不抢占当前上下文', () => {
     expect(screen.getByTestId('answer-markdown').textContent).toContain('CTX_SAME_NODE_ANS')
     expect(screen.queryByTestId('completed-result-banner')).toBeNull()
     expect(page.state().completedResult).toBeNull()
+    expect(screen.queryByTestId('root-question-input')).toBeNull()
+    // 节点视图仍把「学习脉络」入口标为当前页，与学习脉络列表一致。
+    expect(screen.getByTestId('nav-threads').getAttribute('aria-current')).toBe('page')
     expect(host.generation.callsFor('answer-initial')).toHaveLength(1)
 
     await host.close()

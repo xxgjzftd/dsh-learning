@@ -86,7 +86,7 @@ function requireTree(data: LearningData, treeId: string): TreeLocation {
       return { tree, index };
     }
   }
-  throw new LearningDomainError("NOT_FOUND", "未找到对应的追问树。", {
+  throw new LearningDomainError("NOT_FOUND", "未找到对应的学习脉络。", {
     treeId,
   });
 }
@@ -98,7 +98,7 @@ function requireTopic(data: LearningData, topicId: string): TopicLocation {
       return { topic, index };
     }
   }
-  throw new LearningDomainError("NOT_FOUND", "未找到对应的主题。", { topicId });
+  throw new LearningDomainError("NOT_FOUND", "未找到对应的分类。", { topicId });
 }
 
 function requireReviewQuestion(
@@ -296,8 +296,8 @@ function assertBudget(data: LearningData): void {
  * 所有新建记录的 `createdAt`、`reviewedAt` 取上下文 `now` 规范化后的 UTC 时刻。初始到期日与
  * `reviewedOn` 取上下文 `today`。全部新 ID 由 `context.ids()` 依次生成。输入数据不被修改。
  * 新锚点与新增图示、复述、摘要、复习问题只引用节点当前活动回答版本。摘要追加至来源节点的
- * 父节点补充区。复习评分只接受到期问题并按三档间隔追加记录。删除主题时同一次归约清空相关
- * 追问树归类。归约后执行 8 MiB 数据预算与完整 `validateLearningData` 校验。
+ * 父节点补充区。复习评分只接受到期问题并按三档间隔追加记录。删除分类时同一次归约清空相关
+ * 学习脉络归类。归约后执行 8 MiB 数据预算与完整 `validateLearningData` 校验。
  *
  * ID 生成顺序：`create-root` 为 tree、node、answer。`create-follow-up` 为 node、answer。
  * `append-answer` 为 answer。其余变更按创建的单条记录生成。

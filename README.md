@@ -1,14 +1,15 @@
 # dsh-learning
 
-`@local/dsh-learning` 是 DeepSeek Harness（DSH）的本地学习插件。它在独立的学习视图中逐层追问、查看图示、进行复述讲解，并把回答转化为间隔复习问题。
+`@local/dsh-learning` 是 DeepSeek Harness（DSH）的本地学习插件。它在独立的学习视图中逐层追问、查看图示、进行复述讲解，以学习脉络组织学习路径，并把回答转化为间隔复习问题。
 
 ## 功能
 
-- 学习入口、提问与带锚点追问，保留完整追问树。
+- 学习入口、首页提问与带锚点追问，以学习脉络组织完整学习路径。
 - 回答 Agent 通过 `learning-answer` 预设自主使用网页、文件与终端工具，每次回答使用独立实验目录。
 - 图示解释、复述评判、摘要回写与复习问题生成。
-- 三档间隔复习与盲测。
-- 主题归类、JSON 学习数据、Markdown 阅读版、ZIP 导入导出。
+- 到期复习与全部复习问题、三档间隔复习、盲测与盲测记录。
+- 学习脉络列表、分类筛选与分类管理、未解问题页与学习概况。
+- 数据页导出与导入，归档含 JSON 学习数据与 Markdown 阅读版。
 - 全部学习数据保存在本机 DSH 存储中，不修改普通 DSH 会话。
 
 ## 开发
@@ -45,4 +46,4 @@ $DSH_HOME/cache/dsh-learning/answer-sandboxes/<runId>
 
 回答成功、失败、取消或超时后，插件尝试清理自己创建的实验目录。超过 24 小时的遗留目录在下一次启动时清理。DSH 管理的临时目录按其生命周期管理，实验文件不会进入学习数据或导出。
 
-详细设计见 [产品文档](docs/product.md)、[架构文档](docs/architecture.md)、[系统测试文档](docs/testing.md) 与 [运行时契约测试](tests/contract/README.md)。
+详细设计见 [产品文档](docs/product.md)、[架构文档](docs/architecture.md)、[系统测试文档](docs/testing.md) 与 [运行时契约测试](tests/contract/README.md)。`research/` 保存前期设计草案与学习方法证据调研，仅作历史溯源，不属于当前规范。

@@ -8,7 +8,7 @@ import {
 import type { LearningNode } from '../../shared/pure';
 
 /**
- * 节点工作区里的完整追问树。
+ * 节点工作区里的完整学习脉络。
  *
  * 面板默认收起，收起时节点仍保留在 DOM 中。当前路径以 `data-current-path` 与
  * `aria-current` 标记。折叠通过不渲染子节点实现，折叠状态来自控制器的
@@ -123,11 +123,11 @@ export function FullTree({
   return (
     <details className="dsh-learning-full-tree" data-testid="full-tree">
       <summary className="dsh-learning-full-tree-summary">
-        <span className="dsh-learning-full-tree-title">完整追问树</span>
+        <span className="dsh-learning-full-tree-title">完整学习脉络</span>
         <span className="dsh-learning-full-tree-count">{nodeCount} 个节点</span>
       </summary>
       {root === null ? (
-        <p className="dsh-learning-empty dsh-learning-empty-small">追问树没有可显示的节点。</p>
+        <p className="dsh-learning-empty dsh-learning-empty-small">学习脉络没有可显示的节点。</p>
       ) : (
         <ul className="dsh-learning-tree-root">{renderNode(root)}</ul>
       )}

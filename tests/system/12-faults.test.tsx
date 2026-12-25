@@ -98,6 +98,7 @@ describe('S-028 保存失败、结果未知与重试', () => {
       now: '2026-01-10T04:00:00.000Z',
     })
     let page = await openPage(host, { timeZone: SHANGHAI })
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已解答')
 
@@ -126,6 +127,7 @@ describe('S-028 保存失败、结果未知与重试', () => {
     expect(host.storage.putCalls).toBe(2)
 
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已理解')
     expect(host.snapshot(SHANGHAI).revision).toBe(2)
@@ -224,20 +226,22 @@ describe('S-028 保存失败、结果未知与重试', () => {
       intervalDays: 3,
     })
     expect(commitBodies(host).filter((item) => item.requestId === ratingRequestId)).toHaveLength(2)
+    expect(screen.queryByTestId('due-open-q-rate')).toBeNull()
+    await clickTestId('review-tab-all')
     const ratingRecords = screen.getByTestId('review-records-q-rate')
     expect(ratingRecords.querySelectorAll('[data-testid^="review-record-"]')).toHaveLength(1)
     expect(ratingRecords.textContent).toContain('部分掌握')
-    expect(screen.queryByTestId('due-open-q-rate')).toBeNull()
 
     page = await refreshPage(page)
     await clickTestId('nav-due')
+    await clickTestId('review-tab-all')
     expect(
       screen.getByTestId('review-records-q-rate').querySelectorAll('[data-testid^="review-record-"]'),
     ).toHaveLength(1)
     expect(screen.getByTestId('review-records-q-rate').textContent).toContain('部分掌握')
 
     // 7. 故障 B 作用于理解状态：结果未知，N 仍显示「已理解」。
-    await clickTestId('nav-overview')
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已理解')
     host.storage.failNextPut('after-write')
@@ -260,6 +264,7 @@ describe('S-028 保存失败、结果未知与重试', () => {
     expect(host.storage.state()?.data.nodes[0]?.understanding).toBe('not_understood')
     expect(commitBodies(host).filter((item) => item.requestId === stateRequestId)).toHaveLength(2)
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('未理解')
     expect(page.state().snapshot?.data.nodes).toHaveLength(2)

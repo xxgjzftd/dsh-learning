@@ -259,6 +259,8 @@ describe('S-018 已掌握间隔倍增与 180 天上限', () => {
 
     // 刷新并打开复习记录：E 有 7 条，间隔依次 7、14、28、56、112、180、180。F、G 各新增一条。
     await clickTestId('refresh-button')
+    await clickTestId('review-tab-all')
+    expect(screen.getByTestId('review-tab-all').getAttribute('aria-selected')).toBe('true')
     const recordsE = screen.getByTestId('review-records-q-e')
     const itemsE = Array.from(recordsE.querySelectorAll('[data-testid^="review-record-"]'))
     expect(itemsE).toHaveLength(7)
@@ -303,7 +305,7 @@ describe('S-019 盲测手动发起与 2、3、5、6 道边界', () => {
     return screen.getByTestId(`blind-checkbox-q-x${i}`) as HTMLInputElement
   }
 
-  it('候选包含未到期问题且隐藏答案；2 道不能开始，3 与 5 可开始，6 道被拒绝', async () => {
+  it('候选包含未到期问题且隐藏答案；2 道时开始禁用，3 与 5 可开始，选满 5 道后第 6 题禁用', async () => {
     const host = await createSystemHost({ initial: blindData() })
     const page = await openPage(host, { timeZone: SHANGHAI })
     const before = structuredClone(page.state().snapshot?.data)
@@ -313,6 +315,10 @@ describe('S-019 盲测手动发起与 2、3、5、6 道边界', () => {
     // 盲测选题为专注布局，不渲染常驻导航。
     expect(screen.queryByTestId('learning-nav')).toBeNull()
     expect(screen.getByTestId('blind-select-list').querySelectorAll('input[type="checkbox"]')).toHaveLength(6)
+    // 选择计数与上限提示贴近操作栏，长列表滚动时仍与开始按钮位于同一底栏。
+    const actionBar = screen.getByTestId('blind-select-bar')
+    expect(actionBar.contains(screen.getByTestId('blind-selection-count'))).toBe(true)
+    expect(actionBar.contains(screen.getByTestId('blind-start'))).toBe(true)
     for (let i = 1; i <= 6; i += 1) {
       expect(screen.getByTestId(`blind-checkbox-q-x${i}`)).toBeTruthy()
     }
@@ -320,12 +326,13 @@ describe('S-019 盲测手动发起与 2、3、5、6 道边界', () => {
     expect(screen.getByTestId('blind-candidate-q-x2').textContent).toContain('未到期')
     expectBlindMarkersAbsent([1, 2, 3, 4, 5, 6])
 
-    // 只选 X1、X2：不能开始，提示 3 至 5 道，不进入会话。
+    // 0 选与只选 X1、X2 共 2 道：开始按钮禁用，不进入会话，也不再对 2 道点击产生选择错误。
+    expect((screen.getByTestId('blind-start') as HTMLButtonElement).disabled).toBe(true)
     await click(candidateBox(1), 'X1 复选框')
     await click(candidateBox(2), 'X2 复选框')
-    expect(screen.getByTestId('blind-selection-count').textContent).toContain('2')
-    await clickTestId('blind-start')
-    expect(screen.getByTestId('blind-select-error').textContent).toContain('3 至 5')
+    expect(screen.getByTestId('blind-selection-count').textContent).toContain('已选择 2 道')
+    expect((screen.getByTestId('blind-start') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByTestId('blind-select-error')).toBeNull()
     expect(screen.getByTestId('blind-select-view')).toBeTruthy()
     expect(screen.queryByTestId('blind-session-view')).toBeNull()
 
@@ -334,14 +341,15 @@ describe('S-019 盲测手动发起与 2、3、5、6 道边界', () => {
     expect((screen.getByTestId('blind-start') as HTMLButtonElement).disabled).toBe(false)
     await click(candidateBox(4), 'X4 复选框')
     await click(candidateBox(5), 'X5 复选框')
-    expect(screen.getByTestId('blind-selection-count').textContent).toContain('5')
+    expect(screen.getByTestId('blind-selection-count').textContent).toContain('已选择 5 道')
     expect((screen.getByTestId('blind-start') as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByTestId('blind-limit-hint').textContent).toContain('5')
 
-    // 尝试加入第 6 题：选择被拒绝并提示，选择数保持 5。
-    await click(candidateBox(6), 'X6 复选框')
-    expect(screen.getByTestId('blind-select-error').textContent).toContain('3 至 5')
+    // 选满 5 道后其余候选禁用：不能加入第 6 题，选择数保持 5，不出现选择错误。
+    expect(candidateBox(6).disabled).toBe(true)
     expect(candidateBox(6).checked).toBe(false)
-    expect(screen.getByTestId('blind-selection-count').textContent).toContain('5')
+    expect(screen.getByTestId('blind-selection-count').textContent).toContain('已选择 5 道')
+    expect(screen.queryByTestId('blind-select-error')).toBeNull()
     expectBlindMarkersAbsent([1, 2, 3, 4, 5, 6])
 
     // 以 5 道开始：进度 1/5。退出后停在 blind-select。
@@ -354,7 +362,7 @@ describe('S-019 盲测手动发起与 2、3、5、6 道边界', () => {
     expect(screen.getByTestId('blind-select-view')).toBeTruthy()
     expect(screen.getByTestId('blind-selection-count').textContent).toContain('0')
 
-    // 选 3 道开始：进度 1/3。再退出并通过 blind-back 返回导航。
+    // 选 3 道开始：进度 1/3。再退出并通过 blind-back 返回学习总览。
     await click(candidateBox(1), 'X1 复选框')
     await click(candidateBox(2), 'X2 复选框')
     await click(candidateBox(3), 'X3 复选框')
@@ -364,7 +372,8 @@ describe('S-019 盲测手动发起与 2、3、5、6 道边界', () => {
     await clickTestId('blind-exit')
     await clickTestId('blind-back')
     expect(screen.getByTestId('overview-view')).toBeTruthy()
-    expect(screen.getByTestId('tree-list')).toBeTruthy()
+    expect(screen.getByTestId('home-tree-list')).toBeTruthy()
+    expect(screen.getByTestId('home-all-threads')).toBeTruthy()
 
     // 发起盲测不调用模型，不改变复习问题、到期日、理解状态与复习记录。
     const after = page.state().snapshot?.data
@@ -376,6 +385,25 @@ describe('S-019 盲测手动发起与 2、3、5、6 道边界', () => {
     expect(after?.nodes.map((node) => node.understanding)).toEqual(
       before?.nodes.map((node) => node.understanding),
     )
+
+    await host.close()
+  })
+
+  it('没有可用复习问题时只显示空态，不渲染已选择 0 道计数', async () => {
+    const host = await createSystemHost({ initial: dataOf({}) })
+    await openPage(host, { timeZone: SHANGHAI })
+    await clickTestId('nav-blind-start')
+
+    expect(screen.getByTestId('blind-select-view')).toBeTruthy()
+    expect(screen.getByTestId('blind-select-empty').textContent).toContain(
+      '还没有可用于盲测的复习问题。',
+    )
+    expect(screen.queryByTestId('blind-selection-count')).toBeNull()
+    expect(screen.queryByTestId('blind-limit-hint')).toBeNull()
+    expect(screen.queryByTestId('blind-shortage-hint')).toBeNull()
+    expect(screen.queryByTestId('blind-select-list')).toBeNull()
+    expect((screen.getByTestId('blind-start') as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByTestId('blind-clear') as HTMLButtonElement).disabled).toBe(true)
 
     await host.close()
   })
@@ -432,7 +460,7 @@ describe('S-020 盲测隐藏、逐题自评、正确数与最近结果', () => {
     expect(screen.getByTestId('suggested-questions').textContent).toContain('HINT_X1_SUGGESTED')
     await clickTestId('followup-close')
 
-    // 2. 从复习队列选择 X1~X4 开始盲测：只显示当前问题、进度与自评控件。
+    // 2. 从复习页切换盲测，选择 X1~X4 开始：只显示当前问题、进度与自评控件。
     await clickTestId('nav-due')
     await clickTestId('nav-blind-start')
     await startBlind([1, 2, 3, 4])
@@ -481,10 +509,16 @@ describe('S-020 盲测隐藏、逐题自评、正确数与最近结果', () => {
     )
     expect(host.generation.calls).toHaveLength(0)
 
-    // 3. 刷新并重新打开盲测结果：仍为正确数 2、错题 X2/X4，BT0 不再是最新。
+    // 3. 刷新并打开盲测记录：仍为正确数 2、错题 X2/X4，BT0 不再是最新。
     page = await refreshPage(page)
     await clickTestId('nav-blind-result')
     expect(screen.getByTestId('blind-result-view')).toBeTruthy()
+    expect(
+      within(screen.getByTestId('blind-result-view')).getByRole('heading', {
+        level: 2,
+        name: '盲测记录',
+      }),
+    ).toBeTruthy()
     expect(screen.getByTestId('blind-correct-count').textContent).toBe('2')
     expect(
       within(screen.getByTestId('blind-wrong-list'))

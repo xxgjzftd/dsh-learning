@@ -1146,10 +1146,12 @@ describe('applyMutation topics', () => {
   })
 
   it('rejects an empty topic name', () => {
-    expectDomainError(
+    const error = expectDomainError(
       () => apply(createRichData(), { type: 'create-topic', name: '   ' }),
       'BAD_REQUEST',
     )
+
+    expect(error.details?.issues?.map((issue) => issue.message)).toContain('分类名称不能为空。')
   })
 
   it('renames a topic while keeping its creation time', () => {
@@ -1169,14 +1171,17 @@ describe('applyMutation topics', () => {
   })
 
   it('rejects renaming a missing topic or using an empty name', () => {
-    expectDomainError(
+    const missing = expectDomainError(
       () => apply(createRichData(), { type: 'rename-topic', topicId: 'topic-missing', name: '名称' }),
       'NOT_FOUND',
     )
-    expectDomainError(
+    const empty = expectDomainError(
       () => apply(createRichData(), { type: 'rename-topic', topicId: 'topic-1', name: '  ' }),
       'BAD_REQUEST',
     )
+
+    expect(missing.message).toBe('未找到对应的分类。')
+    expect(empty.details?.issues?.map((issue) => issue.message)).toContain('分类名称不能为空。')
   })
 
   it('deletes a topic and clears only the matching tree assignments', () => {
@@ -1194,10 +1199,12 @@ describe('applyMutation topics', () => {
   })
 
   it('rejects deleting a missing topic', () => {
-    expectDomainError(
+    const error = expectDomainError(
       () => apply(createRichData(), { type: 'delete-topic', topicId: 'topic-missing' }),
       'NOT_FOUND',
     )
+
+    expect(error.message).toBe('未找到对应的分类。')
   })
 
   it('assigns a tree to a topic and clears the assignment with null', () => {
@@ -1220,7 +1227,7 @@ describe('applyMutation topics', () => {
   })
 
   it('rejects assigning a missing tree or a missing topic', () => {
-    expectDomainError(
+    const missingTree = expectDomainError(
       () =>
         apply(createRichData(), {
           type: 'assign-tree-topic',
@@ -1229,7 +1236,7 @@ describe('applyMutation topics', () => {
         }),
       'NOT_FOUND',
     )
-    expectDomainError(
+    const missingTopic = expectDomainError(
       () =>
         apply(createRichData(), {
           type: 'assign-tree-topic',
@@ -1238,6 +1245,9 @@ describe('applyMutation topics', () => {
         }),
       'NOT_FOUND',
     )
+
+    expect(missingTree.message).toBe('未找到对应的学习脉络。')
+    expect(missingTopic.message).toBe('未找到对应的分类。')
   })
 })
 

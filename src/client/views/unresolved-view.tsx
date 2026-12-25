@@ -5,14 +5,16 @@ import {
   type LearningClientState,
 } from '../contracts';
 import { getNodeTopicName, getRootQuestion } from './derive';
+import { ChevronRightIcon } from './icons';
 import { InfoTip } from './info-tip';
 import { formatDateTime, UNDERSTANDING_LABELS } from './labels';
 
 /**
  * 未解问题列表。
  *
- * 列出全部理解状态为「未理解」或「暂缓」的节点，顺序由共享派生决定。主题筛选不影响
- * 本列表。列表只显示问题、理解状态、主题与所属追问树，不显示回答内容。
+ * 列出全部理解状态为「未理解」或「暂缓」的节点，顺序由共享派生决定。分类筛选不影响
+ * 本列表。列表只显示问题、理解状态、分类与所属学习脉络，不显示回答内容；根节点本身
+ * 就是所属学习脉络的根问题，不再重复展示「所属学习脉络」。
  */
 export function UnresolvedView({
   state,
@@ -26,8 +28,8 @@ export function UnresolvedView({
   const treeById = new Map((data?.trees ?? []).map((tree) => [tree.id, tree]));
 
   return (
-    <section className="dsh-learning-view" data-testid="unresolved-view">
-      <div className="dsh-learning-view-head">
+    <section className="dsh-learning-view dsh-learning-unresolved-view" data-testid="unresolved-view">
+      <div className="dsh-learning-page-head">
         <div className="dsh-learning-heading-row">
           <h2 className="dsh-learning-view-title">
             未解问题 <span className="dsh-learning-count-badge">{nodes.length}</span>
@@ -39,7 +41,7 @@ export function UnresolvedView({
             panelTestId="unresolved-info-panel"
           >
             <p className="dsh-learning-info-text">
-              理解状态为「未理解」或「暂缓」的节点；主题筛选不影响本列表。
+              理解状态为「未理解」或「暂缓」的节点；分类筛选不影响本列表。
             </p>
           </InfoTip>
         </div>
@@ -56,6 +58,8 @@ export function UnresolvedView({
             const rootQuestion =
               data === undefined || tree === null ? null : getRootQuestion(data, tree);
             const topicName = data === undefined ? null : getNodeTopicName(data, node);
+            const isTreeRoot = tree !== null && tree.rootNodeId === node.id;
+            const showRoot = !isTreeRoot && rootQuestion !== null;
             return (
               <li
                 key={node.id}
@@ -75,29 +79,30 @@ export function UnresolvedView({
                     {UNDERSTANDING_LABELS[node.understanding]}
                   </span>
                   <span className="dsh-learning-badge dsh-learning-badge-muted">
-                    {topicName ?? '未归类'}
+                    {topicName ?? '未分类'}
                   </span>
                   {node.createdAt.length > 0 ? (
                     <time className="dsh-learning-meta" dateTime={node.createdAt}>
-                      {formatDateTime(node.createdAt)}
+                      创建于 {formatDateTime(node.createdAt)}
                     </time>
                   ) : null}
                 </div>
                 <h3 className="dsh-learning-unresolved-question">{node.question}</h3>
-                {rootQuestion === null ? null : (
+                {showRoot ? (
                   <p className="dsh-learning-meta" data-testid={`unresolved-root-${node.id}`}>
-                    所属追问树：{rootQuestion}
+                    所属学习脉络：{rootQuestion}
                   </p>
-                )}
+                ) : null}
                 <div className="dsh-learning-inline-row">
                   <button
                     type="button"
-                    className="dsh-learning-button dsh-learning-button-primary"
+                    className="dsh-learning-button dsh-learning-button-primary dsh-learning-unresolved-open"
                     aria-label={`打开节点：${node.question}`}
                     onClick={() => actions.openNode(node.id)}
                     data-testid={`unresolved-open-${node.id}`}
                   >
-                    打开节点
+                    <span>打开节点</span>
+                    <ChevronRightIcon />
                   </button>
                 </div>
               </li>

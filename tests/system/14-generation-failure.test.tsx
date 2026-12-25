@@ -93,6 +93,7 @@ describe('S-030 生成失败、可读错误与重试', () => {
     const page = await openPage(host)
 
     // 1. 追问失败：可读错误与重试，不新增子节点，锚点与输入保留。
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     const nodesBefore = page.state().snapshot?.data.nodes.length as number
     selectAnswerText(screen.getByTestId('answer-markdown'), 'FAIL_ANCHOR')

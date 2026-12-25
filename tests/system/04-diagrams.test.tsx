@@ -131,6 +131,7 @@ describe('S-010 五类图示、标题说明与折叠', () => {
   it('依次生成五类图示并核对结构，折叠与展开不影响原回答', async () => {
     const host = await createSystemHost({ initial: diagramData('ANSWER_MARK：用于图示的正文。') })
     const page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('ANSWER_MARK')
 
@@ -291,6 +292,7 @@ describe('S-011 图示适用性、类型限制与概念关系图标签', () => {
   it('不适用为成功说明，校验失败可重试，合法重试后只增加一条带标签的关系图', async () => {
     const host = await createSystemHost({ initial: diagramData('ANSWER_KEEP：原回答一直保留。') })
     const page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
 
     // 1. 不适用：显示说明，不写图示记录，原回答保留。
@@ -419,6 +421,7 @@ describe('S-012 图示焦点、来源引文与数值约束', () => {
       }),
     })
     const page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('单次超时为 5 秒')
 

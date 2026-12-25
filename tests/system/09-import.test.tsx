@@ -34,13 +34,13 @@ import {
 installConsoleGuard()
 
 const ARCHIVE_TREE = dataOf({
-  topics: [makeTopic('archive-topic', '归档主题')],
+  topics: [makeTopic('archive-topic', '归档分类')],
   trees: [makeTree('archive-tree', 'archive-root', 'archive-topic')],
   nodes: [
     makeNode({
       id: 'archive-root',
       treeId: 'archive-tree',
-      question: '归档树',
+      question: '归档脉络',
       answers: [answer('archive-ans', 'ARCHIVE_ANS：归档回答。')],
     }),
   ],
@@ -53,7 +53,7 @@ function currentData() {
       makeNode({
         id: 'current-root',
         treeId: 'current-tree',
-        question: '当前树',
+        question: '当前脉络',
         answers: [answer('current-ans', 'CURRENT_ANS：当前回答。')],
       }),
     ],
@@ -69,8 +69,10 @@ describe('S-023 导入确认锁定、取消与版本冲突后的重新确认', (
     const host = await createSystemHost({ initial: currentData() })
     const bytes = buildArchiveBytes(ARCHIVE_TREE)
     const page = await openPage(host)
-    expect(screen.getByTestId('tree-list').textContent).toContain('当前树')
+    await clickTestId('nav-threads')
+    expect(screen.getByTestId('tree-list').textContent).toContain('当前脉络')
 
+    await clickTestId('nav-data')
     await chooseImportFile(bytes, 'export.zip')
     await waitUntil(() => {
       expect(screen.getByTestId('import-dialog')).toBeTruthy()
@@ -85,16 +87,18 @@ describe('S-023 导入确认锁定、取消与版本冲突后的重新确认', (
     expect(lockedSummary).toContain('当前数据版本 1')
     expect(importRequests(host)).toHaveLength(0)
     expect(host.snapshot(SHANGHAI).revision).toBe(1)
-    expect(screen.getByTestId('tree-list').textContent).toContain('当前树')
+    await clickTestId('nav-threads')
+    expect(screen.getByTestId('tree-list').textContent).toContain('当前脉络')
 
     // 第 2 步：取消关闭弹窗，不发请求，数据不变。
     await clickTestId('import-cancel-button')
     expect(screen.queryByTestId('import-dialog')).toBeNull()
     expect(importRequests(host)).toHaveLength(0)
-    expect(screen.getByTestId('tree-list').textContent).toContain('当前树')
-    expect(screen.getByTestId('tree-list').textContent).not.toContain('归档树')
+    expect(screen.getByTestId('tree-list').textContent).toContain('当前脉络')
+    expect(screen.getByTestId('tree-list').textContent).not.toContain('归档脉络')
 
-    // 第 3 步：再次打开。另一标签页创建「并发主题」并触发后台刷新。
+    // 第 3 步：再次打开。另一标签页创建「并发分类」并触发后台刷新。
+    await clickTestId('nav-data')
     await chooseImportFile(bytes, 'export.zip')
     await waitUntil(() => {
       expect(screen.getByTestId('import-dialog')).toBeTruthy()
@@ -102,19 +106,20 @@ describe('S-023 导入确认锁定、取消与版本冲突后的重新确认', (
     expect(screen.getByTestId('import-expected-revision').textContent).toBe('1')
     expect(screen.getByTestId('import-summary').textContent).toBe(lockedSummary)
     await actAndWait(async () => {
-      await host.commitAsOther({ type: 'create-topic', name: '并发主题' })
+      await host.commitAsOther({ type: 'create-topic', name: '并发分类' })
     })
     expect(host.snapshot(SHANGHAI).revision).toBe(2)
     await actAndWait(async () => {
       await page.actions.load()
     })
-    // 弹窗仍锁定旧版本与旧摘要。当前页其他展示已刷新含「并发主题」。
-    expect(page.state().snapshot?.data.topics.map((topic) => topic.name)).toEqual(['并发主题'])
+    // 弹窗仍锁定旧版本与旧摘要。当前页其他展示已刷新含「并发分类」。
+    expect(page.state().snapshot?.data.topics.map((topic) => topic.name)).toEqual(['并发分类'])
+    await clickTestId('nav-threads')
     expect(screen.getByTestId('import-expected-revision').textContent).toBe('1')
     expect(screen.getByTestId('import-summary').textContent).toBe(lockedSummary)
     const lockedDialog = screen.getByTestId('import-dialog')
-    expect(lockedDialog.textContent).not.toContain('并发主题')
-    expect(document.body.textContent ?? '').toContain('并发主题')
+    expect(lockedDialog.textContent).not.toContain('并发分类')
+    expect(document.body.textContent ?? '').toContain('并发分类')
     expect(importRequests(host)).toHaveLength(0)
 
     // 第 4 步：首次确认以 R 上传发生冲突，不应用 E、不自动重发。重新展示新摘要并等待确认。
@@ -127,16 +132,16 @@ describe('S-023 导入确认锁定、取消与版本冲突后的重新确认', (
     expect(screen.getByTestId('import-notice').textContent).toContain('学习数据已被其他操作更新')
     expect(screen.getByTestId('import-summary').textContent).not.toBe(lockedSummary)
     expect(screen.getByTestId('import-summary').textContent).toContain('当前数据版本 2')
-    expect(screen.getByTestId('import-summary').textContent).toContain('1 个主题')
-    expect(afterConflict.textContent).not.toContain('归档树')
+    expect(screen.getByTestId('import-summary').textContent).toContain('1 个分类')
+    expect(afterConflict.textContent).not.toContain('归档脉络')
     const requestsAfterConflict = importRequests(host)
     expect(requestsAfterConflict).toHaveLength(1)
     const firstQuery = new URLSearchParams(requestsAfterConflict[0]?.search ?? '')
     expect(firstQuery.get('expectedRevision')).toBe('1')
     expect(firstQuery.get('confirm')).toBe('true')
-    // 首次确认没有应用归档：当前树与并发主题仍在。
+    // 首次确认没有应用归档：当前脉络与并发分类仍在。
     expect(host.snapshot(SHANGHAI).data.trees.map((tree) => tree.id)).toEqual(['current-tree'])
-    expect(host.snapshot(SHANGHAI).data.topics.map((topic) => topic.name)).toEqual(['并发主题'])
+    expect(host.snapshot(SHANGHAI).data.topics.map((topic) => topic.name)).toEqual(['并发分类'])
 
     // 第 5 步：第二次确认中取消：当前数据不变，不新增请求，未应用 E。
     await clickTestId('import-cancel-button')
@@ -144,9 +149,9 @@ describe('S-023 导入确认锁定、取消与版本冲突后的重新确认', (
     expect(importRequests(host)).toHaveLength(1)
     expect(host.snapshot(SHANGHAI).revision).toBe(2)
     expect(host.snapshot(SHANGHAI).data.trees.map((tree) => tree.id)).toEqual(['current-tree'])
-    expect(host.snapshot(SHANGHAI).data.topics.map((topic) => topic.name)).toEqual(['并发主题'])
+    expect(host.snapshot(SHANGHAI).data.topics.map((topic) => topic.name)).toEqual(['并发分类'])
     expect(page.state().snapshot?.data.trees.map((tree) => tree.id)).toEqual(['current-tree'])
-    expect(screen.getByTestId('tree-list').textContent).toContain('当前树')
+    expect(screen.getByTestId('tree-list').textContent).toContain('当前脉络')
     expect(host.generation.calls).toHaveLength(0)
 
     await host.close()
@@ -157,13 +162,14 @@ describe('S-023 导入确认锁定、取消与版本冲突后的重新确认', (
     const bytes = buildArchiveBytes(ARCHIVE_TREE)
     await openPage(host)
 
+    await clickTestId('nav-data')
     await chooseImportFile(bytes, 'others.zip')
     await waitUntil(() => {
       expect(screen.getByTestId('import-dialog')).toBeTruthy()
     })
     const lockedSummary = screen.getByTestId('import-summary').textContent
     await actAndWait(async () => {
-      await host.commitAsOther({ type: 'create-topic', name: '并发主题' })
+      await host.commitAsOther({ type: 'create-topic', name: '并发分类' })
     })
     // 不触发聚焦刷新，页面状态仍是旧 revision，但弹窗锁定的旧基准保持。
     expect(screen.getByTestId('import-expected-revision').textContent).toBe('1')
@@ -174,7 +180,7 @@ describe('S-023 导入确认锁定、取消与版本冲突后的重新确认', (
       expect(screen.getByTestId('import-expected-revision').textContent).toBe('2')
     })
     expect(screen.getByTestId('import-dialog').textContent).toContain('重新确认导入学习数据')
-    expect(screen.getByTestId('import-summary').textContent).toContain('1 个主题')
+    expect(screen.getByTestId('import-summary').textContent).toContain('1 个分类')
     expect(importRequests(host)).toHaveLength(1)
     new URLSearchParams(importRequests(host)[0]?.search ?? '').forEach((value, key) => {
       if (key === 'expectedRevision') {
@@ -346,6 +352,7 @@ describe('S-024 确认导入恢复导出时的全部数据', () => {
     const bytes = buildArchiveBytes(archiveData)
     const host = await createSystemHost({ initial: currentData() })
     let page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-current-tree')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('CURRENT_ANS')
 
@@ -354,15 +361,19 @@ describe('S-024 确认导入恢复导出时的全部数据', () => {
     await click(screen.getByRole('button', { name: '追问' }), '追问')
     await typeInto(screen.getByTestId('followup-input'), 'DRAFT_DISCARD')
     const genGate = host.generation.hold('answer-initial')
+    await clickTestId('nav-overview')
     await typeInto(screen.getByTestId('root-question-input'), 'PENDING_Q')
     await clickTestId('root-question-submit')
     await genGate.waitForCall()
     expect(screen.getByTestId('generation-banner').dataset.phase).toBe('running')
+    await clickTestId('nav-threads')
+    await clickTestId('tree-open-current-tree')
     expect((screen.getByTestId('followup-input') as HTMLTextAreaElement).value).toBe(
       'DRAFT_DISCARD',
     )
 
     // 第 1 步：选择归档并确认。说明明确提到未保存草稿与进行中生成会被清除。
+    await clickTestId('nav-data')
     await chooseImportFile(bytes, 'restore.zip')
     await waitUntil(() => {
       expect(screen.getByTestId('import-dialog')).toBeTruthy()
@@ -387,7 +398,8 @@ describe('S-024 确认导入恢复导出时的全部数据', () => {
     const bodyAfterImport = document.body.textContent ?? ''
     expect(bodyAfterImport).not.toContain('DRAFT_DISCARD')
     expect(bodyAfterImport).not.toContain('PENDING_Q')
-    expect(bodyAfterImport).not.toContain('当前树')
+    expect(bodyAfterImport).not.toContain('当前脉络')
+    await clickTestId('nav-threads')
     expect(screen.getByTestId('tree-list').textContent).toContain('导出根问题')
     expect(importRequests(host)).toHaveLength(1)
     expect(host.generation.calls).toHaveLength(1)
@@ -423,6 +435,7 @@ describe('S-024 确认导入恢复导出时的全部数据', () => {
     expect(screen.getByTestId('unresolved-list').querySelectorAll('li')).toHaveLength(2)
     await clickTestId('nav-due')
     expect(screen.getByTestId('due-list').textContent).toContain('Q1 复习题')
+    await clickTestId('review-tab-all')
     expect(screen.getByTestId('review-records-q-1').textContent).toContain('未掌握')
     expect(screen.getByTestId('review-records-q-1').textContent).toContain('复习日：2026-01-09')
     expect(screen.getByTestId('review-records-q-1').textContent).toContain('下次到期：2026-01-10')
@@ -432,6 +445,7 @@ describe('S-024 确认导入恢复导出时的全部数据', () => {
 
     // 第 4 步：刷新并重启 DSH（同一持久化状态重建 Host），数据仍与归档一致。
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId('tree-node-node-c')
     expect(screen.getByTestId('node-current-question').textContent).toBe('导出子问题 C')
@@ -446,6 +460,7 @@ describe('S-024 确认导入恢复导出时的全部数据', () => {
     })
     const restoredPage = await openPage(restarted, { lastViewedStore: keptLastViewed })
     expect(restoredPage.state().snapshot?.data).toEqual(archiveData)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-current-question').textContent).toBe('导出子问题 C')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('CHILD_ANS')
@@ -454,13 +469,14 @@ describe('S-024 确认导入恢复导出时的全部数据', () => {
     expect(screen.getByTestId('node-anchor-quote').textContent).toBe('ANCHOR_OK')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已理解')
     await clickTestId('nav-due')
+    await clickTestId('review-tab-all')
     expect(screen.getByTestId('review-records-q-1').textContent).toContain('未掌握')
     await clickTestId('nav-blind-result')
     expect(screen.getByTestId('blind-correct-count').textContent).toBe('2')
     expect(screen.getByTestId('blind-wrong-list').textContent).toContain('Q1 复习题')
 
     // 第 5 步：再次导出，新归档 learning.json 的学习数据与 E 逐字段一致。
-    await clickTestId('nav-overview')
+    await clickTestId('nav-data')
     await clickTestId('export-button')
     await waitUntil(() => {
       expect(restoredPage.downloads).toHaveLength(1)

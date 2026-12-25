@@ -1,9 +1,9 @@
 import {
   deriveDueQuestions,
-  deriveLatestBlindTest,
   deriveReviewQueue,
   deriveUnresolvedNodes,
   groupReviewRecordsByQuestion,
+  sortBlindTestsNewestFirst,
 } from '../shared/pure';
 import type {
   Anchor,
@@ -46,6 +46,9 @@ export const LAST_VIEWED_NODE_STORAGE_KEY = 'dsh-learning.last-viewed-node.v1';
 /** 页面工作区视图。 */
 export type LearningView =
   | 'overview'
+  | 'threads'
+  | 'topics'
+  | 'data'
   | 'node'
   | 'unresolved'
   | 'review-center'
@@ -54,16 +57,16 @@ export type LearningView =
   | 'blind-session'
   | 'blind-result';
 
-/** 追问树列表的主题筛选。 */
+/** 学习脉络列表的分类筛选。 */
 export type TopicFilter =
   | { kind: 'all' }
   | { kind: 'uncategorized' }
   | { kind: 'topic'; topicId: string };
 
-/** 全部主题筛选值。 */
+/** 全部分类筛选值。 */
 export const TOPIC_FILTER_ALL: TopicFilter = { kind: 'all' };
 
-/** 未归类筛选值。 */
+/** 未分类筛选值。 */
 export const TOPIC_FILTER_UNCATEGORIZED: TopicFilter = { kind: 'uncategorized' };
 
 /** Client 侧错误码，包含接口错误码与本地传输错误类别。 */
@@ -174,13 +177,13 @@ export interface BlindTestSessionState {
   completed: boolean;
 }
 
-/** 主题创建编辑器。 */
+/** 分类创建编辑器。 */
 export interface TopicDraftState {
   name: string;
   error: string | null;
 }
 
-/** 主题重命名编辑器。 */
+/** 分类重命名编辑器。 */
 export interface RenameTopicDraftState {
   topicId: string;
   name: string;
@@ -287,7 +290,7 @@ export interface LearningClientState {
 
   topicDraft: TopicDraftState;
   renameTopicDraft: RenameTopicDraftState | null;
-  /** 待确认删除的主题 id。 */
+  /** 待确认删除的分类 id。 */
   deleteTopicConfirmId: string | null;
 
   /** 导入确认弹窗的锁定基准，null 表示弹窗关闭。 */
@@ -365,7 +368,7 @@ export interface CommitContext {
   originNodeId?: string | null;
   /** 点击生成时所在的视图，用于判断完成时用户是否仍停留在原上下文。 */
   originView?: LearningView;
-  /** 点击生成时所在的追问树。 */
+  /** 点击生成时所在的学习脉络。 */
   originTreeId?: string | null;
 }
 
@@ -406,17 +409,23 @@ export interface LearningActions {
   /** 打开完成结果入口指向的节点。 */
   openCompletedResult(): void;
 
-  /** 打开追问树，读取上次查看节点，无记录或失效时回退根节点。 */
+  /** 打开学习脉络，读取上次查看节点，无记录或失效时回退根节点。 */
   openTree(treeId: string): void;
   /** 打开节点，可定位到历史回答版本。 */
   openNode(nodeId: string, options?: OpenNodeOptions): void;
   /** 显示学习总览。 */
   showOverview(): void;
+  /** 显示学习脉络列表。 */
+  showThreads(): void;
   /** 显示未解问题列表。 */
   showUnresolved(): void;
-  /** 显示复习中心。 */
+  /** 显示复习页。 */
   showReviewCenter(): void;
-  /** 返回当前追问树根节点。 */
+  /** 显示分类管理页。 */
+  showTopics(): void;
+  /** 显示数据管理页。 */
+  showData(): void;
+  /** 返回当前学习脉络根节点。 */
   returnToRoot(): void;
   /** 选择当前节点正在查看的回答版本，null 表示活动回答。 */
   selectAnswerVersion(answerVersionId: string | null): void;
@@ -424,7 +433,7 @@ export interface LearningActions {
   toggleNodeCollapsed(nodeId: string): void;
   /** 设置节点分支折叠状态。 */
   setNodeCollapsed(nodeId: string, collapsed: boolean): void;
-  /** 设置追问树列表的主题筛选。 */
+  /** 设置学习脉络列表的分类筛选。 */
   setTopicFilter(filter: TopicFilter): void;
 
   /** 更新根问题草稿。 */
@@ -493,16 +502,16 @@ export interface LearningActions {
   revealReviewAnswer(): void;
   /** 选择评分。 */
   selectReviewRating(rating: ReviewRating): void;
-  /** 提交评分并自动返回复习中心。 */
+  /** 提交评分并自动返回复习页。 */
   submitReviewRating(): Promise<void>;
-  /** 关闭复习会话并返回复习中心。 */
+  /** 关闭复习会话并返回复习页。 */
   closeReviewSession(): void;
   /** 从复习反馈打开来源节点并定位到来源回答版本。 */
   openReviewSourceNode(): void;
 
   /** 打开盲测选题。 */
   openBlindSelect(): void;
-  /** 打开最近一次盲测结果。 */
+  /** 打开盲测记录页。 */
   openBlindResult(): void;
   /** 选择或取消选择一道盲测题目，最多 5 道。 */
   toggleBlindQuestion(questionId: string): void;
@@ -515,11 +524,11 @@ export interface LearningActions {
   /** 退出盲测会话，不保存未完成结果。 */
   exitBlindTest(): void;
 
-  /** 更新待创建主题名称草稿。 */
+  /** 更新待创建分类名称草稿。 */
   setTopicNameDraft(name: string): void;
-  /** 创建主题。 */
+  /** 创建分类。 */
   createTopic(): Promise<void>;
-  /** 开始重命名主题。 */
+  /** 开始重命名分类。 */
   beginRenameTopic(topicId: string): void;
   /** 更新重命名草稿。 */
   setRenameTopicName(name: string): void;
@@ -527,13 +536,13 @@ export interface LearningActions {
   renameTopic(): Promise<void>;
   /** 取消重命名。 */
   cancelRenameTopic(): void;
-  /** 请求删除主题并打开确认。 */
+  /** 请求删除分类并打开确认。 */
   requestDeleteTopic(topicId: string): void;
-  /** 取消删除主题。 */
+  /** 取消删除分类。 */
   cancelDeleteTopic(): void;
-  /** 确认删除主题。 */
+  /** 确认删除分类。 */
   confirmDeleteTopic(): Promise<void>;
-  /** 将追问树归入主题或取消归类。 */
+  /** 将学习脉络归入分类或取消归类。 */
   assignTreeTopic(treeId: string, topicId: string | null): Promise<void>;
 
   /** 选择 ZIP 后打开导入确认，锁定当前 revision 与摘要，不发送请求。 */
@@ -578,7 +587,7 @@ export interface ReviewFeedbackView {
   rootQuestion: string | null;
 }
 
-/** 盲测候选，只含题目与到期、主题等非答案信息。 */
+/** 盲测候选，只含题目与到期、分类等非答案信息。 */
 export interface BlindCandidateView {
   questionId: string;
   question: string;
@@ -654,7 +663,7 @@ export function selectLearningData(state: LearningClientState): LearningData | n
   return state.snapshot?.data ?? null;
 }
 
-/** 当前追问树。 */
+/** 当前学习脉络。 */
 export function selectCurrentTree(state: LearningClientState): InquiryTree | null {
   if (state.currentTreeId === null || state.snapshot === null) {
     return null;
@@ -675,12 +684,12 @@ export function selectNodeById(state: LearningClientState, nodeId: string): Lear
   return state.snapshot?.data.nodes.find((node) => node.id === nodeId) ?? null;
 }
 
-/** 按 id 读取追问树。 */
+/** 按 id 读取学习脉络。 */
 export function selectTreeById(state: LearningClientState, treeId: string): InquiryTree | null {
   return state.snapshot?.data.trees.find((tree) => tree.id === treeId) ?? null;
 }
 
-/** 按 id 读取主题。 */
+/** 按 id 读取分类。 */
 export function selectTopicById(state: LearningClientState, topicId: string): Topic | null {
   return state.snapshot?.data.topics.find((topic) => topic.id === topicId) ?? null;
 }
@@ -711,7 +720,7 @@ export function selectCurrentPath(state: LearningClientState): LearningNode[] {
   return path.reverse();
 }
 
-/** 当前追问树根节点的问题。 */
+/** 当前学习脉络根节点的问题。 */
 export function selectRootQuestion(state: LearningClientState): string | null {
   const tree = selectCurrentTree(state);
   if (tree === null) {
@@ -720,7 +729,7 @@ export function selectRootQuestion(state: LearningClientState): string | null {
   return selectNodeById(state, tree.rootNodeId)?.question ?? null;
 }
 
-/** 按主题筛选后的追问树列表，保持快照中的树顺序。 */
+/** 按分类筛选后的学习脉络列表，保持快照中的树顺序。 */
 export function selectFilteredTrees(state: LearningClientState): InquiryTree[] {
   const data = state.snapshot?.data;
   if (data === undefined) {
@@ -745,19 +754,19 @@ export function selectOpenFollowUpDraft(state: LearningClientState): FollowUpDra
   return state.followUpDrafts[state.currentNodeId] ?? null;
 }
 
-/** 未解问题列表。主题筛选不参与。 */
+/** 未解问题列表。分类筛选不参与。 */
 export function selectUnresolvedNodes(state: LearningClientState): LearningNode[] {
   return state.snapshot === null ? [] : deriveUnresolvedNodes(state.snapshot.data);
 }
 
-/** 到期复习问题，按 dueOn、createdAt、id 升序。主题筛选不参与。 */
+/** 到期复习问题，按 dueOn、createdAt、id 升序。分类筛选不参与。 */
 export function selectDueQuestions(state: LearningClientState): ReviewQuestion[] {
   return state.snapshot === null
     ? []
     : deriveDueQuestions(state.snapshot.data, state.snapshot.today);
 }
 
-/** 完整复习队列，按 dueOn、createdAt、id 升序。主题筛选与 today 不参与。 */
+/** 全部复习问题，按 dueOn、createdAt、id 升序。分类筛选与 today 不参与。 */
 export function selectReviewQueue(state: LearningClientState): ReviewQuestion[] {
   return state.snapshot === null ? [] : deriveReviewQueue(state.snapshot.data);
 }
@@ -844,7 +853,7 @@ export function selectReviewFeedback(state: LearningClientState): ReviewFeedback
   };
 }
 
-/** 盲测候选投影，包含全部复习问题，不受主题筛选与到期限制。 */
+/** 盲测候选投影，包含全部复习问题，不受分类筛选与到期限制。 */
 export function selectBlindCandidates(state: LearningClientState): BlindCandidateView[] {
   const snapshot = state.snapshot;
   if (snapshot === null) {
@@ -930,18 +939,25 @@ export function selectBlindSessionResult(state: LearningClientState): BlindResul
   return buildBlindResult(data, items, null, null);
 }
 
-/** 最近一次已保存盲测结果的投影，无记录时返回 null。 */
-export function selectLatestBlindResult(state: LearningClientState): BlindResultView | null {
+/**
+ * 全部已保存盲测记录的投影，按完成时间倒序。
+ *
+ * 完成时间相同的记录（例如同一批导入或测试替身）按原始追加顺序倒序，保证最后保存的
+ * 一条仍排在最前。
+ */
+export function selectBlindResults(state: LearningClientState): BlindResultView[] {
   const snapshot = state.snapshot;
   if (snapshot === null) {
-    return null;
+    return [];
   }
-  const latest = deriveLatestBlindTest(snapshot.data);
-  const record = snapshot.data.blindTests[snapshot.data.blindTests.length - 1];
-  if (latest === null || record === undefined) {
-    return null;
-  }
-  return buildBlindResult(snapshot.data, record.items, latest.blindTestId, latest.createdAt);
+  return sortBlindTestsNewestFirst(snapshot.data.blindTests).map((record) =>
+    buildBlindResult(snapshot.data, record.items, record.id, record.createdAt),
+  );
+}
+
+/** 最近一次已保存盲测记录的投影，无记录时返回 null。 */
+export function selectLatestBlindResult(state: LearningClientState): BlindResultView | null {
+  return selectBlindResults(state)[0] ?? null;
 }
 
 /** 当前节点复述讲解投影。仅当前节点与复述会话一致时 active。 */
@@ -999,14 +1015,14 @@ export function createInitialLearningState(): LearningClientState {
   };
 }
 
-/** 读取当前主题筛选对应的展示名称，供 UI 的选择器使用。 */
+/** 读取当前分类筛选对应的展示名称，供 UI 的选择器使用。 */
 export function topicFilterLabel(filter: TopicFilter, topics: readonly Topic[]): string {
   switch (filter.kind) {
     case 'all':
-      return '全部主题';
+      return '全部分类';
     case 'uncategorized':
-      return '未归类';
+      return '未分类';
     case 'topic':
-      return topics.find((topic) => topic.id === filter.topicId)?.name ?? '未归类';
+      return topics.find((topic) => topic.id === filter.topicId)?.name ?? '未分类';
   }
 }

@@ -46,11 +46,15 @@ export function LearningDrawer({
       if (drawer === null) {
         return;
       }
-      const focusable = Array.from(
+      const candidates = Array.from(
         drawer.querySelectorAll<HTMLElement>(
           'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])',
         ),
-      ).filter((element) => element.offsetParent !== null || element === document.activeElement);
+      ).filter((element) => element.closest('[hidden]') === null);
+      // 真实浏览器用布局盒过滤不可见元素；jsdom 没有布局时退回全部候选项，
+      // 以便焦点陷阱测试仍可验证首尾循环。
+      const laidOut = candidates.filter((element) => element.getClientRects().length > 0);
+      const focusable = laidOut.length > 0 ? laidOut : candidates;
       if (focusable.length === 0) {
         event.preventDefault();
         return;

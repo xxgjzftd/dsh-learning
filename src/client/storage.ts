@@ -14,7 +14,7 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-/** 按追问树读取和保存最后查看节点。 */
+/** 按学习脉络读取和保存最后查看节点。 */
 export interface LastViewedNodeStore {
   /** 读取某棵树的最后查看节点，无记录时返回 null。 */
   get(treeId: string): string | null;

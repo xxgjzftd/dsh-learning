@@ -9,6 +9,7 @@ import {
   deriveTreeSummary,
   deriveUnresolvedNodes,
   groupReviewRecordsByQuestion,
+  sortBlindTestsNewestFirst,
   type LearningData,
   type ReviewQuestion,
 } from '../../../src/shared'
@@ -295,11 +296,34 @@ describe('deriveBlindTestResult', () => {
 })
 
 describe('deriveLatestBlindTest', () => {
-  it('uses the last blind test record as the latest result', () => {
+  it('uses the newest blind test record by completion time as the latest result', () => {
     expect(deriveLatestBlindTest(createRichData())?.blindTestId).toBe('bt-2')
+  })
+
+  it('does not depend on the stored array order', () => {
+    const data = createRichData()
+    data.blindTests.reverse()
+
+    expect(deriveLatestBlindTest(data)?.blindTestId).toBe('bt-2')
+    expect(deriveLatestBlindTest(data)?.correctCount).toBe(1)
   })
 
   it('returns null when no blind test exists', () => {
     expect(deriveLatestBlindTest(createEmptyLearningData())).toBeNull()
+  })
+})
+
+describe('sortBlindTestsNewestFirst', () => {
+  it('orders by completion time and breaks ties by the later appended record', () => {
+    const data = createRichData()
+    data.blindTests[0]!.createdAt = data.blindTests[1]!.createdAt
+
+    expect(sortBlindTestsNewestFirst(data.blindTests).map((record) => record.id)).toEqual([
+      'bt-2',
+      'bt-1',
+    ])
+    expect(
+      sortBlindTestsNewestFirst([...data.blindTests].reverse()).map((record) => record.id),
+    ).toEqual(['bt-1', 'bt-2'])
   })
 })

@@ -636,17 +636,17 @@ export const answerVersionSchema = answerDraftSchema.extend({
 });
 
 // ---------------------------------------------------------------------------
-// 节点、树、主题、复习与盲测
+// 节点、学习脉络、分类、复习与盲测
 // ---------------------------------------------------------------------------
 
-/** 主题。 */
+/** 分类。 */
 export const topicSchema = z.strictObject({
   id: idSchema,
-  name: requiredText("主题名称"),
+  name: requiredText("分类名称"),
   createdAt: utcInstantSchema,
 });
 
-/** 追问树。 */
+/** 学习脉络。 */
 export const inquiryTreeSchema = z.strictObject({
   id: idSchema,
   topicId: idSchema.nullable(),
@@ -934,13 +934,13 @@ export const saveBlindTestMutationSchema = z.strictObject({
 
 export const createTopicMutationSchema = z.strictObject({
   type: z.literal("create-topic"),
-  name: requiredText("主题名称"),
+  name: requiredText("分类名称"),
 });
 
 export const renameTopicMutationSchema = z.strictObject({
   type: z.literal("rename-topic"),
   topicId: idSchema,
-  name: requiredText("主题名称"),
+  name: requiredText("分类名称"),
 });
 
 export const deleteTopicMutationSchema = z.strictObject({

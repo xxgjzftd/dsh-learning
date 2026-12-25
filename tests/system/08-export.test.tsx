@@ -32,7 +32,7 @@ const ROOT = 'node-r'
 const CHILD = 'node-c'
 const ANSWER = 'ans-r'
 
-/** S-022 前置数据：覆盖主题、树、回答、锚点、摘要、复述、图示、复习问题与记录、盲测。 */
+/** S-022 前置数据：覆盖分类、学习脉络、回答、锚点、摘要、复述、图示、复习问题与记录、盲测。 */
 function exportFixture() {
   return dataOf({
     topics: [makeTopic('topic-mark', 'TOPIC_MARK')],
@@ -166,6 +166,7 @@ describe('S-022 导出全部学习数据的压缩包', () => {
       now: '2026-01-10T04:00:00.000Z',
     })
     const page = await openPage(host, { lastViewedStore })
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
 
     // 未保存的追问草稿。
@@ -183,6 +184,7 @@ describe('S-022 导出全部学习数据的压缩包', () => {
     expect(host.snapshot('Asia/Shanghai').data.nodes[0]?.understanding).toBe('answered')
 
     const genGate = host.generation.hold('answer-initial')
+    await clickTestId('nav-overview')
     await typeInto(screen.getByTestId('root-question-input'), 'PENDING_ROOT_Q_MARK')
     await clickTestId('root-question-submit')
     await genGate.waitForCall()
@@ -192,6 +194,7 @@ describe('S-022 导出全部学习数据的压缩包', () => {
 
     // 第 1 步：写仍挂起、生成仍挂起时点击导出。
     page.lastViewedStore.set('tree-1', 'LAST_VIEWED_MARK')
+    await clickTestId('nav-data')
     await clickTestId('export-button')
     expect(page.downloads).toHaveLength(0)
     expect(screen.getByTestId('export-button').textContent).toBe('正在导出…')
@@ -250,7 +253,25 @@ describe('S-022 导出全部学习数据的压缩包', () => {
       expect(jsonText).toContain(marker)
       expect(mdText).toContain(marker)
     }
-    // 根问题同时包含树根问题标记与节点问题标记。确认树结构与理解状态存在。
+    // 摘要与 learning.md 使用新 IA 术语：分类、学习脉络与「条」量词。
+    expect(mdText).toContain('## 分类与学习脉络')
+    expect(mdText).toContain('### 分类：TOPIC_MARK')
+    expect(mdText).toContain('- 分类 ID：`topic-mark`')
+    expect(mdText).toContain('#### 学习脉络：TREE_ROOT_MARK NODE_QUESTION_MARK')
+    expect(mdText).toContain('- 学习脉络 ID：`tree-1`')
+    expect(mdText).toContain('- 所属学习脉络 ID：`tree-1`')
+    expect(mdText).toContain('- 分类：TOPIC_MARK')
+    expect(mdText).toContain(
+      '- 数据计数：1 个分类、1 条学习脉络、2 个节点、2 个回答版本、1 个图示、1 条摘要、1 条复述记录、3 道复习问题、1 条复习记录、1 次盲测',
+    )
+    for (const legacy of ['追问树', '未归类', '主题：', '主题与', '个主题', '棵']) {
+      expect(mdText).not.toContain(legacy)
+    }
+    // 数据协议字段名保持稳定。
+    expect(jsonText).toContain('"topics":')
+    expect(jsonText).toContain('"trees":')
+    expect(jsonText).toContain('"topicId":"topic-mark"')
+    // 根问题同时包含学习脉络根问题标记与节点问题标记。确认学习脉络结构与理解状态存在。
     expect(jsonText).toContain('tree-1')
     expect(jsonText).toContain('"understanding":"deferred"')
     expect(mdText).toContain('暂缓')
@@ -282,6 +303,8 @@ describe('S-022 导出全部学习数据的压缩包', () => {
     // 临时会话、工具日志与实验文件只存在于 Host 运行期，系统 fake 不建模。由 S-037/039 的 Host 测试覆盖。
 
     // 导出后草稿、生成状态与数据仍保持。
+    await clickTestId('nav-threads')
+    await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('followup-pending')).toBeTruthy()
     expect(screen.getByTestId('generation-banner').dataset.phase).toBe('running')
     expect(host.snapshot('Asia/Shanghai').data.trees).toHaveLength(1)
@@ -292,16 +315,20 @@ describe('S-022 导出全部学习数据的压缩包', () => {
       'EXPORT_TOO_LARGE',
       '学习数据超过导出大小限制，无法生成归档。',
     )
+    await clickTestId('nav-data')
     await clickTestId('export-button')
     expect(screen.getByTestId('feedback-banner').dataset.kind).toBe('error')
     expect(screen.getByTestId('feedback-message').textContent).toContain('导出')
     expect(page.downloads).toHaveLength(1)
-    expect(screen.getByTestId('followup-pending')).toBeTruthy()
-    expect(screen.getByTestId('generation-banner').dataset.phase).toBe('running')
     expect(host.snapshot('Asia/Shanghai').data).toEqual(dataAfterFirstExport)
     expect(host.snapshot('Asia/Shanghai').revision).toBe(2)
+    await clickTestId('nav-threads')
+    await clickTestId('tree-open-tree-1')
+    expect(screen.getByTestId('followup-pending')).toBeTruthy()
+    expect(screen.getByTestId('generation-banner').dataset.phase).toBe('running')
 
     // 第 6 步：恢复普通导出条件后再次导出，内容仍符合第 2 至 4 步。
+    await clickTestId('nav-data')
     await clickTestId('export-button')
     await waitUntil(() => {
       expect(page.downloads).toHaveLength(2)

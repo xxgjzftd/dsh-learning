@@ -121,10 +121,10 @@ export const MUTATION_LABELS: Record<Mutation['type'], string> = {
   'create-review-question': '保存复习问题',
   'rate-review': '保存复习评分',
   'save-blind-test': '保存盲测结果',
-  'create-topic': '创建主题',
-  'rename-topic': '重命名主题',
-  'delete-topic': '删除主题',
-  'assign-tree-topic': '保存追问树归类',
+  'create-topic': '创建分类',
+  'rename-topic': '重命名分类',
+  'delete-topic': '删除分类',
+  'assign-tree-topic': '保存学习脉络分类',
 };
 
 /** 生成任务的短名称，用于失败提示。 */
@@ -202,7 +202,7 @@ export function problemGuidance(problem: LearningProblem | null, retryable: bool
 /** 导入失败时的数据状态说明。 */
 export function importErrorGuidance(problem: LearningProblem): string {
   if (problem.unknownOutcome === true) {
-    return '导入结果未知：归档可能已经生效，也可能没有生效。请先点击「查询确认」刷新并核对最新数据；也可以再次点击「确认导入」，沿用同一请求标识与锁定版本重试，若上次已生效不会重复写入。不要更换文件重新选择。';
+    return '导入结果未知：归档可能已经生效，也可能没有生效。请先点击「查询确认」刷新并核对最新数据；也可以再次点击「确认导入」，沿用同一请求标识与确认时的版本重试，若上次已生效不会重复写入。不要更换文件重新选择。';
   }
   switch (problem.code) {
     case 'IMPORT_INVALID':

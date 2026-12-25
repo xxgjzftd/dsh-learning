@@ -17,6 +17,7 @@ import {
   nodeHasReviewQuestions,
 } from './derive';
 import { ReviewDraftEditor, SummaryDraftEditor } from './draft-editors';
+import { ArrowLeftIcon } from './icons';
 import { FullTree } from './node-tree';
 import {
   formatDateTime,
@@ -29,10 +30,11 @@ import { RetellHiddenView, RetellRecordSection, RetellResultPanel } from './rete
 /**
  * 节点工作区。
  *
- * 默认显示当前问题、活动回答、节点操作与完整追问树折叠面板。非根节点以轻面包屑显示
+ * 默认显示当前问题、活动回答、节点操作与完整学习脉络折叠面板。非根节点以轻面包屑显示
  * 根到当前节点的路径与锚点来源；根问题本身即当前问题，不再重复展示。复述保存成功前
  * 切换到只显示问题与输入的专注分支。保存成功后恢复节点内容并显示评判。历史回答只读
  * 展示，不提供追问、图示、复述、摘要或复习问题的生成入口。
+ * 顶部提供返回学习脉络列表的安静入口。
  */
 export function NodeWorkspace({
   state,
@@ -53,14 +55,25 @@ export function NodeWorkspace({
     return (
       <section className="dsh-learning-view dsh-learning-node-view" data-testid="node-view-empty">
         <h2 className="dsh-learning-view-title">当前没有打开的节点</h2>
-        <p className="dsh-learning-empty">请从目录选择追问树。</p>
-        <button
-          type="button"
-          className="dsh-learning-button dsh-learning-button-primary"
-          onClick={() => actions.showOverview()}
-        >
-          返回学习总览
-        </button>
+        <p className="dsh-learning-empty">请从学习脉络页选择一条学习脉络。</p>
+        <div className="dsh-learning-inline-row">
+          <button
+            type="button"
+            className="dsh-learning-button dsh-learning-button-primary"
+            onClick={() => actions.showThreads()}
+            data-testid="node-back-to-threads"
+          >
+            <ArrowLeftIcon />
+            <span>学习脉络</span>
+          </button>
+          <button
+            type="button"
+            className="dsh-learning-button"
+            onClick={() => actions.showOverview()}
+          >
+            返回学习总览
+          </button>
+        </div>
       </section>
     );
   }
@@ -109,6 +122,16 @@ export function NodeWorkspace({
     >
       <div className="dsh-learning-node-main">
         <div className="dsh-learning-node-head">
+          <button
+            type="button"
+            className="dsh-learning-node-back"
+            title="返回学习脉络"
+            onClick={() => actions.showThreads()}
+            data-testid="node-back-to-threads"
+          >
+            <ArrowLeftIcon />
+            <span>学习脉络</span>
+          </button>
           <span
             className="dsh-learning-visually-hidden"
             data-testid="node-root-question"
@@ -174,7 +197,7 @@ export function NodeWorkspace({
               ) : null}
               {topicName === null ? null : (
                 <span className="dsh-learning-badge dsh-learning-badge-muted">
-                  主题：{topicName}
+                  分类：{topicName}
                 </span>
               )}
               {retellMode.active ? (
@@ -229,7 +252,7 @@ export function NodeWorkspace({
                 title={
                   node.parentId === null
                     ? '当前已经是根节点。'
-                    : '返回当前追问树的根节点，保留所有理解状态。'
+                    : '返回当前学习脉络的根节点，保留所有理解状态。'
                 }
                 onClick={() => actions.returnToRoot()}
                 data-testid="return-to-root"
@@ -268,8 +291,6 @@ export function NodeWorkspace({
           ) : null}
         </div>
 
-        <FullTree state={state} actions={actions} />
-
         {retellMode.active && retellMode.session !== null ? (
           <RetellResultPanel
             state={state}
@@ -288,6 +309,8 @@ export function NodeWorkspace({
         ) : null}
 
         <AnswerSection state={state} actions={actions} node={node} />
+
+        <FullTree state={state} actions={actions} />
 
         {retellMode.active ? null : <RetellRecordSection node={node} />}
 

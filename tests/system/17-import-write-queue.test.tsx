@@ -22,7 +22,7 @@ function baseData() {
       makeNode({
         id: 'current-root',
         treeId: 'current-tree',
-        question: '当前树',
+        question: '当前脉络',
         answers: [answer('current-ans', 'CURRENT_ANS：当前回答。')],
       }),
     ],
@@ -51,6 +51,7 @@ describe('补充回归：保存挂起、生成自动提交与导入确认的队�
   it('保存挂起时生成并确认导入不会悬挂，冲突重确认成功后队列中所有写入 Promise 均结算', async () => {
     const host = await createSystemHost({ initial: baseData() })
     const page = await openPage(host, { timeZone: SHANGHAI })
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-current-tree')
 
     // 一个保持挂起的保存，随后一个排队保存。随后在保存仍为 saving 时启动生成。
@@ -65,6 +66,7 @@ describe('补充回归：保存挂起、生成自动提交与导入确认的队�
     })
 
     const generationGate = host.generation.hold('answer-initial')
+    await clickTestId('nav-overview')
     await typeInto(screen.getByTestId('root-question-input'), 'QUEUE_ROOT_Q')
     await clickTestId('root-question-submit')
     await generationGate.waitForCall()
@@ -85,6 +87,7 @@ describe('补充回归：保存挂起、生成自动提交与导入确认的队�
     expect(screen.getByTestId('write-banner').dataset.status).toBe('saving')
 
     // 打开导入确认并确认：此时保存仍挂起，确认流程等待已开始的写入尝试收敛。
+    await clickTestId('nav-data')
     await chooseImportFile(buildArchiveBytes(archiveData()), 'restore.zip')
     await waitUntil(() => {
       expect(screen.getByTestId('import-dialog')).toBeTruthy()
@@ -147,6 +150,7 @@ describe('补充回归：保存挂起、生成自动提交与导入确认的队�
     expect(host.snapshot(SHANGHAI).data.nodes.some((node) => node.question === 'QUEUE_ROOT_Q')).toBe(
       false,
     )
+    await clickTestId('nav-threads')
     expect(screen.getByTestId('tree-list').textContent).toContain('归档根问题')
 
     await host.close()
@@ -155,6 +159,7 @@ describe('补充回归：保存挂起、生成自动提交与导入确认的队�
   it('挂起保存确认失败时导入仍按锁定版本成功，并结算队首与排队写入 Promise', async () => {
     const host = await createSystemHost({ initial: baseData() })
     const page = await openPage(host, { timeZone: SHANGHAI })
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-current-tree')
 
     const putGate = host.storage.holdNextPut()
@@ -167,6 +172,7 @@ describe('补充回归：保存挂起、生成自动提交与导入确认的队�
       understanding: 'deferred',
     })
 
+    await clickTestId('nav-data')
     await chooseImportFile(buildArchiveBytes(archiveData()), 'restore.zip')
     await waitUntil(() => {
       expect(screen.getByTestId('import-dialog')).toBeTruthy()
@@ -204,7 +210,9 @@ describe('补充回归：保存挂起、生成自动提交与导入确认的队�
     expect(new URLSearchParams(requests[0]?.search ?? '').get('expectedRevision')).toBe('1')
     expect(host.snapshot(SHANGHAI).data.trees.map((tree) => tree.id)).toEqual(['archive-tree'])
     expect(host.snapshot(SHANGHAI).revision).toBe(2)
-    expect(host.snapshot(SHANGHAI).data.nodes.some((node) => node.question === '当前树')).toBe(false)
+    expect(
+      host.snapshot(SHANGHAI).data.nodes.some((node) => node.question === '当前脉络'),
+    ).toBe(false)
 
     await host.close()
   })

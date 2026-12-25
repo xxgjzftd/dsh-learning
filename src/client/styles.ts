@@ -2,8 +2,8 @@
  * 学习视图页面样式。
  *
  * 全部选择器位于 `.dsh-learning-*` 作用域内，不定义全局元素选择器，不修改 `body`，
- * 也不向 `document.body` 注入节点。颜色读取 DSH 主题变量并带浅色回退值，状态色使用
- * DSH 的 error、success、warn 与 business token。文字、边框、背景与焦点环都随主题变化。
+ * 也不向 `document.body` 注入节点。颜色读取 DSH 配色变量并带浅色回退值，状态色使用
+ * DSH 的 error、success、warn 与 business token。文字、边框、背景与焦点环都随外观变化。
  * 窄屏只改为单列布局与换行，不整体缩小文字。
  */
 export const learningCss = `

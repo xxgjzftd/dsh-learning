@@ -317,8 +317,11 @@ export class LearningController implements LearningStateSource {
       openTree: this.openTree.bind(this),
       openNode: this.openNode.bind(this),
       showOverview: this.showOverview.bind(this),
+      showThreads: this.showThreads.bind(this),
       showUnresolved: this.showUnresolved.bind(this),
       showReviewCenter: this.showReviewCenter.bind(this),
+      showTopics: this.showTopics.bind(this),
+      showData: this.showData.bind(this),
       returnToRoot: this.returnToRoot.bind(this),
       selectAnswerVersion: this.selectAnswerVersion.bind(this),
       toggleNodeCollapsed: this.toggleNodeCollapsed.bind(this),
@@ -726,7 +729,7 @@ export class LearningController implements LearningStateSource {
 
   private summarize(snapshot: LearningSnapshot): DataSummary {
     const global = deriveGlobalSummary(snapshot.data, snapshot.today);
-    const text = `当前数据版本 ${snapshot.revision}，含 ${snapshot.data.topics.length} 个主题、${global.treeCount} 棵追问树、${global.nodeCount} 个节点、${global.reviewQuestionCount} 道复习问题（其中 ${global.dueCount} 道到期）、${snapshot.data.blindTests.length} 条盲测记录。`;
+    const text = `当前数据版本 ${snapshot.revision}，含 ${snapshot.data.topics.length} 个分类、${global.treeCount} 条学习脉络、${global.nodeCount} 个节点、${global.reviewQuestionCount} 道复习问题（其中 ${global.dueCount} 道到期）、${snapshot.data.blindTests.length} 条盲测记录。`;
     return {
       revision: snapshot.revision,
       today: snapshot.today,
@@ -803,7 +806,7 @@ export class LearningController implements LearningStateSource {
 
     let topicFilter = this.state.topicFilter;
     if (topicFilter.kind === 'topic' && !topicIds.has(topicFilter.topicId)) {
-      topicFilter = { kind: 'uncategorized' };
+      topicFilter = { kind: 'all' };
     }
 
     const followUpDrafts: Record<string, FollowUpDraft> = {};
@@ -1749,7 +1752,7 @@ export class LearningController implements LearningStateSource {
         ) {
           this.patch({ reviewDraft: null });
         }
-        this.patch({ feedback: { kind: 'success', message: '复习问题已加入复习队列。' } });
+        this.patch({ feedback: { kind: 'success', message: '复习问题已保存。' } });
         if (this.state.currentNodeId !== mutation.nodeId) {
           this.setCompletedResult({
             task: 'review-draft',
@@ -1789,7 +1792,7 @@ export class LearningController implements LearningStateSource {
         if (this.state.topicDraft.name.trim() === mutation.name.trim()) {
           this.patch({ topicDraft: { name: '', error: null } });
         }
-        this.patch({ feedback: { kind: 'success', message: '主题已创建。' } });
+        this.patch({ feedback: { kind: 'success', message: '分类已创建。' } });
         break;
       }
       case 'rename-topic': {
@@ -1799,7 +1802,7 @@ export class LearningController implements LearningStateSource {
         ) {
           this.patch({ renameTopicDraft: null });
         }
-        this.patch({ feedback: { kind: 'success', message: '主题已重命名。' } });
+        this.patch({ feedback: { kind: 'success', message: '分类已重命名。' } });
         break;
       }
       case 'delete-topic': {
@@ -1815,14 +1818,14 @@ export class LearningController implements LearningStateSource {
           topicFilter:
             this.state.topicFilter.kind === 'topic' &&
             this.state.topicFilter.topicId === mutation.topicId
-              ? { kind: 'uncategorized' }
+              ? { kind: 'all' }
               : this.state.topicFilter,
-          feedback: { kind: 'success', message: '主题已删除，相关追问树已归入未归类。' },
+          feedback: { kind: 'success', message: '分类已删除，相关学习脉络已归入未分类。' },
         });
         break;
       }
       case 'assign-tree-topic': {
-        this.patch({ feedback: null });
+        this.patch({ feedback: { kind: 'success', message: '已更新分类。' } });
         break;
       }
     }
@@ -2177,7 +2180,22 @@ export class LearningController implements LearningStateSource {
     this.patch({ view: 'unresolved', feedback: null, ...this.leaveFocusedSessionsPatch() });
   }
 
-  /** 显示复习中心并关闭当前复习会话。 */
+  /** 显示学习脉络列表，保留现有草稿。 */
+  showThreads(): void {
+    this.patch({ view: 'threads', feedback: null, ...this.leaveFocusedSessionsPatch() });
+  }
+
+  /** 显示分类管理页，保留现有分类与重命名草稿。 */
+  showTopics(): void {
+    this.patch({ view: 'topics', feedback: null, ...this.leaveFocusedSessionsPatch() });
+  }
+
+  /** 显示数据管理页，保留现有草稿与进行中的界面状态。 */
+  showData(): void {
+    this.patch({ view: 'data', feedback: null, ...this.leaveFocusedSessionsPatch() });
+  }
+
+  /** 显示复习页并关闭当前复习会话。 */
   showReviewCenter(): void {
     this.patch({
       view: 'review-center',
@@ -2187,12 +2205,12 @@ export class LearningController implements LearningStateSource {
     });
   }
 
-  /** 打开追问树，恢复最后查看节点或回退根节点。 */
+  /** 打开学习脉络，恢复最后查看节点或回退根节点。 */
   openTree(treeId: string): void {
     const snapshot = this.state.snapshot;
     const tree = this.findTree(treeId);
     if (snapshot === null || tree === null) {
-      this.setFeedback('error', '追问树不存在，请刷新后重试。');
+      this.setFeedback('error', '学习脉络不存在，请刷新后重试。');
       return;
     }
     const stored = this.lastViewed.get(treeId);
@@ -2204,7 +2222,7 @@ export class LearningController implements LearningStateSource {
           );
     const target = storedNode?.id ?? tree.rootNodeId;
     if (!this.openNodeInternal(target, {}, true)) {
-      this.setFeedback('error', '追问树节点不存在，请刷新后重试。');
+      this.setFeedback('error', '学习脉络节点不存在，请刷新后重试。');
       return;
     }
     this.patch({ feedback: null, ...this.leaveFocusedSessionsPatch() });
@@ -2214,7 +2232,7 @@ export class LearningController implements LearningStateSource {
   openNode(nodeId: string, options: OpenNodeOptions = {}): void {
     const existing = this.findNode(nodeId);
     if (existing === null) {
-      this.setFeedback('error', '节点不存在，请刷新后重试。');
+      this.setFeedback('error', '学习脉络节点不存在，请刷新后重试。');
       return;
     }
     if (this.openNodeInternal(nodeId, options, true)) {
@@ -2222,11 +2240,11 @@ export class LearningController implements LearningStateSource {
     }
   }
 
-  /** 返回当前追问树根节点。 */
+  /** 返回当前学习脉络根节点。 */
   returnToRoot(): void {
     const tree = this.findTree(this.state.currentTreeId);
     if (tree === null) {
-      this.setFeedback('error', '当前没有打开的追问树。');
+      this.setFeedback('error', '当前没有打开的学习脉络。');
       return;
     }
     if (this.openNodeInternal(tree.rootNodeId, {}, true)) {
@@ -2271,7 +2289,7 @@ export class LearningController implements LearningStateSource {
     this.patch({ collapsedNodeIds: next });
   }
 
-  /** 设置主题筛选。指向不存在主题时回退未归类。 */
+  /** 设置分类筛选。指向不存在分类时回退全部分类。 */
   setTopicFilter(filter: TopicFilter): void {
     let next = filter;
     if (next.kind === 'topic') {
@@ -2280,7 +2298,7 @@ export class LearningController implements LearningStateSource {
         this.state.snapshot !== null &&
         !this.state.snapshot.data.topics.some((topic) => topic.id === topicId)
       ) {
-        next = { kind: 'uncategorized' };
+        next = { kind: 'all' };
       }
     }
     this.patch({ topicFilter: next, feedback: null });
@@ -2558,7 +2576,7 @@ export class LearningController implements LearningStateSource {
     }
     const node = this.findNode(nodeId);
     if (node === null) {
-      this.setFeedback('error', '节点不存在，请刷新后重试。');
+      this.setFeedback('error', '学习脉络节点不存在，请刷新后重试。');
       return;
     }
     if (!node.answers.some((answer) => answer.id === draft.anchor.answerVersionId) || node.activeAnswerVersionId !== draft.anchor.answerVersionId) {
@@ -2592,7 +2610,7 @@ export class LearningController implements LearningStateSource {
   async setUnderstanding(nodeId: string, understanding: UnderstandingState): Promise<void> {
     const node = this.findNode(nodeId);
     if (node === null) {
-      this.setFeedback('error', '节点不存在，请刷新后重试。');
+      this.setFeedback('error', '学习脉络节点不存在，请刷新后重试。');
       return;
     }
     if (node.understanding === understanding) {
@@ -2787,7 +2805,7 @@ export class LearningController implements LearningStateSource {
     }
     const node = this.findNode(session.nodeId);
     if (node === null) {
-      this.setFeedback('error', '节点不存在，请刷新后重试。');
+      this.setFeedback('error', '学习脉络节点不存在，请刷新后重试。');
       return;
     }
     if (node.activeAnswerVersionId !== session.answerVersionId) {
@@ -2919,7 +2937,9 @@ export class LearningController implements LearningStateSource {
     }
     const node = this.findNode(draft.nodeId);
     if (node === null) {
-      this.patch({ summaryDraft: { ...draft, error: '节点不存在，请刷新后重试。' } });
+      this.patch({
+        summaryDraft: { ...draft, error: '学习脉络节点不存在，请刷新后重试。' },
+      });
       return;
     }
     if (node.understanding !== 'understood' || node.parentId === null) {
@@ -3018,7 +3038,9 @@ export class LearningController implements LearningStateSource {
     }
     const node = this.findNode(draft.nodeId);
     if (node === null) {
-      this.patch({ reviewDraft: { ...draft, error: '节点不存在，请刷新后重试。' } });
+      this.patch({
+        reviewDraft: { ...draft, error: '学习脉络节点不存在，请刷新后重试。' },
+      });
       return;
     }
     if (node.activeAnswerVersionId !== draft.answerVersionId) {
@@ -3389,7 +3411,7 @@ export class LearningController implements LearningStateSource {
   }
 
   // ---------------------------------------------------------------------------
-  // 主题
+  // 分类
   // ---------------------------------------------------------------------------
 
   setTopicNameDraft(name: string): void {
@@ -3402,7 +3424,7 @@ export class LearningController implements LearningStateSource {
   async createTopic(): Promise<void> {
     const name = this.state.topicDraft.name.trim();
     if (name.length === 0) {
-      this.patch({ topicDraft: { ...this.state.topicDraft, error: '主题名称不能为空。' } });
+      this.patch({ topicDraft: { ...this.state.topicDraft, error: '分类名称不能为空。' } });
       return;
     }
     if (!this.ensureCanStartWrite()) {
@@ -3415,7 +3437,7 @@ export class LearningController implements LearningStateSource {
   beginRenameTopic(topicId: string): void {
     const topic = this.state.snapshot?.data.topics.find((item) => item.id === topicId);
     if (topic === undefined) {
-      this.setFeedback('error', '主题不存在，请刷新后重试。');
+      this.setFeedback('error', '分类不存在，请刷新后重试。');
       return;
     }
     this.patch({
@@ -3442,7 +3464,7 @@ export class LearningController implements LearningStateSource {
     }
     const name = draft.name.trim();
     if (name.length === 0) {
-      this.patch({ renameTopicDraft: { ...draft, error: '主题名称不能为空。' } });
+      this.patch({ renameTopicDraft: { ...draft, error: '分类名称不能为空。' } });
       return;
     }
     if (!this.ensureCanStartWrite()) {
@@ -3468,7 +3490,7 @@ export class LearningController implements LearningStateSource {
 
   requestDeleteTopic(topicId: string): void {
     if (this.state.snapshot === null || !this.state.snapshot.data.topics.some((topic) => topic.id === topicId)) {
-      this.setFeedback('error', '主题不存在，请刷新后重试。');
+      this.setFeedback('error', '分类不存在，请刷新后重试。');
       return;
     }
     this.patch({ deleteTopicConfirmId: topicId, feedback: null });
@@ -3502,7 +3524,7 @@ export class LearningController implements LearningStateSource {
 
   async assignTreeTopic(treeId: string, topicId: string | null): Promise<void> {
     if (this.findTree(treeId) === null) {
-      this.setFeedback('error', '追问树不存在，请刷新后重试。');
+      this.setFeedback('error', '学习脉络不存在，请刷新后重试。');
       return;
     }
     if (
@@ -3510,7 +3532,7 @@ export class LearningController implements LearningStateSource {
       (this.state.snapshot === null ||
         !this.state.snapshot.data.topics.some((topic) => topic.id === topicId))
     ) {
-      this.setFeedback('error', '主题不存在，请刷新后重试。');
+      this.setFeedback('error', '分类不存在，请刷新后重试。');
       return;
     }
     if (!this.ensureCanStartWrite()) {

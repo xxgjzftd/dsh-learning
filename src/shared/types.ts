@@ -51,7 +51,7 @@ export interface ValidationResult {
   issues: ValidationIssue[];
 }
 
-/** 主题。 */
+/** 分类。 */
 export interface Topic {
   id: string;
   /** 去除首尾空白后非空。 */
@@ -59,12 +59,12 @@ export interface Topic {
   createdAt: UtcInstant;
 }
 
-/** 追问树。 */
+/** 学习脉络。 */
 export interface InquiryTree {
   id: string;
-  /** 为空表示未归类。 */
+  /** 为空表示未分类。 */
   topicId: string | null;
-  /** 本树唯一根节点的 ID。 */
+  /** 本条学习脉络唯一根节点的 ID。 */
   rootNodeId: string;
   createdAt: UtcInstant;
 }

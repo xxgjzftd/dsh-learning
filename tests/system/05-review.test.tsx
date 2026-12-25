@@ -73,6 +73,7 @@ describe('S-013 转为复习问题的草稿与空值校验', () => {
       explanation: 'EXP_DRAFT',
     })
     const page = await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
 
     expect(screen.queryByTestId('added-to-review')).toBeNull()
@@ -157,6 +158,7 @@ describe('S-014 取消不保存、确认保存与同一节点多个问题', () =
         explanation: 'RQ2_EXP',
       })
     let page = await openPage(host, { timeZone: SHANGHAI })
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
 
     // 1. 取消不保存。刷新后仍为空。
@@ -171,13 +173,18 @@ describe('S-014 取消不保存、确认保存与同一节点多个问题', () =
     expect(host.requests.filter((item) => item.path.endsWith('/commit'))).toHaveLength(0)
 
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.queryByTestId('added-to-review')).toBeNull()
     await clickTestId('nav-due')
-    expect(screen.getByTestId('queue-empty')).toBeTruthy()
+    expect(screen.getByTestId('review-tab-due').getAttribute('aria-selected')).toBe('true')
     expect(screen.getByTestId('due-empty')).toBeTruthy()
+    await clickTestId('review-tab-all')
+    expect(screen.getByTestId('review-tab-all').getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByTestId('queue-empty')).toBeTruthy()
 
     // 2. 确认第一份草稿：进入队列，节点显示已加入复习，刷新后仍在。
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId('review-question-button')
     await waitUntil(() => {
@@ -189,16 +196,17 @@ describe('S-014 取消不保存、确认保存与同一节点多个问题', () =
     })
     expect(page.state().snapshot?.data.reviewQuestions).toHaveLength(1)
     expect(screen.getByTestId('added-to-review').textContent).toBe('已加入复习')
-    expect(screen.getByTestId('feedback-message').textContent).toBe(
-      '复习问题已加入复习队列。',
-    )
+    expect(screen.getByTestId('feedback-message').textContent).toBe('复习问题已保存。')
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('added-to-review')).toBeTruthy()
     await clickTestId('nav-due')
+    await clickTestId('review-tab-all')
     expect(screen.getByTestId('review-queue').textContent).toContain('RQ1_QUESTION')
 
     // 3. 同一节点再次转为复习问题，清空解释后保存第二份。
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId('review-question-button')
     await waitUntil(() => {
@@ -238,6 +246,7 @@ describe('S-014 取消不保存、确认保存与同一节点多个问题', () =
     // 4. 到期列表只包含今天到期的问题，两道新问题均不在其中。
     await clickTestId('nav-due')
     expect(screen.getByTestId('due-empty')).toBeTruthy()
+    await clickTestId('review-tab-all')
     const queue = screen.getByTestId('review-queue')
     expect(queue.textContent).toContain('RQ1_QUESTION')
     expect(queue.textContent).toContain('RQ2_QUESTION')
@@ -600,6 +609,7 @@ describe('S-017 三档评分、时区日历日与复习记录', () => {
     await rateDue('q-b', 'partially_mastered')
     await rateDue('q-c', 'mastered')
     expect(screen.getByTestId('due-empty')).toBeTruthy()
+    await clickTestId('review-tab-all')
 
     let snapshot = host.snapshot(LOS_ANGELES)
     expect(snapshot.today).toBe('2026-03-07')
@@ -668,6 +678,7 @@ describe('S-017 三档评分、时区日历日与复习记录', () => {
     // 刷新并重新打开记录：仍保留。
     page = await refreshPage(page)
     await clickTestId('nav-due')
+    await clickTestId('review-tab-all')
     expect(screen.getByTestId('review-center-view').textContent).toContain('问题 A')
     const recordsAfter = await reviewRecordText('q-a')
     expect(recordsAfter.textContent).toContain('复习日：2026-03-07')

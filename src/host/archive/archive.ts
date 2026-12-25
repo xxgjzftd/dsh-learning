@@ -36,7 +36,7 @@ import { buildLearningMarkdown } from './markdown-export';
  * 学习归档的生成与读取。
  *
  * ZIP 固定包含 `manifest.json`、`learning.json` 与 `learning.md`。`learning.json` 是唯一
- * 恢复源。`learning.md` 是按主题与追问树阅读的完整投影。导出与导入使用同一组归档预算：
+ * 恢复源。`learning.md` 是按分类与学习脉络阅读的完整投影。导出与导入使用同一组归档预算：
  * ZIP 32 MiB、解压总量 64 MiB、条目 500、单条目 32 MiB。读取只做 ZIP 结构、预算、版本、
  * manifest、JSON 与学习数据 schema 校验，不校验跨实体不变量（由 `LearningStore` 导入前
  * 完成）。不写磁盘、不修改输入、不调用模型。
@@ -268,7 +268,7 @@ function parseArchiveContent(entries: Map<string, Uint8Array>): ArchiveContent {
  * 生成学习归档 ZIP 字节。
  *
  * 条目固定为 `manifest.json`、`learning.json` 与 `learning.md`。`learning.json` 是唯一恢复源，
- * `learning.md` 按主题与追问树呈现全部问题、回答版本、理解状态、锚点、摘要、复述、图示、
+ * `learning.md` 按分类与学习脉络呈现全部问题、回答版本、理解状态、锚点、摘要、复述、图示、
  * 复习问题与记录、盲测。导出前按导入同一组归档预算检查，超限抛出 `EXPORT_TOO_LARGE`，
  * 不生成不可回导的文件。导出不修改状态、不写磁盘、不调用模型。
  *

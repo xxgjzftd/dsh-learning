@@ -158,7 +158,7 @@ export function SummaryDraftEditor({
   );
 }
 
-/** 复习问题草稿编辑器。确认后加入复习队列并冻结来源回答版本与图示集合。 */
+/** 复习问题草稿编辑器。确认后加入全部复习问题并冻结来源回答版本与图示集合。 */
 export function ReviewDraftEditor({
   state,
   actions,
@@ -204,7 +204,7 @@ export function ReviewDraftEditor({
           panelTestId="review-draft-help-panel"
         >
           <p className="dsh-learning-info-text">
-            确认后加入复习队列，初始间隔 1 天、次日到期；来源回答版本与已有图示随问题保存。取消不会加入复习队列。
+            确认后加入全部复习问题，初始间隔 1 天、次日到期；来源回答版本与已有图示随问题保存。取消不会保存复习问题。
           </p>
         </InfoTip>
       </div>

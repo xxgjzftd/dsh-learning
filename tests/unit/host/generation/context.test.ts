@@ -197,6 +197,26 @@ describe('resolveGenerationContext answer-followup', () => {
       'PRECONDITION_FAILED',
     )
   })
+
+  it('rejects a cyclic question chain with the 学习脉络 error message', () => {
+    const data = createRichData()
+    data.nodes[0]!.parentId = 'node-2'
+
+    const error = expectCode(
+      () =>
+        resolveGenerationContext(
+          data,
+          request('answer-followup', {
+            parentNodeId: 'node-2',
+            anchor: { answerVersionId: 'answer-2', origin: 'selection', quote: '32 位字段' },
+            question: '问题？',
+          }),
+        ),
+      'PRECONDITION_FAILED',
+    )
+
+    expect(error.message).toBe('学习脉络的问题链无效，请刷新后重试。')
+  })
 })
 
 describe('resolveGenerationContext answer-reexplain', () => {

@@ -106,6 +106,10 @@ describe('补充回归：专注视图中的生成状态、取消与失败重试'
     expect(screen.getByTestId('generation-banner').dataset.phase).toBe('running')
 
     await clickTestId('nav-due')
+    expect(screen.getByTestId('review-center-view')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: '复习' })).toBeTruthy()
+    expect(screen.getByTestId('review-tab-due').getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByTestId('review-tab-all').getAttribute('aria-selected')).toBe('false')
     await clickTestId('due-open-q-1')
     expect(screen.queryByTestId('learning-nav')).toBeNull()
     expect(screen.getByTestId('review-session-view').getAttribute('data-revealed')).toBe('false')
@@ -156,6 +160,8 @@ describe('补充回归：专注视图中的生成状态、取消与失败重试'
 
     await clickTestId('nav-blind-start')
     expect(screen.getByTestId('blind-select-view')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: '选择盲测复习问题' })).toBeTruthy()
+    expect(screen.getByTestId('blind-select-records')).toBeTruthy()
     expect(screen.queryByTestId('learning-nav')).toBeNull()
     expect(screen.getByTestId('generation-banner').dataset.phase).toBe('running')
     expect(within(screen.getByTestId('generation-banner')).getByRole('button', { name: '取消' })).toBeTruthy()
@@ -221,6 +227,8 @@ describe('补充回归：专注视图中的生成状态、取消与失败重试'
     const gate = await startHeldRootGeneration(page, 'RETRY_FOCUS_Q')
 
     await clickTestId('nav-due')
+    expect(screen.getByTestId('review-center-view')).toBeTruthy()
+    expect(screen.getByTestId('review-tab-due').getAttribute('aria-selected')).toBe('true')
     await clickTestId('due-open-q-1')
     await actAndWait(async () => {
       gate.fail(new LearningDomainError('AGENT_FAILED', '模拟回答生成失败。'))

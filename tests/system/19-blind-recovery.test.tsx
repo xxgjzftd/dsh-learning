@@ -106,7 +106,7 @@ describe('补充回归：盲测保存失败后清理残留会话并可重新选�
     expect(page.state().view).toBe('overview')
     expect(page.state().blindSession).toBeNull()
     expect(page.state().blindSelection).toEqual([])
-    expect(screen.getByTestId('tree-list')).toBeTruthy()
+    expect(screen.getByTestId('home-tree-list')).toBeTruthy()
 
     // 再次开始盲测：可以重新选择题目并进入会话，不再被旧的已完成会话阻塞。
     await clickTestId('nav-blind-start')

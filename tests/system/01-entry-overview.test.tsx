@@ -121,31 +121,107 @@ function overviewData() {
 }
 
 describe('S-001 独立学习入口与学习总览', () => {
-  it('显示提问区、全局计数与每棵树的根问题及未解/到期计数', async () => {
+  it('显示提问区、首页概况与最近学习脉络，学习脉络页展示根问题及未解/到期计数', async () => {
     const host = await createSystemHost({ initial: overviewData() })
     const page = await openPage(host, { timeZone: SHANGHAI })
 
     expect(screen.getByTestId('learning-page').dataset.view).toBe('overview')
     expect(screen.getByRole('heading', { name: '学习总览' })).toBeTruthy()
     expect(screen.getByLabelText('根问题')).toBeTruthy()
-    expect(screen.getByTestId('nav-unresolved-count').textContent).toBe('3')
-    expect(screen.getByTestId('nav-due-count').textContent).toBe('4')
+    // 全局计数收在首页 info popover 中；关闭时仍保留 DOM。
     expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('3')
     expect(screen.getByTestId('overview-due-count').textContent).toBe('4')
+    expect(screen.getByTestId('overview-tree-count').textContent).toBe('3')
+    expect(screen.queryByTestId('nav-unresolved-count')).toBeNull()
+    expect(screen.queryByTestId('nav-due-count')).toBeNull()
 
-    // 追问树列表位于学习目录抽屉中：默认收起，打开后通过可访问角色读取。
-    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
-    await clickTestId('nav-toggle')
-    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('true')
-    const treeList = screen.getByTestId('tree-list')
-    const items = within(treeList).getAllByRole('listitem')
-    expect(items).toHaveLength(3)
+    const infoTrigger = screen.getByTestId('home-info-button')
+    const infoPanel = screen.getByTestId('home-info-panel')
+    expect(infoTrigger.getAttribute('aria-expanded')).toBe('false')
+    expect(infoPanel.hasAttribute('hidden')).toBe(true)
+    await clickTestId('home-info-button')
+    expect(infoTrigger.getAttribute('aria-expanded')).toBe('true')
+    expect(infoPanel.hasAttribute('hidden')).toBe(false)
+    expect(infoPanel.textContent).toContain('输入问题后，AI 回答并建立学习脉络。')
+    expect(infoPanel.textContent).toContain('在回答中选中文字可以继续追问。')
+    expect(infoPanel.textContent).toContain('未解问题')
+    expect(infoPanel.textContent).toContain('到期复习')
+    await clickTestId('home-info-button')
+    expect(infoTrigger.getAttribute('aria-expanded')).toBe('false')
+    expect(infoPanel.hasAttribute('hidden')).toBe(true)
 
+    // 最近学习脉络最多三条，按树内最新节点时间倒序；含根问题、分类与计数。
+    expect(screen.getByRole('heading', { name: '最近学习脉络' })).toBeTruthy()
+    expect(screen.getByTestId('home-all-threads').textContent).toContain('全部学习脉络')
     const expected = [
       ['tree-1', '三次握手为什么需要 SYN 与 ACK？', '2', '1'],
       ['tree-2', 'B+ 树为什么适合范围查询？', '1', '0'],
       ['tree-3', '事务隔离级别如何避免脏读？', '0', '3'],
     ] as const
+    const recentItems = within(screen.getByTestId('home-tree-list')).getAllByRole('listitem')
+    expect(recentItems).toHaveLength(3)
+    expected.forEach(([treeId, rootQuestion, unresolved, due], index) => {
+      const item = recentItems[index]
+      expect(item).toBeTruthy()
+      const link = within(item as HTMLElement).getByTestId(`home-tree-${treeId}`)
+      expect(link.textContent).toContain(rootQuestion)
+      expect(link.textContent).toContain('未分类')
+      expect(link.textContent).toContain(`未解 ${unresolved}`)
+      expect(link.textContent).toContain(`到期 ${due}`)
+    })
+
+    // 目录是纯入口：仅八个入口，不再承载计数、树列表、筛选或根问题输入。
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    await clickTestId('nav-toggle')
+    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(false)
+    const nav = screen.getByTestId('learning-nav')
+    expect(
+      within(nav)
+        .getAllByRole('button')
+        .map((entry) => entry.getAttribute('data-testid')),
+    ).toEqual([
+      'nav-overview',
+      'nav-threads',
+      'nav-unresolved',
+      'nav-due',
+      'nav-blind-start',
+      'nav-blind-result',
+      'nav-topics',
+      'nav-data',
+    ])
+    for (const [testId, label] of [
+      ['nav-overview', '学习总览'],
+      ['nav-threads', '学习脉络'],
+      ['nav-unresolved', '未解问题'],
+      ['nav-due', '复习'],
+      ['nav-blind-start', '盲测'],
+      ['nav-blind-result', '盲测记录'],
+      ['nav-topics', '分类'],
+      ['nav-data', '数据'],
+    ] as const) {
+      expect(within(nav).getByTestId(testId).textContent).toContain(label)
+    }
+    expect(within(nav).queryByTestId('tree-list')).toBeNull()
+    expect(within(nav).queryByTestId('topic-filter')).toBeNull()
+    expect(within(nav).queryByTestId('root-question-input')).toBeNull()
+    expect(nav.querySelector('[data-testid^="tree-"]')).toBeNull()
+    expect(within(nav).queryByTestId('nav-unresolved-count')).toBeNull()
+    expect(within(nav).queryByTestId('nav-due-count')).toBeNull()
+
+    // 学习脉络列表在独立页面：先进入学习脉络，再读取根问题与计数。
+    await clickTestId('nav-threads')
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('threads')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByTestId('root-question-input')).toBeNull()
+    expect(screen.getByTestId('threads-view')).toBeTruthy()
+    expect(screen.getByTestId('topic-filter')).toBeTruthy()
+    expect(screen.getByTestId('topic-filter-all').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('topic-filter-uncategorized')).toBeTruthy()
+    expect(screen.getByTestId('tree-list-count').textContent).toBe('显示 3 / 3 条')
+    const items = within(screen.getByTestId('tree-list')).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
     expected.forEach(([treeId, rootQuestion, unresolved, due], index) => {
       const item = items[index]
       expect(item).toBeTruthy()
@@ -161,7 +237,8 @@ describe('S-001 独立学习入口与学习总览', () => {
     const host = await createSystemHost({ initial: overviewData() })
     let page = await openPage(host, { timeZone: SHANGHAI })
 
-    await clickTestId('tree-open-tree-1')
+    // 从首页「最近学习脉络」进入；该树没有最后查看记录，首次打开根节点。
+    await clickTestId('home-tree-tree-1')
     expect(screen.getByTestId('learning-page').dataset.view).toBe('node')
     expect(screen.getByTestId('node-current-question').textContent).toBe(
       '三次握手为什么需要 SYN 与 ACK？',
@@ -172,11 +249,15 @@ describe('S-001 独立学习入口与学习总览', () => {
       '三次握手为什么不能只握手两次？',
     )
 
+    // 节点页没有树列表；返回学习脉络页后切换学习脉络。
+    await clickTestId('node-back-to-threads')
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('threads')
     await clickTestId('tree-open-tree-2')
     expect(screen.getByTestId('node-current-question').textContent).toBe(
       'B+ 树为什么适合范围查询？',
     )
 
+    await clickTestId('node-back-to-threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-current-question').textContent).toBe(
       '三次握手为什么不能只握手两次？',
@@ -184,10 +265,13 @@ describe('S-001 独立学习入口与学习总览', () => {
 
     page = await refreshPage(page)
     expect(screen.getByTestId('learning-page').dataset.view).toBe('overview')
+    await clickTestId('home-all-threads')
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('threads')
     await clickTestId('tree-open-tree-1')
     expect(screen.getByTestId('node-current-question').textContent).toBe(
       '三次握手为什么不能只握手两次？',
     )
+    await clickTestId('node-back-to-threads')
     await clickTestId('tree-open-tree-2')
     expect(screen.getByTestId('node-current-question').textContent).toBe(
       'B+ 树为什么适合范围查询？',
@@ -256,26 +340,42 @@ describe('S-002 提问、空值校验与根节点创建', () => {
       '为什么 B+ 树适合数据库索引？',
     )
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已解答')
-    expect(screen.getByTestId('tree-list').querySelectorAll('li')).toHaveLength(1)
     expect(page.state().snapshot?.data.trees).toHaveLength(1)
     expect(page.state().snapshot?.data.nodes).toHaveLength(1)
     expect(screen.getByTestId('node-root-question').textContent).toBe(
       '为什么 B+ 树适合数据库索引？',
     )
-    expect((screen.getByTestId('root-question-input') as HTMLTextAreaElement).value).toBe('')
+    // 根问题输入只在首页渲染；生成完成自动打开新节点，节点页没有树列表。
+    expect(screen.queryByTestId('root-question-input')).toBeNull()
+    expect(screen.queryByTestId('tree-list')).toBeNull()
     expect(host.requests.filter((item) => item.path.endsWith('/commit'))).toHaveLength(1)
     expect(host.requests.filter((item) => item.path.endsWith('/generate'))).toHaveLength(1)
 
     const treeId = page.state().snapshot?.data.trees[0]?.id
     expect(treeId).toBeTruthy()
+
+    // 回到首页：根问题输入已清空，最近学习脉络出现新建的树。
+    await clickTestId('nav-overview')
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('overview')
+    expect((screen.getByTestId('root-question-input') as HTMLTextAreaElement).value).toBe('')
+    expect(screen.getByTestId(`home-tree-${treeId}`).textContent).toContain(
+      '为什么 B+ 树适合数据库索引？',
+    )
+    await clickTestId('nav-threads')
+    expect(screen.getByTestId('tree-list').querySelectorAll('li')).toHaveLength(1)
+    expect(screen.getByTestId('tree-list-count').textContent).toBe('显示 1 / 1 条')
+    expect(screen.getByTestId(`tree-item-${treeId}`)).toBeTruthy()
+
     const pageAfterRefresh = await refreshPage(page)
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('overview')
+    await clickTestId('nav-threads')
+    expect(screen.getByTestId(`tree-item-${treeId}`)).toBeTruthy()
     await clickTestId(`tree-open-${treeId}`)
     expect(screen.getByTestId('node-current-question').textContent).toBe(
       '为什么 B+ 树适合数据库索引？',
     )
     expect(screen.getByTestId('answer-markdown').textContent).toContain('B+TREE_ANS')
     expect(pageAfterRefresh.state().snapshot?.data.trees).toHaveLength(1)
-    expect(screen.getByTestId(`tree-item-${treeId}`)).toBeTruthy()
 
     await host.close()
   })
@@ -333,8 +433,9 @@ describe('S-031 导航与列表查看不调用 AI 且保留追问输入', () => 
 
   it('切换节点、折叠、返回主线、查看列表与筛选都不生成或提交，并保留追问草稿', async () => {
     const host = await createSystemHost({ initial: navigationData(), now: '2026-01-10T04:00:00.000Z' })
-    await openPage(host)
+    const page = await openPage(host)
 
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     const markdown = screen.getByTestId('answer-markdown')
     // 在回答中选中文本并打开追问编辑器，输入草稿但不提交。
@@ -365,11 +466,18 @@ describe('S-031 导航与列表查看不调用 AI 且保留追问输入', () => 
     expect(screen.getByTestId('unresolved-list').querySelectorAll('li')).toHaveLength(1)
     await clickTestId('nav-due')
     expect(screen.getByTestId('due-list').querySelectorAll('li')).toHaveLength(1)
+    await clickTestId('nav-blind-result')
+    expect(screen.getByTestId('blind-result-view')).toBeTruthy()
     await clickTestId('nav-overview')
+    expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('1')
+    expect(screen.getByTestId('overview-due-count').textContent).toBe('1')
+    // 分类筛选在独立的学习脉络页，只作用于列表。
+    await clickTestId('nav-threads')
     await clickTestId('topic-filter-uncategorized')
     expect(screen.getByTestId('tree-list-empty')).toBeTruthy()
     await clickTestId('topic-filter-all')
     expect(screen.getByTestId('tree-list').querySelectorAll('li')).toHaveLength(1)
+    expect(pageTreeCount()).toBe(1)
 
     await clickTestId('tree-open-tree-1')
     expect((screen.getByTestId('followup-input') as HTMLTextAreaElement).value).toBe('DRAFT_Q')
@@ -396,7 +504,11 @@ describe('S-031 导航与列表查看不调用 AI 且保留追问输入', () => 
     })
     expect(screen.getByTestId('node-current-question').textContent).toBe('DRAFT_Q')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('FOLLOWUP_DRAFT_ANS')
+    // 追问只新增节点，不新增学习脉络；回到学习脉络页核对列表仍只有一条。
+    expect(page.state().snapshot?.data.trees).toHaveLength(1)
+    await clickTestId('nav-threads')
     expect(pageTreeCount()).toBe(1)
+    expect(screen.getByTestId('tree-list-count').textContent).toBe('显示 1 / 1 条')
 
     await host.close()
   })

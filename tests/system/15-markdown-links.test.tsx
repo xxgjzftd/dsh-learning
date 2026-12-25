@@ -35,6 +35,7 @@ describe('S-034/S-036 Client 渲染：只接受 HTTP(S) 引用链接并降级图
       }),
     })
     await openPage(host)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     const answerBox = screen.getByTestId('answer-markdown')
 

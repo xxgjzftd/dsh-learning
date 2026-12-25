@@ -9,10 +9,10 @@
 - **公开接口契约**：
   - 类型：`LearningState`、`LearningData`、`LearningSnapshot`、`Topic`、`InquiryTree`、`LearningNode`、`AnswerVersion`、`Anchor`、`SupplementRecord`、`RetellRecord`、`DiagramRecord`、`ReviewQuestion`、`ReviewRecord`、`BlindTestRecord`。
   - 协议：`Mutation`、`GenerationTask`、`GenerationResult`、`ErrorCode`、`LearningSnapshot` 与查询、提交、生成、导入的请求和响应类型。
-  - 纯函数：`dateKeyInTimeZone`、`addCalendarDays`、`nextReviewSchedule`、`deriveTreeSummary`、`deriveUnresolvedNodes`、`deriveDueQuestions`、`deriveReviewQueue`、`deriveLatestBlindTest`、`validateDiagramSpec`、`validateAnswerLinks`、`describeDiagram`、`answerPlainText`、`normalizePlainText`。
+  - 纯函数：`dateKeyInTimeZone`、`addCalendarDays`、`nextReviewSchedule`、`deriveTreeSummary`、`deriveUnresolvedNodes`、`deriveDueQuestions`、`deriveReviewQueue`、`sortBlindTestsNewestFirst`、`deriveLatestBlindTest`、`validateDiagramSpec`、`validateAnswerLinks`、`describeDiagram`、`answerPlainText`、`normalizePlainText`。
   - `answerPlainText` 是唯一的可见文本投影：使用 `unified`、`remark-parse`、`remark-gfm` 解析 Markdown AST，按文档顺序合并标题、段落、列表项、表格单元格、引用、链接文字、图片替代文本、行内代码、代码块与脚注内容，去掉格式标记与原始 HTML，再做 NFKC 与空白折叠。Client 的 `react-markdown` 使用同一解析链。渲染时跳过原始 HTML 并把图片降级为替代文本。引文按输入原文保存，比较时统一经 `normalizePlainText` 处理。Host 以该投影校验锚点、引文、概念与数值，Client 以 jsdom 渲染的可见文本做一致性测试。
   - 时间表示：时刻字段统一为 UTC ISO 8601，`DateKey` 为本地日历日 `YYYY-MM-DD`，`timeZone` 为 IANA 名称。
-  - 派生口径：未解问题是 `understanding` 为 `not_understood` 或 `deferred` 的节点，按 `createdAt` 降序、`id` 升序排列。到期问题是 `dueOn <= today` 的复习问题，按 `dueOn`、`createdAt`、`id` 升序排列。全局未解数是节点数，全局到期数是问题数。每树按 `treeId` 汇总同口径。主题筛选只作用于追问树列表，不改变未解、到期、复习队列、盲测候选与全局计数。最近一次盲测是 `blindTests` 数组最后一条。
+  - 派生口径：未解问题是 `understanding` 为 `not_understood` 或 `deferred` 的节点，按 `createdAt` 降序、`id` 升序排列。到期问题是 `dueOn <= today` 的复习问题，按 `dueOn`、`createdAt`、`id` 升序排列。全局未解数是节点数，全局到期数是问题数。每条学习脉络按 `treeId` 汇总同口径。首页「最近学习脉络」按最新节点时间倒序取最多 3 条。分类筛选只作用于学习脉络页的学习脉络列表，不改变未解、到期、全部复习问题、盲测候选与全局计数。盲测记录按完成时间倒序排列，完成时间相同按数组后追加者优先。最近一次盲测取该顺序的首条，不依赖数组末位。
   - 常量：概念与建议追问上限均为 3，盲测题数为 3 至 5，复习间隔上限为 180 天，JSON 与导入请求大小上限，图示结构上限。
 
 ### Host 学习服务（`src/host/learning`）
@@ -43,7 +43,7 @@
     - `summary-draft`：`{ nodeId, baseAnswerVersionId }`，返回 `{ text }`。
     - `review-draft`：`{ nodeId, sourceAnswerVersionId }`，返回 `{ question, referenceAnswer, explanation }`。
   - 回答生成任务为 `answer-initial`、`answer-followup`、`answer-reexplain`，由 Host 回答 Agent 运行 DSH Agent 循环，模型可在过程中决定是否及如何调用 DSH 预设工具。其余任务直接经 `ctx.llm` 生成，不传工具，不创建 Agent。
-  - 上下文范围：`answer-initial` 只发送根问题。`answer-followup` 发送根至父节点的问题链、锚点所在父回答版本、锚点与当前追问。`answer-reexplain` 发送当前问题、节点来源与活动回答。`diagram` 发送节点问题、目标回答与所选句。`retell-evaluate` 发送节点问题、节点来源、目标回答与用户讲解。`summary-draft` 发送父节点问题、锚点、当前问题与回答。`review-draft` 发送节点问题、节点来源与活动回答。回答 Agent 的系统提示、工具定义与运行提示由学习回答预设固定提供。Host 不向回答 Agent 的系统提示、工具定义、运行提示或任务消息注入当前任务之外的学习上下文，其他分支、其他树、复习记录、盲测、主题名与视图状态不进入 Host 注入的任务消息。模型自行生成的网页查询与本地读取遵循 DSH 权限，不由此项约束。
+  - 上下文范围：`answer-initial` 只发送根问题。`answer-followup` 发送根至父节点的问题链、锚点所在父回答版本、锚点与当前追问。`answer-reexplain` 发送当前问题、节点来源与活动回答。`diagram` 发送节点问题、目标回答与所选句。`retell-evaluate` 发送节点问题、节点来源、目标回答与用户讲解。`summary-draft` 发送父节点问题、锚点、当前问题与回答。`review-draft` 发送节点问题、节点来源与活动回答。回答 Agent 的系统提示、工具定义与运行提示由学习回答预设固定提供。Host 不向回答 Agent 的系统提示、工具定义、运行提示或任务消息注入当前任务之外的学习上下文，其他分支、其他学习脉络、复习记录、盲测、分类名与视图状态不进入 Host 注入的任务消息。模型自行生成的网页查询与本地读取遵循 DSH 权限，不由此项约束。
   - 直接生成任务在每次生成开始时从 `ctx.agentDefaultModel.currentSelection()` 读取默认模型。调用经 `ctx.llm.prepareCall` 与 `BlockAssembler`，必须实际观察到终态 `finish` 块且原因为 `stop`。允许并忽略 `reasoning` 块，只从非空 `text` 块提取可见文本。缺少非空文本、出现 `tool-call` 或其他不支持块、终态不是 `stop`、只有 `reasoning` 均视为失败，不能接受 `BlockAssembler` 的缺省回退。取消与超时通过 `AbortSignal` 传播。
   - 输出处理：提取单个 JSON 对象，执行 Zod 与业务校验。回答任务的无效输出由回答 Agent 在同一内部会话中最多修复一次，仍失败则不返回草稿。直接生成任务失败时携带任务上下文、上次输出与错误列表最多修复一次，仍失败则不返回草稿。输出结构不得包含改写后的用户讲解、HTML、SVG 或 Mermaid。回答中的外部资料链接保持为 Markdown 链接，作为回答版本文本的一部分保存和导出。
 
@@ -72,7 +72,7 @@
 - **职责**：生成可读 Markdown 与学习数据的 ZIP，读取并校验此前导出的 ZIP，为 F-011 提供数据转换。
 - **依赖**：共享领域模型、`fflate`。不调用模型，不写磁盘，不修改状态。
 - **公开接口契约**：
-  - `buildArchive(data, exportedAt)` 返回 ZIP 字节。固定条目为 `manifest.json`、`learning.json`、`learning.md`。`learning.json` 包含 `format`、`formatVersion` 与 `data`，是唯一恢复源。`manifest.json` 包含格式、版本、导出时间与条目计数。`learning.md` 按主题与追问树呈现问题、回答版本、理解状态、摘要、复述、图示、复习问题、复习记录与盲测结果。导出前按与导入相同的归档预算检查，超过时返回 `EXPORT_TOO_LARGE`，不生成不可回导的文件。
+  - `buildArchive(data, exportedAt)` 返回 ZIP 字节。固定条目为 `manifest.json`、`learning.json`、`learning.md`。`learning.json` 包含 `format`、`formatVersion` 与 `data`，是唯一恢复源。`manifest.json` 包含格式、版本、导出时间与条目计数。`learning.md` 按分类与学习脉络呈现问题、回答版本、理解状态、摘要、复述、图示、复习问题、复习记录与盲测记录。导出前按与导入相同的归档预算检查，超过时返回 `EXPORT_TOO_LARGE`，不生成不可回导的文件。
   - `readArchive(bytes)` 只接受上述格式版本 1，要求 `learning.json` 通过共享 schema。归档预算为 ZIP 不超过 32 MiB、解压总量不超过 64 MiB、条目不超过 500、单条目不超过 32 MiB。拒绝重复条目、绝对路径、路径穿越、未知顶层条目与 manifest 不一致的文件。使用有界解压，不写入磁盘。失败不产生部分结果。归档只由 `LearningData` 构建，不包含操作回执、视图状态、草稿、进行中生成、普通 DSH 会话数据，也不包含回答运行期的临时会话、工具日志与实验文件。
   - 导入时归档服务只输出 `LearningData`，跨实体不变量仍由 `LearningStore` 在替换前校验。`manifest` 的计数与实际数据不一致时拒绝导入。
 
@@ -83,32 +83,32 @@
 - **公开接口契约**：
   - 路由如下，均为 `ctx.connection.fetch.register` 的 exact Fetch 路由。WebServer 不直接注册，不新增 CORS 或匿名入口。
 
-| 用途 | 方法与路径 | 请求 | 成功响应 |
-| --- | --- | --- | --- |
-| 查询 | `POST /api/dsh-learning/query` | `{ timeZone }` | `{ ok: true, data: LearningSnapshot }` |
-| 生成 | `POST /api/dsh-learning/generate` | `{ expectedRevision, task, input }` | `{ ok: true, data: { baseRevision, result } }` |
-| 提交 | `POST /api/dsh-learning/commit` | `{ expectedRevision, requestId, timeZone, mutation }` | `{ ok: true, data: { snapshot, result } }` |
-| 导出 | `GET /api/dsh-learning/export` | 无请求体 | `application/zip` 字节流 |
-| 导入 | `POST /api/dsh-learning/import?expectedRevision=N&requestId=UUID&confirm=true&timeZone=IANA` | `application/zip` 原始字节 | `{ ok: true, data: { snapshot } }` |
+| 用途 | 方法与路径                                                                                   | 请求                                                  | 成功响应                                       |
+| ---- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------- |
+| 查询 | `POST /api/dsh-learning/query`                                                               | `{ timeZone }`                                        | `{ ok: true, data: LearningSnapshot }`         |
+| 生成 | `POST /api/dsh-learning/generate`                                                            | `{ expectedRevision, task, input }`                   | `{ ok: true, data: { baseRevision, result } }` |
+| 提交 | `POST /api/dsh-learning/commit`                                                              | `{ expectedRevision, requestId, timeZone, mutation }` | `{ ok: true, data: { snapshot, result } }`     |
+| 导出 | `GET /api/dsh-learning/export`                                                               | 无请求体                                              | `application/zip` 字节流                       |
+| 导入 | `POST /api/dsh-learning/import?expectedRevision=N&requestId=UUID&confirm=true&timeZone=IANA` | `application/zip` 原始字节                            | `{ ok: true, data: { snapshot } }`             |
 
-  - 变更集合：`create-root`（`question`、`answer`）、`create-follow-up`（`parentNodeId`、`anchor`、`question`、`answer`）、`append-answer`（`nodeId`、`baseAnswerVersionId`、`answer`）、`set-understanding`（`nodeId`、`understanding`）、`append-summary`（`nodeId`、`baseAnswerVersionId`、`text`）、`save-retell`（`nodeId`、`answerVersionId`、`explanation`、`evaluation`）、`save-diagram`（`nodeId`、`answerVersionId`、`focus`、`spec`）、`create-review-question`（`nodeId`、`answerVersionId`、`question`、`referenceAnswer`、`explanation`）、`rate-review`（`questionId`、`rating`）、`save-blind-test`（`items`）、`create-topic`（`name`）、`rename-topic`（`topicId`、`name`）、`delete-topic`（`topicId`）、`assign-tree-topic`（`treeId`、`topicId`）。
-  - 成功响应使用 `{ ok: true, data }`，错误响应使用 `{ ok: false, error: { code, message, retryable, details? } }`。导出成功返回 ZIP 字节，导出失败返回 JSON 错误。错误消息为中文，不包含堆栈、提供方原文或密钥。
-  - 错误码：`BAD_REQUEST`（400）、`NOT_FOUND`（404）、`REVISION_CONFLICT`（409，`details.currentRevision`）、`IDEMPOTENCY_KEY_REUSED`（409）、`NOT_DUE`（409）、`PRECONDITION_FAILED`（422）、`PAYLOAD_TOO_LARGE`（413）、`EXPORT_TOO_LARGE`（413）、`IMPORT_INVALID`（422）、`STORAGE_FAILED`（503，可重试）、`STORAGE_UNAVAILABLE`（503，可重试，可能带 `details.outcome: 'unknown'`）、`MODEL_NOT_CONFIGURED`（503）、`MODEL_FAILED`（502 或 504）、`AGENT_UNAVAILABLE`（503）、`AGENT_FAILED`（502 或 504，可重试）、`MODEL_OUTPUT_INVALID`（422）、`INTERNAL`（500）。
-  - 回答 Agent 的错误映射如下。`retryable` 由错误包络返回。用户取消不形成错误响应，不返回草稿。
+- 变更集合：`create-root`（`question`、`answer`）、`create-follow-up`（`parentNodeId`、`anchor`、`question`、`answer`）、`append-answer`（`nodeId`、`baseAnswerVersionId`、`answer`）、`set-understanding`（`nodeId`、`understanding`）、`append-summary`（`nodeId`、`baseAnswerVersionId`、`text`）、`save-retell`（`nodeId`、`answerVersionId`、`explanation`、`evaluation`）、`save-diagram`（`nodeId`、`answerVersionId`、`focus`、`spec`）、`create-review-question`（`nodeId`、`answerVersionId`、`question`、`referenceAnswer`、`explanation`）、`rate-review`（`questionId`、`rating`）、`save-blind-test`（`items`）、`create-topic`（`name`）、`rename-topic`（`topicId`、`name`）、`delete-topic`（`topicId`）、`assign-tree-topic`（`treeId`、`topicId`）。
+- 成功响应使用 `{ ok: true, data }`，错误响应使用 `{ ok: false, error: { code, message, retryable, details? } }`。导出成功返回 ZIP 字节，导出失败返回 JSON 错误。错误消息为中文，不包含堆栈、提供方原文或密钥。
+- 错误码：`BAD_REQUEST`（400）、`NOT_FOUND`（404）、`REVISION_CONFLICT`（409，`details.currentRevision`）、`IDEMPOTENCY_KEY_REUSED`（409）、`NOT_DUE`（409）、`PRECONDITION_FAILED`（422）、`PAYLOAD_TOO_LARGE`（413）、`EXPORT_TOO_LARGE`（413）、`IMPORT_INVALID`（422）、`STORAGE_FAILED`（503，可重试）、`STORAGE_UNAVAILABLE`（503，可重试，可能带 `details.outcome: 'unknown'`）、`MODEL_NOT_CONFIGURED`（503）、`MODEL_FAILED`（502 或 504）、`AGENT_UNAVAILABLE`（503）、`AGENT_FAILED`（502 或 504，可重试）、`MODEL_OUTPUT_INVALID`（422）、`INTERNAL`（500）。
+- 回答 Agent 的错误映射如下。`retryable` 由错误包络返回。用户取消不形成错误响应，不返回草稿。
 
-| 情形 | 错误码 | HTTP | retryable | 客户端提示方向 |
-| --- | --- | --- | --- | --- |
-| 默认模型选择不可用或缺少 provider/model | `MODEL_NOT_CONFIGURED` | 503 | false | 检查 DSH 模型设置 |
-| 学习回答预设不存在或挂载失败、工具白名单不符或读取失败、文件或终端沙箱能力缺失、权限设置失败、实验目录创建失败，或创建前未检测到已注册的网页搜索或网页读取提供方、认证就绪检查失败 | `AGENT_UNAVAILABLE` | 503 | false | 检查 DSH 学习回答预设、权限、沙箱与网页工具设置 |
-| Agent 创建、setup 或运行失败，turn 未完成 | `AGENT_FAILED` | 502 | true | 重试 |
-| 网页工具返回错误或执行失败 | `AGENT_FAILED` | 502 | true | 重试或检查网页工具配置 |
-| 回答 Agent 总时限 `answerAgentTimeoutMs` 到期 | `AGENT_FAILED` | 504 | true | 重试或取消 |
-| turn 完成但无可用最终消息，JSON、schema、业务或链接校验在最多一次修复后仍失败 | `MODEL_OUTPUT_INVALID` | 422 | true | 重新生成 |
+| 情形                                                                                                                                                                               | 错误码                 | HTTP | retryable | 客户端提示方向                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ---- | --------- | ----------------------------------------------- |
+| 默认模型选择不可用或缺少 provider/model                                                                                                                                            | `MODEL_NOT_CONFIGURED` | 503  | false     | 检查 DSH 模型设置                               |
+| 学习回答预设不存在或挂载失败、工具白名单不符或读取失败、文件或终端沙箱能力缺失、权限设置失败、实验目录创建失败，或创建前未检测到已注册的网页搜索或网页读取提供方、认证就绪检查失败 | `AGENT_UNAVAILABLE`    | 503  | false     | 检查 DSH 学习回答预设、权限、沙箱与网页工具设置 |
+| Agent 创建、setup 或运行失败，turn 未完成                                                                                                                                          | `AGENT_FAILED`         | 502  | true      | 重试                                            |
+| 网页工具返回错误或执行失败                                                                                                                                                         | `AGENT_FAILED`         | 502  | true      | 重试或检查网页工具配置                          |
+| 回答 Agent 总时限 `answerAgentTimeoutMs` 到期                                                                                                                                      | `AGENT_FAILED`         | 504  | true      | 重试或取消                                      |
+| turn 完成但无可用最终消息，JSON、schema、业务或链接校验在最多一次修复后仍失败                                                                                                      | `MODEL_OUTPUT_INVALID` | 422  | true      | 重新生成                                        |
 
-  - 回答 Agent 的必需服务由硬 `inject` 保证。服务缺失时插件不激活，路由不存在，因此运行期不返回「服务未装配」类错误。
-  - 请求体按流读取并自行限制大小。JSON 路由上限为 1 MiB，导入 ZIP 上限为 32 MiB，超限返回 413。导入缺少 `confirm=true` 时返回 400。取消由 `request.signal` 传播，不为生成设置独立取消路由。
-  - Host 入口导出 `name`、`inject`、`Config` 与 `apply`，`inject` 为 `llm`、`agentDefaultModel`、`agents`、`agentPresets`、`sessionData`、`tools`、`web`、`fs`、`shell`、`sandboxPolicy`、`permissionPresets`、`approval`、`connection`、`storageDomain`。`apply` 注册路由与关闭清理，卸载时中止生成、销毁活动的回答 Agent、清理活动实验目录，并等待写入队列收敛。`Config` 只含可选 `answerAgentTimeoutMs`（默认 120000）。
-  - `createHandlers({ store, generation, archive, clock })` 不依赖 Cordis，测试直接构造 `Request` 调用。
+- 回答 Agent 的必需服务由硬 `inject` 保证。服务缺失时插件不激活，路由不存在，因此运行期不返回「服务未装配」类错误。
+- 请求体按流读取并自行限制大小。JSON 路由上限为 1 MiB，导入 ZIP 上限为 32 MiB，超限返回 413。导入缺少 `confirm=true` 时返回 400。取消由 `request.signal` 传播，不为生成设置独立取消路由。
+- Host 入口导出 `name`、`inject`、`Config` 与 `apply`，`inject` 为 `llm`、`agentDefaultModel`、`agents`、`agentPresets`、`sessionData`、`tools`、`web`、`fs`、`shell`、`sandboxPolicy`、`permissionPresets`、`approval`、`connection`、`storageDomain`。`apply` 注册路由与关闭清理，卸载时中止生成、销毁活动的回答 Agent、清理活动实验目录，并等待写入队列收敛。`Config` 只含可选 `answerAgentTimeoutMs`（默认 120000）。
+- `createHandlers({ store, generation, archive, clock })` 不依赖 Cordis，测试直接构造 `Request` 调用。
 
 ### Client 控制器、接口与本地存储（`src/client/controller.ts`、`src/client/api.ts`、`src/client/contracts.ts`、`src/client/storage.ts`、`src/client/index.tsx`）
 
@@ -116,29 +116,37 @@
 - **依赖**：共享领域模型、React、浏览器 fetch 与 localStorage。不把任何 DSH Client 包作为运行时依赖。
 - **公开接口契约**：
   - Client 入口导出 Cordis `inject = ['slots', 'locale']` 与 `apply`。`apply` 注册 `ctx.locale` 的 `learning` 命名空间，通过 `ctx.slots.inject` 注册 `sidebar.panellist`（`id: 'learning'`、`order: 20`）与 keyed `main`（`key: 'learning'`），并在 `main` 的 `inject` 中只提供 observable hooks 与 actions。组件不接收 `ctx` 或整个 controller。两个 id 必须一致。图标为内联 SVG，使用自包含的固定填充与描边颜色。
-  - `src/client/contracts.ts` 定义 `LearningClientState`、`LearningActions`、`LearningStateSource`、`LearningStateHook`、只读选择器与 `LEARNING_PANEL_ID`、`LEARNING_LOCALE_NAMESPACE`、`LAST_VIEWED_NODE_STORAGE_KEY` 等公开常量。到期、未解与最近盲测分别经 `selectDueQuestions`、`selectUnresolvedNodes`、`selectLatestBlindResult` 等选择器派生。视图、控制器与系统测试只依赖该契约，不接收 Cordis 上下文或整个 controller。
-  - `src/client/storage.ts` 定义 `StorageLike` 与 `LastViewedNodeStore`，提供 localStorage 与内存适配器，以 `{ version: 1, nodes }` 保存每棵追问树的最后查看节点。读取失败、数据损坏或版本不匹配按无记录处理，写入失败不影响学习数据，该存储不进入 Host 状态、导出或 revision。
+  - `src/client/contracts.ts` 定义 `LearningClientState`、`LearningActions`、`LearningStateSource`、`LearningStateHook`、只读选择器与 `LEARNING_PANEL_ID`、`LEARNING_LOCALE_NAMESPACE`、`LAST_VIEWED_NODE_STORAGE_KEY` 等公开常量。`LearningView` 取值为 `overview`、`threads`、`topics`、`data`、`node`、`unresolved`、`review-center`、`review-session`、`blind-select`、`blind-session` 与 `blind-result`，其中 `threads`、`topics`、`data` 分别对应学习脉络页、分类页与数据页。`LearningActions` 提供 `showThreads`、`showTopics` 与 `showData` 等页面切换动作。到期、未解与最近盲测分别经 `selectDueQuestions`、`selectUnresolvedNodes`、`selectLatestBlindResult` 等选择器派生。视图、控制器与系统测试只依赖该契约，不接收 Cordis 上下文或整个 controller。
+  - `src/client/storage.ts` 定义 `StorageLike` 与 `LastViewedNodeStore`，提供 localStorage 与内存适配器，以 `{ version: 1, nodes }` 保存每条学习脉络的最后查看节点。读取失败、数据损坏或版本不匹配按无记录处理，写入失败不影响学习数据，该存储不进入 Host 状态、导出或 revision。
   - `LearningApi` 是唯一直接调用 fetch 的模块，使用相对路径 `api/dsh-learning/...`，解析错误包络，支持 `AbortSignal`，并处理 ZIP 响应。
   - `LearningController` 持有 `LearningClientState`，提供 `load`、`commit`、`generate`、`cancelGeneration`、`exportArchive`、`importArchive`、导航与草稿动作。页面通过 `useSyncExternalStore` 订阅切片。controller 在插件 `apply` 中创建，切换 DSH 面板后保留。插件卸载时 abort 生成并释放计时器。
   - 每次请求从浏览器 `Intl.DateTimeFormat().resolvedOptions().timeZone` 取得 IANA 时区，随查询、提交与导入传给 Host。Client 不提交时间戳或自行计算到期日。
   - 写操作走单一提交队列。每次生成任务由 `generate` 产生草稿，再以固定 `requestId` 提交。保存失败与结果未知时保留原请求体，重试沿用同一 `requestId` 与 `expectedRevision`。明确冲突后刷新快照并重试。修改草稿后必须生成新的 `requestId`。结果未知时先查询确认，不直接放弃后换新 `requestId` 重写。
   - 导入确认弹窗打开时锁定所展示的 `expectedRevision` 与数据摘要，窗口重新聚焦触发的刷新不改变待确认基准。导入遇到 `REVISION_CONFLICT` 时不自动重试，刷新快照后回到确认弹窗，展示新状态并重新取得确认。确认后暂停新写入、中止进行中的生成，再上传 ZIP。导入成功才清空旧草稿与旧会话。
-  - `LastViewedNodeStore` 按追问树保存最后查看节点，不进入 Host 状态、导出或 revision。当前树、当前节点、折叠集合、主题筛选、各编辑器草稿、进行中生成与未完成盲测保存在 controller 内存中，浏览器刷新后丢失，已确认的数据由 `query` 恢复。
+  - `LastViewedNodeStore` 按学习脉络保存最后查看节点，不进入 Host 状态、导出或 revision。当前学习脉络、当前节点、折叠集合、分类筛选、各编辑器草稿、进行中生成与未完成盲测保存在 controller 内存中，浏览器刷新后丢失，已确认的数据由 `query` 恢复。
   - 同一页面同时只运行一个生成任务，生成期间不提交其他写入。用户可切换节点、折叠与返回主线，这些动作不调用 AI，也不提交状态。生成完成时若上下文仍在，则自动提交并打开结果。否则保留完成结果与查看入口。
 
 ### Client 学习视图（`src/client/views`）
 
-- **职责**：实现 F-001 至 F-012 的可见界面与交互状态，包括输入、追问树、节点、回答版本历史、复述、摘要、图示入口、复习、盲测、主题与导入导出。
+- **职责**：实现 F-001 至 F-012 的可见界面与交互状态，包括输入、学习脉络、节点、回答版本历史、复述、摘要、图示入口、未解问题、复习、盲测、盲测记录、分类与导入导出。
 - **依赖**：Client 控制器接口、共享类型与纯派生、图示渲染、安全 Markdown 渲染、主题 token。不直接访问网络。
 - **公开接口契约**：
-  - `LearningPage` 采用 DSH 中性风格：纯色页面底、细顶栏、居中主工作区与右侧学习目录抽屉。非专注视图的顶栏只保留「学习」标题与 icon-only 刷新、目录按钮。首页只保留 `RootQuestionForm` 的 composer 输入卡片，卡片底栏左侧为 info icon，右侧为发送图标按钮。输入下方仅有最多三行最近追问树，不渲染 slogan、长说明、快捷计数或导航入口。目录默认收起并保留导航 DOM，内容包含学习总览、非首页时的紧凑根问题表单、全局未解与到期入口、主题筛选与追问树列表、主题管理与盲测及数据。工作区按状态显示总览、节点工作区、未解问题列表、复习中心、到期复习会话、盲测选题、盲测会话与结果。抽屉打开后焦点移到关闭按钮，Tab 焦点限制在抽屉内，Escape、遮罩与关闭按钮均可关闭并恢复焦点。视图变化自动收起。专注视图不渲染目录。
-  - `RootQuestionForm` 供首页 composer 与目录紧凑表单共用，统一根问题草稿、校验错误与 Ctrl/Cmd+Enter 提交。首页与目录不重复渲染根问题输入。`InfoTip` 统一说明图标、弹出面板、外部点击与 Escape 关闭、焦点恢复。首页说明与学习概况（未解、到期、复习队列、盲测候选、追问树、最近盲测）、节点回答操作、专注视图规则、草稿、复述、复习与盲测等操作说明均通过各自 InfoTip 按需展示，关闭时内容保留在页面 DOM。目录内主题筛选使用带可见「主题」标签的内联 chips，追问树归类使用自定义菜单，不依赖原生 select。「追问树」标题旁的 InfoTip 定义追问树、节点、未解问题与复习问题的关系。`LearningDrawer` 负责右侧抽屉的显隐、焦点与滚动管理，`icons` 提供自包含 SVG 图标。
-  - 节点工作区默认显示活动回答、当前问题、根到当前节点的路径与节点操作。根节点以当前问题呈现根问题，非根节点以面包屑显示路径。完整追问树默认收起在面板中，展开后显示父子关系。当前路径高亮，其余分支可折叠与展开。点击节点只切换当前视图，选择“返回主线”回到根节点并保留理解状态。非根节点显示锚点引文、来源父节点与打开父节点入口，不展示冗长来源元数据。历史回答可以展开为只读版本。复习反馈打开来源节点时定位到 `sourceAnswerVersionId` 所示版本，并显示该版本的图示。
-  - 主题筛选只作用于追问树列表。未解问题列表、到期复习列表、复习队列与盲测候选不受主题筛选影响，全局计数保持不变。
-  - 条件渲染遵循 F-005.5、F-008.2、F-009.2。复述保存成功前不渲染任何回答版本、图示、节点来源、补充区与旧复述记录。到期复习列表、复习队列与盲测选题只显示问题、到期状态和主题等非答案信息，不显示参考答案、解释、图示、来源节点或 AI 提示。到期复习提交前不向会话组件传入参考答案、解释、图示、来源节点或所属树。盲测会话只接收当前问题、进度和自评动作。答案与专注会话相关内容的隐藏通过省略 DOM 实现，不使用仅视觉隐藏。学习目录抽屉关闭时保留导航 DOM 并以 `hidden` 移出可访问性树，其中不包含答案内容。
-  - 用户选择文本或点击概念只建立锚点并打开追问编辑器。建议追问只在已有锚点时出现，点击只填入可编辑问题。空问题、空锚点、空讲解、空主题名、空复习问题或空参考答案在本地给出提示，Host 再校验一次。
+  - `LearningPage` 采用 DSH 中性风格：纯色页面底、细顶栏、居中主工作区与右侧学习目录抽屉。非专注视图的顶栏只保留「学习」标题与 icon-only 刷新、目录按钮。首页（`OverviewView`，学习总览，`overview` 视图）只保留 `RootQuestionForm` 的 composer 输入卡片，卡片底栏左侧为 info icon，右侧为发送图标按钮。首页说明图标展示学习说明与学习概况，学习概况含未解问题、到期复习、全部复习问题、盲测候选、学习脉络与最近盲测六项概况。首页输入下方始终显示「最近学习脉络」与「全部学习脉络」入口，不渲染宣传语、长说明或独立于该区域的计数摘要与功能入口。目录由 `DirectoryMenu`（`directory-menu.tsx`）渲染，默认收起并保留导航 DOM。工作区按 `LearningView` 显示学习总览（`overview`）、节点工作区（`node`）、学习脉络页（`threads`）、未解问题页（`unresolved`）、复习页（`review-center`）、到期复习会话（`review-session`）、盲测选题与会话（`blind-select`、`blind-session`）、盲测记录（`blind-result`）、分类页（`topics`）与数据页（`data`）。到期复习会话、盲测选题与盲测会话为专注视图，不渲染目录。抽屉打开后焦点移到关闭按钮，Tab 焦点限制在抽屉内，Escape、遮罩与关闭按钮均可关闭并恢复焦点。视图变化自动收起。
+  - `DirectoryMenu` 只渲染分组入口列表，不显示计数、业务控件、分类筛选、学习脉络列表、分类管理或导入导出，也不包含根问题表单。分组固定为学习（学习总览、学习脉络、未解问题）、复习与检测（复习、盲测、盲测记录）与管理（分类、数据）。当前视图对应的入口带 `aria-current`，选择入口后关闭抽屉并切换到对应页面。`LearningDrawer` 负责右侧抽屉的显隐、焦点与滚动管理，`icons` 提供自包含 SVG 图标。
+  - `RootQuestionForm` 只供首页 composer 使用，统一根问题草稿、校验错误与 Ctrl/Cmd+Enter 提交。其他页面与目录不渲染根问题输入。`InfoTip` 统一说明图标、弹出面板、外部点击与 Escape 关闭、焦点恢复。学习脉络页、分类页、数据页、未解问题页、复习页与盲测记录页各有一个说明图标，到期复习会话、盲测选题与盲测会话在专注顶栏提供说明图标。首页说明与学习概况、节点回答操作、专注视图规则、草稿、复述、复习与盲测等操作说明均通过各自 InfoTip 按需展示，关闭时内容保留在页面 DOM。
+  - 首页「最近学习脉络」始终渲染。无数据时显示「还没有学习脉络。」，有数据时最多显示 3 条，按最新节点时间倒序。每条显示根问题、分类、未解问题数量与到期复习数量，点击打开该学习脉络上次查看的节点。标题右侧「全部学习脉络」入口进入学习脉络页。
+  - 学习脉络页（`ThreadsView`，`threads` 视图，`threads-view.tsx`）显示 H2「学习脉络」、说明图标。有学习脉络时显示学习脉络条数与「管理分类」入口。说明图标解释学习脉络、节点、未解问题与复习问题的关系。分类筛选使用带可见「分类」标签的内联 chips，包含全部、未分类与各分类，不依赖原生 select。列表每行显示根问题、未解问题数量、到期复习数量与分类菜单，分类菜单由自定义菜单提供，包含未分类与各分类选项，不依赖原生 select。没有学习脉络时显示空态，当前筛选无结果时显示筛选空态，可点击「查看全部学习脉络」回到全部分类。点击学习脉络行打开其上次查看的节点。
+  - 分类页（`TopicsView`，`topics` 视图，`topics-view.tsx`）显示 H2「分类」、说明图标与分类数量。用户可创建、重命名与删除分类，名称去除首尾空白后不能为空。列表固定显示只读的「未分类」行及其关联学习脉络数量。删除分类需确认，删除后关联学习脉络归入「未分类」，节点、回答与复习问题保留。删除当前学习脉络筛选的分类后，分类筛选回到「全部」。分类操作与筛选不调用 AI。
+  - 数据页（`DataView`，`data` 视图，`data-view.tsx`）显示 H2「数据」与说明图标，包含导出与导入两个区域。导出区提供「导出学习数据」按钮。导入区提供样式化的「选择 ZIP 文件」入口，底层为隐藏的 file input。导入仍经全局确认弹窗，提示将替换当前全部学习数据且不可撤销，取消不发送请求。导出等待写队列清空，导入确认、冲突与结果未知沿用既有恢复流程。
+  - 未解问题页（`UnresolvedView`，`unresolved` 视图）由目录独立进入，显示理解状态为「未理解」或「暂缓」的节点。每条显示节点问题、理解状态、分类与所属学习脉络，节点为根节点时不重复显示所属学习脉络。点击「打开节点」按钮打开节点。
+  - 复习页（`ReviewCenterView`，`review-center` 视图）显示 H2「复习」与单个说明图标，只包含两个并列标签页：「到期复习」（默认）与「全部复习问题」，只显示当前标签页的内容与计数。「到期复习」按到期时间列出当前到期的问题，点击问题进入到期复习会话。「全部复习问题」列出全部复习问题与每条问题的复习记录展开，显示评分、日期、下次到期与间隔，不提供会话入口。页内不再放置盲测摘要或盲测入口。
+  - 盲测由目录并列的「盲测」与「盲测记录」入口进入。「盲测」页（`BlindSelectView`、`BlindSessionView`，`blind-select` 与 `blind-session` 视图）先显示 H2「选择盲测复习问题」，列出全部复习问题供选择 3 至 5 道。盲测会话顶栏显示「盲测」，只显示当前问题、进度与自评动作。盲测记录页（`BlindResultView`，`blind-result` 视图）显示 H2「盲测记录」。有记录时突出最近一次，按完成时间倒序展示历史已保存记录，无记录时显示「还没有盲测记录。」。未确认保存成功的结果不标为最近一次。
+  - 节点页（`node` 视图）定位为学习脉络中的节点，页头提供返回「学习脉络」页的入口。节点工作区默认显示活动回答、当前问题、根到当前节点的路径与节点操作。根节点以当前问题呈现根问题，非根节点以面包屑显示路径。「完整学习脉络」（`FullTree`，`node-tree.tsx`）默认收起在面板中，展开后显示父子关系。当前路径高亮，其余分支可折叠与展开。点击节点只切换当前视图，选择“返回主线”回到根节点并保留理解状态。非根节点显示锚点引文、来源父节点与打开父节点入口，不展示冗长来源元数据。历史回答可以展开为只读版本。复习反馈打开来源节点时定位到 `sourceAnswerVersionId` 所示版本，并显示该版本的图示。
+  - 分类筛选只作用于学习脉络页的学习脉络列表。首页「最近学习脉络」、未解问题页、到期复习、全部复习问题与盲测候选不受分类筛选影响，全局计数保持不变。
+  - 条件渲染遵循 F-005.5、F-008.2、F-009.2。复述保存成功前不渲染任何回答版本、图示、节点来源、补充区与旧复述记录。到期复习标签页、盲测选题与盲测会话只显示问题、到期状态和分类等非答案信息，不显示参考答案、解释、图示、来源节点或 AI 提示。「全部复习问题」标签页同样不显示答案类内容，但保留每条复习问题的复习记录。「到期复习」提交前不向会话组件传入参考答案、解释、图示、来源节点或所属学习脉络。盲测会话只接收当前问题、进度和自评动作。答案与专注会话相关内容的隐藏通过省略 DOM 实现，不使用仅视觉隐藏。学习目录抽屉关闭时保留导航 DOM 并以 `hidden` 移出可访问性树，其中不包含答案内容。
+  - 用户选择文本或点击概念只建立锚点并打开追问编辑器。建议追问只在已有锚点时出现，点击只填入可编辑问题。空问题、空锚点、空讲解、空分类名、空复习问题或空参考答案在本地给出提示，Host 再校验一次。
   - 节点提供理解状态切换、图示解释入口、复述讲解入口与最近一次复述记录。`重新解释` 在已有回答的节点上可用，追加版本后旧版本保留在可展开的历史回答中，理解状态重置为「已解答」。`生成摘要` 只在非根且已理解时可用。`转为复习问题` 对有回答的节点可用，存在复习问题时显示“已加入复习”。
-  - 到期复习会话在提交后显示参考答案、解释、保存的图示与来源节点链接，再显示三档评分。评分保存失败保留反馈与选择。盲测结果保存后才显示为最近一次。主题删除确认后树归入“未归类”。导入必须经确认弹窗，取消不发送请求，确认说明列出未保存草稿与进行中生成会在成功后清除。
+  - 到期复习会话顶栏显示「到期复习」，作答页与反馈页提供「返回复习」入口，提交评分后返回复习页。会话在提交后显示参考答案、解释、保存的图示与来源节点链接，再显示三档评分。评分保存失败保留反馈与选择。盲测记录保存成功后才显示为最近一次。导入必须经确认弹窗，取消不发送请求，确认说明列出未保存草稿与进行中生成会在成功后清除。
   - Markdown 不启用原始 HTML。图片只显示替代文本，不加载远程资源。链接仅允许 `http` 与 `https`，使用新窗口并设置 `noreferrer`。
   - 所有按钮、输入、选择器与链接使用原生语义元素。校验错误与动作结果使用可读文本与 live region。生成与保存期间显示进行中并提供取消或重试，不显示伪进度。错误说明当前数据状态与下一步操作。
 
@@ -183,18 +191,18 @@
 - **生命周期**：无记录时从 revision 0 的空数据开始。只有 `commit` 与导入可以改变它。写入确认成功后 revision 递增。写入拒绝后关闭重开并核对：确认未写入才报告失败，确认已写入则返回成功，无法核对则报告结果未知，不向客户端断言原数据未变。
 - **存储位置**：DSH `storageDomain` 的 `dsh_learning` domain，`layout: 'single'`，`state` 表 `main` 记录。文件为 `$DSH_HOME/storages/dsh_learning.json`。
 
-### 主题 Topic
+### 分类 Topic
 
 - **字段**：`id`、`name`、`createdAt`。
 - **约束**：`name` 去除首尾空白后非空，允许重名。所有引用使用 `id`。
-- **生命周期**：创建与重命名通过提交完成。删除时移除主题，并在同一次提交中把相关追问树的 `topicId` 置空，节点、回答、复习问题与其他数据保留。
+- **生命周期**：创建与重命名通过提交完成。删除时移除分类，并在同一次提交中把相关学习脉络的 `topicId` 置空，节点、回答、复习问题与其他数据保留。
 - **存储位置**：`LearningState.data.topics`。
 
-### 追问树 InquiryTree
+### 学习脉络 InquiryTree
 
 - **字段**：`id`、`topicId`、`rootNodeId`、`createdAt`。
-- **约束**：`rootNodeId` 必须指向本树唯一根节点。`topicId` 为空或指向现有主题。每个树恰好一个父级为空的节点，其余节点经 `parentId` 的父链无环并最终到达 `rootNodeId`。每个树至少有一个带回答的根节点。
-- **生命周期**：与根节点在同一次提交中创建，无删除入口。删除主题只清空 `topicId`。
+- **约束**：`rootNodeId` 必须指向本条学习脉络唯一根节点。`topicId` 为空或指向现有分类。每条学习脉络恰好一个父级为空的节点，其余节点经 `parentId` 的父链无环并最终到达 `rootNodeId`。每条学习脉络至少有一个带回答的根节点。
+- **生命周期**：与根节点在同一次提交中创建，无删除入口。删除分类只清空 `topicId`。
 - **存储位置**：`LearningState.data.trees`。
 
 ### 节点 LearningNode
@@ -202,7 +210,7 @@
 - **字段**：
   - `id`、`treeId`、`parentId`、`anchor`、`question`、`understanding`、`answers`、`activeAnswerVersionId`、`supplements`、`retell`、`createdAt`。
   - `understanding` 取值为 `answered`、`understood`、`not_understood`、`deferred`。
-- **约束**：根节点 `parentId` 与 `anchor` 为空，非根节点的父节点存在且位于同一棵树，父链无环并到达根，且必须有非空锚点。`answers` 非空，`activeAnswerVersionId` 指向其中一个回答版本。`supplements` 可多条。`retell` 最多一条。节点问题去除首尾空白后非空。
+- **约束**：根节点 `parentId` 与 `anchor` 为空，非根节点的父节点存在且位于同一条学习脉络，父链无环并到达根，且必须有非空锚点。`answers` 非空，`activeAnswerVersionId` 指向其中一个回答版本。`supplements` 可多条。`retell` 最多一条。节点问题去除首尾空白后非空。
 - **生命周期**：创建时带第一个回答版本，初始理解为 `answered`。用户可将理解状态切换为 `understood`、`not_understood` 或 `deferred`。重新解释成功后追加回答版本、切换活动版本并把理解状态重置为 `answered`。节点没有删除入口。
 - **存储位置**：`LearningState.data.nodes`。
 
@@ -260,8 +268,8 @@
 ### 盲测记录 BlindTestRecord
 
 - **字段**：`id`、`items`、`createdAt`。`items` 每项为 `{ questionId, correct }`。
-- **约束**：题数为 3 至 5，`questionId` 不重复且存在。正确数、错题列表与最近一次结果均由选择器派生，不存储冗余计数。盲测不要求问题当前到期。
-- **生命周期**：全部题目自评完成后创建。中途退出不写记录。多次盲测保留多条，按完成顺序追加，数组最后一条是最近一次。盲测不改写理解状态、复习问题、到期日或复习记录。
+- **约束**：题数为 3 至 5，`questionId` 不重复且存在。正确数、错题列表、最近一次结果与历史顺序均由选择器派生，不存储冗余计数。盲测不要求问题当前到期。
+- **生命周期**：全部题目自评完成后创建。中途退出不写记录。多次盲测保留多条，通常按完成顺序追加。最近一次按完成时间倒序选择，完成时间相同按数组后追加者优先。盲测不改写理解状态、复习问题、到期日或复习记录。
 - **存储位置**：`LearningState.data.blindTests`。
 
 ### 操作回执 AppliedRequest
@@ -290,11 +298,11 @@
 
 ### 提问与带锚点追问
 
-1. 用户提交根问题后，Client 以当前 revision 调用 `answer-initial`。Host 用回答 Agent 只带入当前问题，模型可调用 DSH 预设工具，返回合法草稿，不写状态。Client 再以固定 `requestId` 提交 `create-root`，Host 在一次写入中创建追问树、根节点与首个回答版本。成功后打开新树根节点并清空提问草稿。
-2. 生成失败、取消或确认未写入的提交失败不创建树与节点，保留输入。提交失败或结果未知时先按存储恢复流程核对，再以同一请求与 `requestId` 重试。保存失败或结果未知时保留草稿与错误提示，不重新调用模型。
+1. 用户在首页提交根问题后，Client 以当前 revision 调用 `answer-initial`。Host 用回答 Agent 只带入当前问题，模型可调用 DSH 预设工具，返回合法草稿，不写状态。Client 再以固定 `requestId` 提交 `create-root`，Host 在一次写入中创建学习脉络、根节点与首个回答版本。成功后打开新的学习脉络的根节点并清空提问草稿。
+2. 生成失败、取消或确认未写入的提交失败不创建学习脉络与节点，保留输入。提交失败或结果未知时先按存储恢复流程核对，再以同一请求与 `requestId` 重试。保存失败或结果未知时保留草稿与错误提示，不重新调用模型。
 3. 用户在活动回答中选中文本或点击概念后形成锚点，打开追问编辑器。用户可选择建议追问，但建议只填入可编辑问题，不自动提交。空问题或空锚点不调用接口。
 4. Client 调用 `answer-followup`，Host 用回答 Agent 发送根至父节点的问题链、锚点所在回答版本、锚点与问题，模型可调用 DSH 预设工具。得到草稿后提交 `create-follow-up`，创建带锚点的子节点，更新活动回答并打开新节点。父回答不变。
-5. 点击节点、折叠分支、返回主线、切换树只改变 Client 视图。它们不调用生成、不提交、不清空追问草稿。最后查看节点写在本地视图偏好中。
+5. 点击节点、折叠分支、返回主线、切换学习脉络只改变 Client 视图。它们不调用生成、不提交、不清空追问草稿。最后查看节点写在本地视图偏好中。
 
 ### 重新解释
 
@@ -319,33 +327,33 @@
 ### 复习问题与到期复习
 
 1. 用户从有回答的节点请求转为复习问题。Client 调用 `review-draft`，编辑问题、参考答案与解释后提交 `create-review-question`。Host 校验问题与参考答案非空，冻结来源回答版本与图示 ID，设置初始间隔 1 天、次日起到期。取消或关闭编辑器不保存，也不显示“已加入复习”。
-2. 到期列表由快照、`today`、`dueOn` 与来源节点派生，按到期日升序排列。点击问题进入复习会话。提交前 Client 只向会话组件投影问题与作答控件，不渲染参考答案、解释、图示、来源节点或所属树。
+2. 「到期复习」标签页由快照、`today`、`dueOn` 与来源节点派生，按到期日升序排列。点击问题进入复习会话。提交前 Client 只向会话组件投影问题与作答控件，不渲染参考答案、解释、图示、来源节点或所属学习脉络。「全部复习问题」标签页列出全部复习问题与每条问题的复习记录，不提供会话入口。
 3. 用户写下回答或选择“无法回忆”后提交并查看反馈，此步只改变 Client 的揭示状态。反馈显示参考答案、解释、保存的图示与来源节点链接。用户随后选择三档评分之一并提交 `rate-review`。
-4. Host 以当前 timeZone 与 Host 时钟确定 `reviewedOn`，确认问题仍到期，计算下次间隔并追加复习记录。未掌握为 1 天，部分掌握为 3 天，已掌握为 `min(180, max(7, previousIntervalDays × 2))` 天，到期日从实际复习日起算。响应快照使问题离开到期列表。
-5. 保存失败或结果未知时保留反馈与评分选择，先按存储恢复流程核对，再用同一请求重试。评分请求已成功而响应丢失时，重试命中回执。并发导致问题已不到期时返回 `NOT_DUE`，Client 刷新列表。
+4. Host 以当前 timeZone 与 Host 时钟确定 `reviewedOn`，确认问题仍到期，计算下次间隔并追加复习记录。未掌握为 1 天，部分掌握为 3 天，已掌握为 `min(180, max(7, previousIntervalDays × 2))` 天，到期日从实际复习日起算。响应快照使问题离开「到期复习」标签页。
+5. 保存失败或结果未知时保留反馈与评分选择，先按存储恢复流程核对，再用同一请求重试。评分请求已成功而响应丢失时，重试命中回执。并发导致问题已不到期时返回 `NOT_DUE`，Client 刷新复习页。
 
 ### 盲测
 
-1. 用户从复习队列选择 3 至 5 道不重复的复习问题。Client 开始盲测后只向会话组件传入当前问题、进度与自评动作，不传入答案、解释、图示、来源节点、其他题目或 AI 提示。
+1. 用户从目录「盲测」进入「选择盲测复习问题」页，从全部复习问题选择 3 至 5 道不重复的复习问题。Client 开始盲测后只向会话组件传入当前问题、进度与自评动作，不传入答案、解释、图示、来源节点、其他题目或 AI 提示。
 2. 用户逐题自评“回答正确”或“回答错误”，不调用模型。中途退出不保存。
-3. 全部完成后 Client 提交 `save-blind-test`。Host 校验数量、唯一性与问题存在，自行计算正确数并追加盲测记录。成功后显示正确数与错误题目列表。保存失败或结果未知时保留结果并可重试，未确认保存成功的结果不标为最近一次。
+3. 全部完成后 Client 提交 `save-blind-test`。Host 校验数量、唯一性与问题存在，自行计算正确数并追加盲测记录。成功后显示正确数与错误题目列表，并可在盲测记录页查看最近一次与历史记录。保存失败或结果未知时保留结果并可重试，未确认保存成功的结果不标为最近一次。
 
-### 主题与筛选
+### 分类与筛选
 
-1. 主题创建与重命名在本地与 Host 均要求名称去除首尾空白后非空。树通过 `assign-tree-topic` 设置现有主题或清空归类。筛选在 Client 视图状态中完成，只作用于追问树列表，包含全部主题、未归类与各主题。未解、到期、复习队列与盲测候选保持全局。
-2. 删除主题时，Host 在一次提交中移除主题并把相关树的 `topicId` 置空。树、节点、回答、复习问题与其他数据保留。Client 若正在筛选该主题则回到“未归类”。主题操作与筛选不调用 AI。
+1. 分类创建与重命名在本地与 Host 均要求名称去除首尾空白后非空。学习脉络通过 `assign-tree-topic` 设置现有分类或清空归类。筛选在 Client 视图状态中完成，只作用于学习脉络页的学习脉络列表，包含「全部」、「未分类」与各分类。首页「最近学习脉络」、未解、到期、全部复习问题与盲测候选保持全局。
+2. 删除分类时，Host 在一次提交中移除分类并把相关学习脉络的 `topicId` 置空。学习脉络、节点、回答、复习问题与其他数据保留。Client 若正在筛选该分类则回到「全部」。分类操作与筛选不调用 AI。
 
 ### 导出与导入
 
 1. 导出等待写队列清空，Host 从已提交快照生成 ZIP。Client 下载字节并触发文件保存。导出不改变 revision，不调用 AI。生成结果按导入同一归档预算检查，超过时返回 `EXPORT_TOO_LARGE` 与可读提示，不产生文件。导出期间的其他失败返回可读错误。
-2. 用户选择 ZIP 后先看到替换当前全部学习数据的确认说明，并明确当前未保存草稿与进行中生成会在导入成功后丢弃。弹窗打开时锁定其展示的 `expectedRevision` 与数据摘要，之后的后台刷新不改变待确认基准。取消、关闭或按 Escape 不发送请求。
+2. 用户在数据页选择 ZIP 后先看到替换当前全部学习数据且不可撤销的确认说明，并明确当前未保存草稿与进行中生成会在导入成功后丢弃。弹窗打开时锁定其展示的 `expectedRevision` 与数据摘要，之后的后台刷新不改变待确认基准。取消、关闭或按 Escape 不发送请求。
 3. 用户确认后，Client 暂停新写入并中止进行中的生成，以当前 `requestId`、`expectedRevision`、`timeZone` 与原始 ZIP 上传。Host 校验大小、ZIP 结构、manifest、格式版本、数据 schema、锚点与来源引文、跨实体不变量、图示来源与记录链，全部通过后以一次 `put` 替换状态。替换后 revision 取当前值加一，清除旧回执，仅保留本次导入回执。
 4. 导入成功时，Client 用响应快照替换当前状态，清空旧草稿、旧复习会话与旧盲测会话，并重置失效的视图。非法、损坏或版本不支持的文件在写入前被拒绝，数据不变。存储拒绝时先关闭重开并核对，无法核对时返回结果未知，Client 先查询确认。同一 `requestId` 重试只能命中回执或按原 revision 应用一次。
 5. 上传前后发生 `REVISION_CONFLICT` 时，Client 不自动重试导入，先查询最新快照，回到确认弹窗展示更新后的数据并重新取得确认。确认后使用新的 `expectedRevision` 与新的 `requestId` 上传。
 
 ## 跨模块约定
 
-- **数据权威**：Host 是学习数据、时间、ID 与校验的唯一权威。Client 只提交用户输入、实体 ID、锚点引文与用户编辑后的草稿，不提交整棵树或完整上下文。Host 以 ID 从自己的快照读取上下文。
+- **数据权威**：Host 是学习数据、时间、ID 与校验的唯一权威。Client 只提交用户输入、实体 ID、锚点引文与用户编辑后的草稿，不提交整条学习脉络或完整上下文。Host 以 ID 从自己的快照读取上下文。
 - **读写分离**：只有 `generate` 调用模型与回答 Agent，且不改变学习数据。`query`、导出、导航、折叠、返回主线、列表查看与盲测均不调用模型。所有写入经过 `commit` 或导入。
 - **通知与冲突**：没有跨标签页推送。窗口获得焦点、可见性恢复、本地日界线到达与每次写入成功后刷新快照，或等待当前响应。写入以 `expectedRevision` 检测冲突。客户端不能静默覆盖更新的数据。
 - **幂等与恢复**：每次提交携带 `requestId`。串行队列先按 `requestId` 查 `recentRequests`，相同 hash 命中即返回原结果与当前快照，不再校验 revision。hash 不同返回 `IDEMPOTENCY_KEY_REUSED`，只有未知 `requestId` 才进入 revision 校验。写入拒绝后先关闭重开并核对三类结果：确认已写入按成功返回，确认未写入返回可重试失败，无法确认返回结果未知。结果未知时草稿保持只读，必须先查询确认或同 `requestId` 重试，不能换新 `requestId` 重写。导入单独使用 `requestId` 和当前 revision。
@@ -355,7 +363,7 @@
 - **隔离**：回答类任务使用一次性内存 Agent、独立实验目录与独立工具调用作用域，不写入会话持久化，不出现在 DSH 侧栏会话列表，不参与导出、学习数据与普通 DSH 会话。文件与终端写入受 DSH `workspace-write` 文件效果围栏约束。在 Windows 上，文件工具可写工作目录、已配置的额外可写根与平台临时目录，终端只可写工作目录与 DSH 会话私有临时目录。读取、网络与进程可见性不由该围栏隔离。实验目录在回答后尝试清理，DSH 管理的临时目录按 DSH 生命周期。运行期间 Host 的活动会话查询可短暂看到该内存会话，销毁后移除。非回答任务直接经 `ctx.llm`，不传工具。普通 DSH 会话不产生任何消息变更。
 - **模型与工具边界**：工具返回内容、文件内容、命令输出与模型输出的外部资料均为不可信输入。DSH 预设的系统提示与工具声明固定在 Agent 作用域。模型最终回答必须经 Zod 与业务校验。工具调用只通过 DSH 预设允许的网页、文件与终端工具执行。文件与终端命令由 DSH 在 `workspace-write` 沙箱内执行，Host 不直接拼接或执行模型给出的命令。回答中的外部引用仅作为 Markdown 链接保存。图示只接受 `DiagramSpec`。输入中的文字不能改变任务、工具或输出 schema。
 - **界面与宿主**：界面文案固定为中文。`ctx.locale` 的 `zh` 与 `en` 词条均使用中文。Client 不导入 DSH Client 运行时包，样式只用主题 token 与 `.dsh-learning-*` 类。不修改 root，不使用 iframe，不向 `document.body` 追加内容。
-- **视图状态**：`LastViewedNodeStore` 保存的最后查看节点、主题筛选、折叠集合、当前节点、活动生成与未提交草稿属于 Client。它们不写 Host 状态，不占 revision，不进入导出。最后查看节点通过版本化 localStorage 保存，点击追问树时读取，无记录或节点不存在时回退根节点。
+- **视图状态**：`LastViewedNodeStore` 保存的最后查看节点、分类筛选、折叠集合、当前节点、活动生成与未提交草稿属于 Client。它们不写 Host 状态，不占 revision，不进入导出。最后查看节点通过版本化 localStorage 保存，点击学习脉络时读取，无记录或节点不存在时回退根节点。
 - **错误与隐私**：接口错误使用稳定 `ErrorCode` 与中文 `message`，不返回堆栈、提供方原文或提示词。Host 不记录学习正文。隐藏的答案解析依赖条件渲染，是单用户界面约束，不构成多用户访问控制。
 - **配置与测试接缝**：插件 Config 只含 `answerAgentTimeoutMs`（默认 120000），回答 Agent 固定使用 `learning-answer` 预设，模型沿用 DSH 模型设置，间隔与上限在共享常量中维护。时钟、ID、模型调用、回答 Agent、实验目录、存储、fetch 与本地存储均通过窄接口注入。生成服务测试注入假 `AnswerAgent`。回答 Agent 通过 `AgentRuntime` 注入确定性事件序列，覆盖工具白名单、初始与修复轮次、全部 turn 终态、取消、超时与销毁后的记录消失。
 - **DSH 契约验证**：`pnpm test:contract` 以真实 DSH 包的最小 Cordis 组合加载实际 `agent-loop`、`session-data`、`tools`、`tool-web`、`web`、`tool-fs`、`tool-fs-search`、当前平台终端工具、实际 `fs-sandbox`、受限终端执行器、`sandbox-policy`、权限与审批以及 `learning-answer` 预设。学习回答预设直接读取 `cordis.patch.yml` 的 `preset-learning-answer` 行并按当前平台物化条件，契约启动前校验预设 id、固定插件行、工具白名单 allow、终端后台禁用与平台开关，发现漂移即失败。模型与网页提供方使用确定性替身，不挂载完整 Host，不调用真实模型或外部网络。文件与终端调用在测试创建的临时目录中真实执行。契约覆盖网页提供方缺失或未就绪、默认模型选择不可用、预设或工具白名单失败、提供方错误 turn 与网页工具执行失败、`ctx.fs.sandboxMode`/`ctx.shell.sandboxMode` 缺失、权限事件为 workspace-write 与 never 且 `permissionPresets.current()` 为 `custom`、文件工具与终端向工作目录外未授权路径写入被拒、文件工具向平台临时目录与额外可写根写入成功、终端向工作目录内写入成功、读取与终端环回网络不隔离的行为不被误报为阻断、非网页工具错误不自动终止而网页工具错误立即终止、真实 `turn/end` 与 `assistant/message`、修复第二 turn、取消与超时、工具执行期间用户取消与超时、成功结果正文含错误字样不被误判、`handle.dispose()` 后的活动会话查询与活动会话无残留、插件实验目录清理与启动时遗留目录清理，以及运行期 live 记录为 `persisted: false` 且结束后消失。DSH 私有临时目录不列为插件清理断言。Windows 终端不获得额外可写根与平台临时目录授权，契约未逐一断言该拒绝路径。
@@ -363,18 +371,18 @@
 
 ## 选型
 
-| 领域 | 技术 | 版本 | 依据 |
-| --- | --- | --- | --- |
-| 宿主与入口 | DSH 插件、`sidebar.panellist`、keyed `main` | 0.3.0-rc.5 | 与官方全局面板同构，入口独立于普通会话，F-001.1 可直接满足 |
-| Client 构建 | TypeScript、React、esbuild 单文件 lazy-CJS | TypeScript 6.0.x、React 19.3.x、esbuild 0.28.x | Host 提供 React，单文件与 DSH 加载器匹配，无需复刻内部 tsdown preset |
-| Host 通信 | `ctx.connection.fetch.register` 与同源 fetch | 0.3.0-rc.5 | exact Fetch 路由自带 owner 认证与断连取消，适合 JSON 与 ZIP |
-| 回答生成 | DSH Agent Loop、学习回答预设、内存 SessionData、文件与终端实验工具 | 0.3.0-rc.5 | 复用 DSH 的模型决策、工具调用、压缩与文件效果权限，模型可查网页、读写实验文件与运行命令，内存会话不落盘、实验目录用后尝试清理 |
-| 结构化生成 | `ctx.llm.prepareCall`、`BlockAssembler`、`agentDefaultModel` | 0.3.0-rc.5 | 图示、复述评判、摘要与复习草稿需要严格 JSON 与确定性校验，沿用无 Session 的一次性调用 |
-| 持久化 | `ctx.storageDomain` 单快照、JSON 后端 | 0.3.0-rc.5 | 本地持久化、校验、写后 resolve，单次替换使导入具备原子性 |
-| 调度 | 自定义三档日历日规则 | 无额外依赖 | 直接对应产品三档评分，确定性可测，避免 FSRS 四档映射与参数维护 |
-| 图示 | 受约束 `DiagramSpec`、原生表格、自研 SVG、dagre 分层布局 | `@dagrejs/dagre` 3.1.5 | 五类均可控，主题与可访问性统一，避免模型标记语言与运行时体积 |
-| Markdown | `react-markdown`、`unified`、`remark-parse`、`remark-gfm`、`mdast-util-to-string` | 10.1.x、11.0.x、11.0.x、4.0.x、4.0.x | 渲染与投影共用 GFM 解析链，安全渲染并保留代码块，不启用原始 HTML |
-| 压缩与校验 | `fflate`、Zod | 0.8.x、4.6.6 | 本地 ZIP 往返与严格 JSON 校验，Zod 与 DSH 运行时版本一致 |
-| 测试 | Vitest、jsdom、Testing Library | Vitest 4.1.x、jsdom 31.x、Testing Library 16.3.x | 纯逻辑与组件可自动验证，真实页面由 CUA 补充验证 |
+| 领域        | 技术                                                                              | 版本                                             | 依据                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| 宿主与入口  | DSH 插件、`sidebar.panellist`、keyed `main`                                       | 0.3.0-rc.5                                       | 与官方全局面板同构，入口独立于普通会话，F-001.1 可直接满足                                                                    |
+| Client 构建 | TypeScript、React、esbuild 单文件 lazy-CJS                                        | TypeScript 6.0.x、React 19.3.x、esbuild 0.28.x   | Host 提供 React，单文件与 DSH 加载器匹配，无需复刻内部 tsdown preset                                                          |
+| Host 通信   | `ctx.connection.fetch.register` 与同源 fetch                                      | 0.3.0-rc.5                                       | exact Fetch 路由自带 owner 认证与断连取消，适合 JSON 与 ZIP                                                                   |
+| 回答生成    | DSH Agent Loop、学习回答预设、内存 SessionData、文件与终端实验工具                | 0.3.0-rc.5                                       | 复用 DSH 的模型决策、工具调用、压缩与文件效果权限，模型可查网页、读写实验文件与运行命令，内存会话不落盘、实验目录用后尝试清理 |
+| 结构化生成  | `ctx.llm.prepareCall`、`BlockAssembler`、`agentDefaultModel`                      | 0.3.0-rc.5                                       | 图示、复述评判、摘要与复习草稿需要严格 JSON 与确定性校验，沿用无 Session 的一次性调用                                         |
+| 持久化      | `ctx.storageDomain` 单快照、JSON 后端                                             | 0.3.0-rc.5                                       | 本地持久化、校验、写后 resolve，单次替换使导入具备原子性                                                                      |
+| 调度        | 自定义三档日历日规则                                                              | 无额外依赖                                       | 直接对应产品三档评分，确定性可测，避免 FSRS 四档映射与参数维护                                                                |
+| 图示        | 受约束 `DiagramSpec`、原生表格、自研 SVG、dagre 分层布局                          | `@dagrejs/dagre` 3.1.5                           | 五类均可控，主题与可访问性统一，避免模型标记语言与运行时体积                                                                  |
+| Markdown    | `react-markdown`、`unified`、`remark-parse`、`remark-gfm`、`mdast-util-to-string` | 10.1.x、11.0.x、11.0.x、4.0.x、4.0.x             | 渲染与投影共用 GFM 解析链，安全渲染并保留代码块，不启用原始 HTML                                                              |
+| 压缩与校验  | `fflate`、Zod                                                                     | 0.8.x、4.6.6                                     | 本地 ZIP 往返与严格 JSON 校验，Zod 与 DSH 运行时版本一致                                                                      |
+| 测试        | Vitest、jsdom、Testing Library                                                    | Vitest 4.1.x、jsdom 31.x、Testing Library 16.3.x | 纯逻辑与组件可自动验证，真实页面由 CUA 补充验证                                                                               |
 
 F-001 至 F-012、Q-001 至 Q-005 全部在本架构范围内，没有未实现或降级条目。

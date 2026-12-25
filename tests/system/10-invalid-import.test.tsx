@@ -32,13 +32,13 @@ installConsoleGuard()
 
 function baseData() {
   return dataOf({
-    topics: [makeTopic('topic-base', '基础主题')],
+    topics: [makeTopic('topic-base', '基础分类')],
     trees: [makeTree('tree-base', 'node-base', 'topic-base')],
     nodes: [
       makeNode({
         id: 'node-base',
         treeId: 'tree-base',
-        question: '基础树',
+        question: '基础脉络',
         answers: [answer('ans-base', 'BASE_ANS：基础回答。')],
       }),
     ],
@@ -238,6 +238,7 @@ describe('S-025 非法或损坏文件导入失败且数据不变', () => {
     const cases = badArchives(valid, texts)
     const host = await createSystemHost({ initial: base, now: '2026-01-10T04:00:00.000Z' })
     const page = await openPage(host, { timeZone: SHANGHAI })
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-base')
     selectAnswerText(screen.getByTestId('answer-markdown'), 'BASE_ANS')
     await click(screen.getByRole('button', { name: '追问' }), '追问')
@@ -246,6 +247,7 @@ describe('S-025 非法或损坏文件导入失败且数据不变', () => {
     const baseSnapshot = structuredClone(host.snapshot(SHANGHAI).data)
     expect(host.snapshot(SHANGHAI).revision).toBe(1)
 
+    await clickTestId('nav-data')
     for (const [index, testCase] of cases.entries()) {
       await chooseImportFile(testCase.bytes, `${index + 1}.zip`)
       await waitUntil(() => {
@@ -261,7 +263,7 @@ describe('S-025 非法或损坏文件导入失败且数据不变', () => {
       expect(errorText, `${testCase.name} 不应包含堆栈`).not.toContain('at LearningStore')
       expect(importRequests(host)).toHaveLength(index + 1)
 
-      // 当前数据、主题、树、节点、复习问题、记录、盲测结果与 revision 均不变。
+      // 当前数据、分类、学习脉络、节点、复习问题、记录、盲测结果与 revision 均不变。
       expect(host.snapshot(SHANGHAI).data, `${testCase.name} 后 Host 数据应保持 S_BASE`).toEqual(
         baseSnapshot,
       )
@@ -270,12 +272,15 @@ describe('S-025 非法或损坏文件导入失败且数据不变', () => {
         baseSnapshot,
       )
       expect(host.storage.state()?.data).toEqual(baseSnapshot)
-      // 未保存草稿保留。
+      // 未保存草稿与学习脉络列表保留；返回学习脉络页与节点页确认。
+      await clickTestId('nav-threads')
+      expect(screen.getByTestId('tree-list').textContent).toContain('基础脉络')
+      await clickTestId('tree-open-tree-base')
       expect(
         (screen.getByTestId('followup-input') as HTMLTextAreaElement).value,
         `${testCase.name} 后草稿应保留`,
       ).toBe('KEEP_DRAFT')
-      expect(screen.getByTestId('tree-list').textContent).toContain('基础树')
+      await clickTestId('nav-data')
     }
 
     expect(cases).toHaveLength(13)
@@ -301,8 +306,9 @@ describe('S-025 非法或损坏文件导入失败且数据不变', () => {
     )
     expect(screen.getByTestId('learning-page').dataset.view).toBe('overview')
     expect(document.body.textContent ?? '').not.toContain('KEEP_DRAFT')
+    await clickTestId('nav-threads')
     expect(screen.getByTestId('tree-list').textContent).toContain('归档根问题')
-    expect(screen.getByTestId('tree-list').textContent).not.toContain('基础树')
+    expect(screen.getByTestId('tree-list').textContent).not.toContain('基础脉络')
     expect(host.generation.calls).toHaveLength(0)
 
     await host.close()

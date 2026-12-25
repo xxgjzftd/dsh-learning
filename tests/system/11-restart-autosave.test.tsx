@@ -184,6 +184,7 @@ describe('S-026 关闭学习视图、重启 DSH 后全部数据保留', () => {
     const lastViewedStore = createMemoryLastViewedStore()
     let host = await createSystemHost({ initial: initialData })
     let page = await openPage(host, { lastViewedStore })
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId('tree-node-node-c')
     expectCNodeDetails()
@@ -193,6 +194,7 @@ describe('S-026 关闭学习视图、重启 DSH 后全部数据保留', () => {
     page = await openPage(host, { lastViewedStore })
     expect(page.state().snapshot?.data).toEqual(initialData)
     expect(screen.queryByTestId('generation-banner')).toBeNull()
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expectCNodeDetails()
     // 补充摘要位于父节点，父节点原回答保留。
@@ -210,6 +212,7 @@ describe('S-026 关闭学习视图、重启 DSH 后全部数据保留', () => {
     host = await createSystemHost({ initial: persisted as NonNullable<typeof persisted> })
     page = await openPage(host, { lastViewedStore })
     expect(page.state().snapshot?.data).toEqual(initialData)
+    await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     expectCNodeDetails()
     await clickTestId('tree-node-node-r')
@@ -218,6 +221,8 @@ describe('S-026 关闭学习视图、重启 DSH 后全部数据保留', () => {
 
     // 3. 复习记录与最近盲测结果保留。
     await clickTestId('nav-due')
+    expect(screen.getByTestId('review-tab-due').getAttribute('aria-selected')).toBe('true')
+    await clickTestId('review-tab-all')
     const record = screen.getByTestId('review-records-q-1')
     expect(record.textContent).toContain('未掌握')
     expect(record.textContent).toContain('复习日：2026-01-09')
@@ -226,15 +231,19 @@ describe('S-026 关闭学习视图、重启 DSH 后全部数据保留', () => {
     expect(screen.getByTestId('blind-correct-count').textContent).toBe('2')
     expect(screen.getByTestId('blind-wrong-list').textContent).toBe('X2 题面')
 
-    // 4. 主题筛选与全局计数正确，未归类树保留，点击原追问树仍打开最后查看节点 C。
+    // 4. 分类筛选与学习概况计数正确，未归类学习脉络保留，点击原学习脉络仍打开最后查看节点 C。
     await clickTestId('nav-overview')
-    expect(screen.getByTestId('nav-unresolved-count').textContent).toBe('2')
-    expect(screen.getByTestId('nav-due-count').textContent).toBe('1')
+    expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('2')
+    expect(screen.getByTestId('overview-due-count').textContent).toBe('1')
+    expect(screen.getByTestId('overview-queue-count').textContent).toBe('3')
+    expect(screen.getByTestId('overview-blind-candidate-count').textContent).toBe('3')
+    expect(screen.getByTestId('overview-tree-count').textContent).toBe('3')
+    expect(screen.getByTestId('overview-latest-blind').textContent).toBe('2 / 3')
     const treeIds = () =>
       Array.from(
         screen.getByTestId('tree-list').querySelectorAll<HTMLElement>('[data-testid^="tree-item-"]'),
       ).map((item) => item.getAttribute('data-testid')?.replace('tree-item-', '') ?? '')
-    await clickTestId('nav-overview')
+    await clickTestId('nav-threads')
     await clickTestId('topic-filter-topic-net')
     expect(treeIds()).toEqual(['tree-1'])
     await clickTestId('topic-filter-topic-db')
@@ -302,6 +311,7 @@ describe('S-027 节点、理解状态、图示、复述与复习问题自动保�
     expect(screen.queryByTestId('write-banner')).toBeNull()
     const treeId = page.state().snapshot?.data.trees[0]?.id as string
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId(`tree-open-${treeId}`)
     expect(screen.getByTestId('node-current-question').textContent).toBe('自动保存根问题')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('ROOT_AUTO_ANS')
@@ -315,6 +325,7 @@ describe('S-027 节点、理解状态、图示、复述与复习问题自动保�
     await clickTestId('understanding-option-understood')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已理解')
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId(`tree-open-${treeId}`)
     expect(screen.getByTestId('answer-markdown').textContent).toContain('REE_AUTO_ANS')
     expect(screen.getByTestId('node-understanding-badge').textContent).toBe('已理解')
@@ -328,6 +339,7 @@ describe('S-027 节点、理解状态、图示、复述与复习问题自动保�
       expect(screen.getByTestId('answer-diagrams')?.textContent ?? '').toContain('自动保存图示')
     })
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId(`tree-open-${treeId}`)
     expect(screen.getByTestId('answer-diagrams').textContent).toContain('自动保存图示')
 
@@ -340,6 +352,7 @@ describe('S-027 节点、理解状态、图示、复述与复习问题自动保�
     })
     expect(screen.getByTestId('retell-verdict').textContent).toBe('正确')
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId(`tree-open-${treeId}`)
     expect(screen.getByTestId('retell-record').textContent).toContain('AUTO_RETELL')
     expect(screen.getByTestId('retell-record').textContent).toContain('正确')
@@ -356,9 +369,11 @@ describe('S-027 节点、理解状态、图示、复述与复习问题自动保�
     })
     expect(screen.getByTestId('added-to-review')).toBeTruthy()
     page = await refreshPage(page)
+    await clickTestId('nav-threads')
     await clickTestId(`tree-open-${treeId}`)
     expect(screen.getByTestId('added-to-review')).toBeTruthy()
     await clickTestId('nav-due')
+    await clickTestId('review-tab-all')
     expect(screen.getByTestId('review-queue').textContent).toContain('AUTO_Q_FINAL')
 
     const data = page.state().snapshot?.data

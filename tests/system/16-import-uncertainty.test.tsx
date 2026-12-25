@@ -20,7 +20,7 @@ function baseData() {
       makeNode({
         id: 'current-root',
         treeId: 'current-tree',
-        question: '当前树',
+        question: '当前脉络',
         answers: [answer('current-ans', 'CURRENT_ANS：当前回答。')],
       }),
     ],
@@ -50,6 +50,7 @@ function importQuery(request: ReturnType<typeof importRequests>[number] | undefi
 }
 
 async function openImportDialog(bytes: Uint8Array): Promise<void> {
+  await clickTestId('nav-data')
   await chooseImportFile(bytes, 'restore.zip')
   await waitUntil(() => {
     expect(screen.getByTestId('import-dialog')).toBeTruthy()
@@ -113,6 +114,7 @@ describe('补充回归：导入网络错误与无包络 5xx 的结果未知处�
     expect(importQuery(requests[1]).get('confirm')).toBe('true')
     expect(host.snapshot(SHANGHAI).revision).toBe(2)
     expect(host.storage.putCalls).toBe(putCallsAfterApply)
+    await clickTestId('nav-threads')
     expect(screen.getByTestId('tree-list').textContent).toContain('归档根问题')
 
     await host.close()
@@ -145,8 +147,9 @@ describe('补充回归：导入网络错误与无包络 5xx 的结果未知处�
     expect(screen.queryByTestId('import-dialog')).toBeNull()
     expect(screen.queryByTestId('import-error-banner')).toBeNull()
     expect(page.state().snapshot?.revision).toBe(2)
+    await clickTestId('nav-threads')
     expect(screen.getByTestId('tree-list').textContent).toContain('归档根问题')
-    expect(screen.getByTestId('tree-list').textContent).not.toContain('当前树')
+    expect(screen.getByTestId('tree-list').textContent).not.toContain('当前脉络')
     expect(importRequests(host)).toHaveLength(1)
     expect(host.storage.putCalls).toBe(1)
     expect(host.snapshot(SHANGHAI).revision).toBe(2)
@@ -187,6 +190,7 @@ describe('补充回归：导入网络错误与无包络 5xx 的结果未知处�
     expect(importQuery(requests[1]).get('requestId')).toBe(firstId)
     expect(importQuery(requests[1]).get('expectedRevision')).toBe('1')
     expect(host.storage.putCalls).toBe(1)
+    await clickTestId('nav-threads')
     expect(screen.getByTestId('tree-list').textContent).toContain('归档根问题')
 
     await host.close()

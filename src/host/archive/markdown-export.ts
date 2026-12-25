@@ -1,6 +1,7 @@
 import {
   deriveBlindTestResult,
   describeDiagram,
+  sortBlindTestsNewestFirst,
 } from '../../shared';
 import type {
   Anchor,
@@ -322,7 +323,7 @@ function renderNode(
   writer.push(`##### 节点：${oneLine(node.question)}`);
   writer.blank();
   writer.push(`- 节点 ID：${inlineCode(node.id)}`);
-  writer.push(`- 所属追问树 ID：${inlineCode(node.treeId)}`);
+  writer.push(`- 所属学习脉络 ID：${inlineCode(node.treeId)}`);
   writer.push(`- 父节点：${node.parentId === null ? '无（根节点）' : inlineCode(node.parentId)}`);
   writer.push(`- 活动回答版本 ID：${inlineCode(node.activeAnswerVersionId)}`);
   writer.push(`- 节点层级：${depth}`);
@@ -381,12 +382,12 @@ function renderTree(
 ): void {
   const treeNodes = data.nodes.filter((node) => node.treeId === tree.id);
   const root = treeNodes.find((node) => node.id === tree.rootNodeId);
-  writer.push(`#### 追问树：${oneLine(root?.question ?? '（根节点缺失）')}`);
+  writer.push(`#### 学习脉络：${oneLine(root?.question ?? '（根节点缺失）')}`);
   writer.blank();
-  writer.push(`- 追问树 ID：${inlineCode(tree.id)}`);
+  writer.push(`- 学习脉络 ID：${inlineCode(tree.id)}`);
   writer.push(`- 根节点 ID：${inlineCode(tree.rootNodeId)}`);
-  writer.push(`- 主题：${topicName === null ? '未归类' : oneLine(topicName)}`);
-  writer.push(`- 主题 ID：${tree.topicId === null ? '无' : inlineCode(tree.topicId)}`);
+  writer.push(`- 分类：${topicName === null ? '未分类' : oneLine(topicName)}`);
+  writer.push(`- 分类 ID：${tree.topicId === null ? '无' : inlineCode(tree.topicId)}`);
   writer.push(`- 创建时间：${tree.createdAt}`);
   writer.push(`- 节点数：${treeNodes.length}`);
   writer.blank();
@@ -444,12 +445,12 @@ function renderBlindTests(
     writer.blank();
     return;
   }
-  for (const [index, blindTest] of data.blindTests.entries()) {
+  for (const [index, blindTest] of sortBlindTestsNewestFirst(data.blindTests).entries()) {
     renderBlindTest(
       writer,
       blindTest,
       index,
-      index === data.blindTests.length - 1,
+      index === 0,
       questionById,
     );
   }
@@ -483,8 +484,8 @@ function renderBlindTest(
 
 function renderCounts(counts: ArchiveCounts): string {
   return [
-    `${counts.topics} 个主题`,
-    `${counts.trees} 棵追问树`,
+    `${counts.topics} 个分类`,
+    `${counts.trees} 条学习脉络`,
     `${counts.nodes} 个节点`,
     `${counts.answers} 个回答版本`,
     `${counts.diagrams} 个图示`,
@@ -497,9 +498,9 @@ function renderCounts(counts: ArchiveCounts): string {
 }
 
 /**
- * 生成归档中的 `learning.md`：按主题与追问树呈现全部已确认学习内容。
+ * 生成归档中的 `learning.md`：按分类与学习脉络呈现全部已确认学习内容。
  *
- * 按主题分组呈现追问树，每棵树按父子关系先序遍历节点。节点包含问题、理解状态、锚点、
+ * 按分类分组呈现学习脉络，每条学习脉络按父子关系先序遍历节点。节点包含问题、理解状态、锚点、
  * 全部回答版本与图示、最近一次复述记录、补充区与来源复习问题，复习问题附全部复习记录。
  * 盲测记录在文末统一呈现，逐题列出问题文本与自评结果。回答正文与图示文字替代直接来自
  * 已存数据，保留 Markdown 链接。输入不被修改，不写磁盘、不调用模型。
@@ -564,10 +565,10 @@ export function buildLearningMarkdown(data: LearningData, exportedAt: Date | str
   writer.push('本文件用于阅读；完整数据以同归档中的 learning.json 为准。');
   writer.blank();
 
-  writer.push('## 主题与追问树');
+  writer.push('## 分类与学习脉络');
   writer.blank();
   if (data.topics.length === 0 && data.trees.length === 0) {
-    writer.push('暂无主题与追问树。');
+    writer.push('暂无分类与学习脉络。');
     writer.blank();
   }
 
@@ -576,7 +577,7 @@ export function buildLearningMarkdown(data: LearningData, exportedAt: Date | str
   }
 
   if (uncategorizedTrees.length > 0) {
-    writer.push('### 未归类');
+    writer.push('### 未分类');
     writer.blank();
     for (const tree of uncategorizedTrees) {
       renderTree(writer, tree, null, data, reviewQuestionsByNode, reviewRecordsByQuestion);
@@ -595,13 +596,13 @@ function renderTopic(
   reviewQuestionsByNode: ReadonlyMap<string, ReviewQuestion[]>,
   reviewRecordsByQuestion: ReadonlyMap<string, ReviewRecord[]>,
 ): void {
-  writer.push(`### 主题：${oneLine(topic.name)}`);
+  writer.push(`### 分类：${oneLine(topic.name)}`);
   writer.blank();
-  writer.push(`- 主题 ID：${inlineCode(topic.id)}`);
+  writer.push(`- 分类 ID：${inlineCode(topic.id)}`);
   writer.push(`- 创建时间：${topic.createdAt}`);
   writer.blank();
   if (trees.length === 0) {
-    writer.push('暂无追问树。');
+    writer.push('暂无学习脉络。');
     writer.blank();
     return;
   }

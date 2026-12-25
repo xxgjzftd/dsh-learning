@@ -16,17 +16,17 @@ import type {
  * `dueOn <= today` 的复习问题。排序口径与架构一致。
  */
 
-/** 单棵追问树的汇总计数。 */
+/** 单条学习脉络的汇总计数。 */
 export interface TreeSummary {
   treeId: string;
   rootNodeId: string;
   rootQuestion: string;
   nodeCount: number;
-  /** 本树未解节点数。 */
+  /** 本条学习脉络的未解节点数。 */
   unresolvedCount: number;
-  /** 本树来源的复习问题数。 */
+  /** 本条学习脉络来源的复习问题数。 */
   reviewQuestionCount: number;
-  /** 本树来源且已到期的复习问题数。 */
+  /** 本条学习脉络来源且已到期的复习问题数。 */
   dueCount: number;
 }
 
@@ -94,10 +94,10 @@ function isDue(question: ReviewQuestion, today: DateKey): boolean {
 }
 
 /**
- * 派生全部追问树的汇总。
+ * 派生全部学习脉络的汇总。
  *
- * 返回顺序与 `data.trees` 一致。每树的未解数按节点计数，到期数与复习问题数按
- * `reviewQuestion.sourceNodeId` 归属到树。`today` 为请求时区的本地日历日。
+ * 返回顺序与 `data.trees` 一致。每条学习脉络的未解数按节点计数，到期数与复习问题数按
+ * `reviewQuestion.sourceNodeId` 归属到学习脉络。`today` 为请求时区的本地日历日。
  */
 export function deriveTreeSummary(
   data: LearningData,
@@ -158,7 +158,7 @@ export function deriveTreeSummary(
 /**
  * 派生全局汇总计数。
  *
- * 全局未解数是节点数，全局到期数是复习问题数。主题筛选不参与计数。
+ * 全局未解数是节点数，全局到期数是复习问题数。分类筛选不参与计数。
  */
 export function deriveGlobalSummary(
   data: LearningData,
@@ -219,7 +219,7 @@ export function deriveDueQuestions(
 /**
  * 派生完整复习队列。
  *
- * 包含全部已保存的复习问题，按 `dueOn`、`createdAt`、`id` 升序排列。不受主题筛选与
+ * 包含全部已保存的复习问题，按 `dueOn`、`createdAt`、`id` 升序排列。不受分类筛选与
  * `today` 影响。到期问题集合与队列排序一致。
  */
 export function deriveReviewQueue(data: LearningData): ReviewQuestion[] {
@@ -280,13 +280,39 @@ export function deriveBlindTestResult(
 }
 
 /**
+ * 将盲测记录按完成时间倒序排列。
+ *
+ * 完成时间相同的记录（例如同一批导入或测试替身）按数组追加顺序倒序，后追加者优先。
+ * 不修改输入数组。
+ */
+export function sortBlindTestsNewestFirst(
+  records: readonly BlindTestRecord[],
+): BlindTestRecord[] {
+  return records
+    .map((record, index) => ({ record, index }))
+    .sort((left, right) => {
+      const leftTime = Date.parse(left.record.createdAt);
+      const rightTime = Date.parse(right.record.createdAt);
+      if (
+        Number.isFinite(leftTime) &&
+        Number.isFinite(rightTime) &&
+        leftTime !== rightTime
+      ) {
+        return rightTime - leftTime;
+      }
+      return right.index - left.index;
+    })
+    .map(({ record }) => record);
+}
+
+/**
  * 派生最近一次盲测结果。
  *
- * `blindTests` 数组最后一条是最近一次。没有记录时返回 `null`。
+ * 最近一次按完成时间倒序选择，完成时间相同按数组后追加者优先。没有记录时返回 `null`。
  */
 export function deriveLatestBlindTest(
   data: LearningData,
 ): BlindTestResult | null {
-  const latest = data.blindTests[data.blindTests.length - 1];
+  const latest = sortBlindTestsNewestFirst(data.blindTests)[0];
   return latest === undefined ? null : deriveBlindTestResult(latest);
 }

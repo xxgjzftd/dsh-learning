@@ -22,7 +22,7 @@ import type {
  * 跨实体校验、图示引文与数值来源校验、数据预算校验。
  *
  * 本模块使用 Zod schema 与纯函数，供 Host 存储打开、提交后校验与导入替换使用。
- * `validateLearningData` 先执行完整 schema，再校验 ID 唯一、引用、树与父链、回答版本、
+ * `validateLearningData` 先执行完整 schema，再校验 ID 唯一、引用、学习脉络与父链、回答版本、
  * 锚点、摘要、复述、图示、复习问题与记录链、盲测与 8 MiB 数据预算。
  */
 
@@ -312,8 +312,8 @@ function checkAnchor(
 /**
  * 校验学习数据的全部结构与跨实体不变量。
  *
- * 先执行 `learningDataSchema`。通过后校验：全部实体 ID 全局唯一。主题、树、节点、回答版本、
- * 锚点、摘要、复述、图示、复习问题、复习记录与盲测的引用与约束。每树唯一根节点、父链无环
+ * 先执行 `learningDataSchema`。通过后校验：全部实体 ID 全局唯一。分类、学习脉络、节点、回答版本、
+ * 锚点、摘要、复述、图示、复习问题、复习记录与盲测的引用与约束。每条学习脉络唯一根节点、父链无环
  * 并到达根节点。锚点引文与概念匹配。摘要来源为直接子节点。图示引文与数值来源。
  * 复习记录连续链与问题当前字段一致。盲测题目存在。最后检查规范化 JSON 的 8 MiB 预算。
  *
@@ -393,29 +393,29 @@ export function validateLearningData(input: unknown): ValidationResult {
     });
   });
 
-  // ---- 主题与树的引用 ----
+  // ---- 分类与学习脉络的引用 ----
   data.trees.forEach((tree, treeIndex) => {
     if (tree.topicId !== null && !topicById.has(tree.topicId)) {
       issueAt(
         issues,
         `trees[${treeIndex}].topicId`,
-        "追问树引用的主题不存在。",
+        "学习脉络引用的分类不存在。",
       );
     }
   });
 
   data.nodes.forEach((node, nodeIndex) => {
     if (!treeById.has(node.treeId)) {
-      issueAt(issues, `nodes[${nodeIndex}].treeId`, "节点引用的追问树不存在。");
+      issueAt(issues, `nodes[${nodeIndex}].treeId`, "节点引用的学习脉络不存在。");
     }
   });
 
-  // ---- 每树根节点与父节点为空约束 ----
+  // ---- 每条学习脉络的根节点与父节点为空约束 ----
   for (const [treeIndex, tree] of data.trees.entries()) {
     const treePath = `trees[${treeIndex}]`;
     const rootLocation = nodeById.get(tree.rootNodeId);
     if (rootLocation === undefined) {
-      issueAt(issues, `${treePath}.rootNodeId`, "追问树的根节点不存在。");
+      issueAt(issues, `${treePath}.rootNodeId`, "学习脉络的根节点不存在。");
       continue;
     }
     const root = rootLocation.item;
@@ -423,7 +423,7 @@ export function validateLearningData(input: unknown): ValidationResult {
       issueAt(
         issues,
         `nodes[${rootLocation.index}].treeId`,
-        "根节点必须属于其追问树。",
+        "根节点必须属于其学习脉络。",
       );
     }
     if (root.parentId !== null) {
@@ -449,7 +449,7 @@ export function validateLearningData(input: unknown): ValidationResult {
       issueAt(
         issues,
         `${treePath}.rootNodeId`,
-        `每棵追问树必须恰好有一个无父节点的根节点，当前有 ${parentless.length} 个。`,
+        `每条学习脉络必须恰好有一个无父节点的根节点，当前有 ${parentless.length} 个。`,
       );
     }
     for (const { node, index } of treeNodes) {
@@ -457,7 +457,7 @@ export function validateLearningData(input: unknown): ValidationResult {
         issueAt(
           issues,
           `nodes[${index}].parentId`,
-          "同一追问树只能有一个根节点。",
+          "同一学习脉络只能有一个根节点。",
         );
       }
     }
@@ -478,7 +478,7 @@ export function validateLearningData(input: unknown): ValidationResult {
         issueAt(issues, `${nodePath}.parentId`, "节点的父节点不存在。");
       } else {
         if (parentLocation.item.treeId !== node.treeId) {
-          issueAt(issues, `${nodePath}.parentId`, "父节点必须位于同一追问树。");
+          issueAt(issues, `${nodePath}.parentId`, "父节点必须位于同一学习脉络。");
         }
         if (parentLocation.item.id === node.id) {
           issueAt(issues, `${nodePath}.parentId`, "节点不能以自身为父节点。");
@@ -545,12 +545,12 @@ export function validateLearningData(input: unknown): ValidationResult {
     } else if (problem === "missing") {
       issueAt(issues, `${nodePath}.parentId`, "节点父链中的父节点不存在。");
     } else if (problem === "cross_tree") {
-      issueAt(issues, `${nodePath}.parentId`, "节点父链跨越了追问树。");
+      issueAt(issues, `${nodePath}.parentId`, "节点父链跨越了学习脉络。");
     } else if (current.id !== tree.rootNodeId) {
       issueAt(
         issues,
         `${nodePath}.parentId`,
-        "节点父链必须终止于本树的根节点。",
+        "节点父链必须终止于本条学习脉络的根节点。",
       );
     }
   }
@@ -600,7 +600,7 @@ export function validateLearningData(input: unknown): ValidationResult {
           issueAt(
             issues,
             `${supplementPath}.sourceNodeId`,
-            "摘要来源节点必须与本节点位于同一追问树。",
+            "摘要来源节点必须与本节点位于同一学习脉络。",
           );
         }
       }

@@ -151,15 +151,16 @@ describe('buildArchive', () => {
     expect(markdown).toContain('# 学习数据导出')
     expect(markdown).toContain(`- 导出时间：${EXPORTED_AT}`)
     expect(markdown).toContain('- 归档格式版本：1')
-    expect(markdown).toContain('### 主题：网络基础')
-    expect(markdown).toContain('#### 追问树：TCP 如何保证可靠传输？')
+    expect(markdown).toContain('## 分类与学习脉络')
+    expect(markdown).toContain('### 分类：网络基础')
+    expect(markdown).toContain('#### 学习脉络：TCP 如何保证可靠传输？')
     expect(markdown).toContain('##### 节点：TCP 如何保证可靠传输？')
     expect(markdown).toContain('TCP 通过序列号与确认应答保证可靠传输。三次握手建立连接。')
     expect(markdown).toContain('**复述记录**')
     expect(markdown).toContain('**补充区（摘要回写）**')
     expect(markdown).toContain('**复习问题**')
     expect(markdown).toContain('图示文字替代：')
-    expect(markdown).toContain('### 未归类')
+    expect(markdown).toContain('### 未分类')
     expect(markdown).toContain('盲测')
     expect(markdown.endsWith('\n')).toBe(true)
   })
@@ -214,7 +215,7 @@ describe('buildArchive', () => {
       reviewRecords: 0,
       blindTests: 0,
     })
-    expect(markdown).toContain('暂无主题与追问树。')
+    expect(markdown).toContain('暂无分类与学习脉络。')
     expect(readArchive(bytes)).toEqual(data)
   })
 
