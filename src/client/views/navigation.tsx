@@ -1,4 +1,4 @@
-import { useId, type ReactElement } from 'react';
+import { useEffect, useId, useState, type ReactElement } from 'react';
 import {
   selectDueQuestions,
   selectUnresolvedNodes,
@@ -12,7 +12,8 @@ import {
   resolveTopicFilter,
   topicFilterValue,
 } from './derive';
-import { HomeIcon } from './icons';
+import { ChevronDownIcon, HomeIcon, TagIcon } from './icons';
+import { InfoTip } from './info-tip';
 import { RootQuestionForm } from './root-question-form';
 import { TopicManager } from './topic-manager';
 
@@ -37,10 +38,46 @@ export function Navigation({
   onNavigate?: () => void;
 }): ReactElement | null {
   const data = state.snapshot?.data;
-  const filterId = useId();
   const importId = useId();
   const composerHeadingId = useId();
   const treeHeadingId = useId();
+  const [openTopicTreeId, setOpenTopicTreeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOpenTopicTreeId(null);
+  }, [state.view]);
+
+  useEffect(() => {
+    if (openTopicTreeId === null) {
+      return;
+    }
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setOpenTopicTreeId(null);
+      }
+    };
+    const closeWhenOutside = (event: MouseEvent | TouchEvent): void => {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        (target.closest('.dsh-learning-nav-tree-topic') !== null ||
+          target.closest('.dsh-learning-topic-options') !== null)
+      ) {
+        return;
+      }
+      setOpenTopicTreeId(null);
+    };
+    document.addEventListener('keydown', closeOnEscape, true);
+    document.addEventListener('mousedown', closeWhenOutside);
+    document.addEventListener('touchstart', closeWhenOutside);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape, true);
+      document.removeEventListener('mousedown', closeWhenOutside);
+      document.removeEventListener('touchstart', closeWhenOutside);
+    };
+  }, [openTopicTreeId]);
 
   if (data === undefined) {
     return null;
@@ -49,6 +86,12 @@ export function Navigation({
   const summaries = buildTreeSummaries(state);
   const resolvedFilter = resolveTopicFilter(state.topicFilter, data.topics);
   const visibleTrees = filterTreeSummaries(summaries, resolvedFilter);
+  const activeFilter = topicFilterValue(resolvedFilter);
+  const filterOptions = [
+    { value: 'all', label: '全部' },
+    { value: 'uncategorized', label: '未归类' },
+    ...data.topics.map((topic) => ({ value: `topic:${topic.id}`, label: topic.name })),
+  ];
   const unresolvedCount = selectUnresolvedNodes(state).length;
   const dueCount = selectDueQuestions(state).length;
 
@@ -132,34 +175,52 @@ export function Navigation({
 
       <section className="dsh-learning-nav-section" aria-labelledby={treeHeadingId}>
         <div className="dsh-learning-nav-section-head">
-          <h3 id={treeHeadingId} className="dsh-learning-nav-heading">
-            追问树
-          </h3>
+          <div className="dsh-learning-heading-row">
+            <h3 id={treeHeadingId} className="dsh-learning-nav-heading">
+              追问树
+            </h3>
+            <InfoTip
+              label="追问树说明"
+              title="追问树说明"
+              triggerTestId="tree-info-button"
+              panelTestId="tree-info-panel"
+              panelClassName="dsh-learning-home-info"
+            >
+              <p className="dsh-learning-info-text">
+                追问树从一个根问题出发，连同它的所有追问分支组成完整的学习脉络。每个节点是一问一答。
+              </p>
+              <p className="dsh-learning-info-text">
+                未解问题指树中尚未理解的节点。复习问题由节点生成，到期后进入复习中心，也可用于盲测。
+              </p>
+            </InfoTip>
+          </div>
           <span className="dsh-learning-tree-count-hint" data-testid="tree-list-count">
             显示 {visibleTrees.length} / {summaries.length} 棵
           </span>
         </div>
-        <div className="dsh-learning-filter">
-          <label className="dsh-learning-visually-hidden" htmlFor={filterId}>
-            主题筛选
-          </label>
-          <select
-            id={filterId}
-            className="dsh-learning-select"
-            value={topicFilterValue(resolvedFilter)}
-            data-testid="topic-filter"
-            onChange={(event) =>
-              actions.setTopicFilter(parseTopicFilterValue(event.target.value))
-            }
-          >
-            <option value="all">全部主题</option>
-            <option value="uncategorized">未归类</option>
-            {data.topics.map((topic) => (
-              <option key={topic.id} value={`topic:${topic.id}`}>
-                {topic.name}
-              </option>
-            ))}
-          </select>
+        <div
+          className="dsh-learning-topic-filter"
+          role="group"
+          aria-label="按主题筛选追问树"
+          data-testid="topic-filter"
+        >
+          <span className="dsh-learning-topic-filter-label">主题</span>
+          {filterOptions.map((option) => {
+            const selected = activeFilter === option.value;
+            const key = option.value.replace(/^topic:/, '');
+            return (
+              <button
+                key={option.value}
+                type="button"
+                className="dsh-learning-filter-chip"
+                aria-pressed={selected}
+                data-testid={`topic-filter-${key}`}
+                onClick={() => actions.setTopicFilter(parseTopicFilterValue(option.value))}
+              >
+                {option.label}
+              </button>
+            );
+          })}
         </div>
         {visibleTrees.length === 0 ? (
           <p className="dsh-learning-empty dsh-learning-empty-small" data-testid="tree-list-empty">
@@ -207,27 +268,65 @@ export function Navigation({
                       </span>
                     </p>
                     <div className="dsh-learning-nav-tree-topic">
-                      <select
-                        className="dsh-learning-select dsh-learning-select-small"
-                        aria-label={`主题归类：${rootQuestion}`}
+                      <button
+                        type="button"
+                        className="dsh-learning-topic-trigger"
+                        aria-label={`设置主题归类：${rootQuestion}`}
+                        aria-expanded={openTopicTreeId === tree.id}
+                        aria-controls={`tree-topic-menu-${tree.id}`}
                         title="设置主题归类"
-                        value={tree.topicId ?? ''}
                         disabled={writesBlocked}
-                        data-testid={`tree-topic-select-${tree.id}`}
-                        onChange={(event) => {
-                          const value = event.target.value;
-                          void actions.assignTreeTopic(tree.id, value === '' ? null : value);
-                        }}
+                        data-testid={`tree-topic-button-${tree.id}`}
+                        onClick={() =>
+                          setOpenTopicTreeId((current) =>
+                            current === tree.id ? null : tree.id,
+                          )
+                        }
                       >
-                        <option value="">未归类</option>
-                        {data.topics.map((topic) => (
-                          <option key={topic.id} value={topic.id}>
-                            {topic.name}
-                          </option>
-                        ))}
-                      </select>
+                        <TagIcon />
+                        <span>
+                          {data.topics.find((topic) => topic.id === tree.topicId)?.name ??
+                            '未归类'}
+                        </span>
+                        <ChevronDownIcon />
+                      </button>
                     </div>
                   </div>
+                  {openTopicTreeId === tree.id ? (
+                    <div
+                      id={`tree-topic-menu-${tree.id}`}
+                      className="dsh-learning-topic-options"
+                      role="group"
+                      aria-label={`设置主题归类：${rootQuestion}`}
+                      data-testid={`tree-topic-menu-${tree.id}`}
+                    >
+                      {[{ id: '', name: '未归类' }, ...data.topics].map((topic) => {
+                        const selected =
+                          topic.id === '' ? tree.topicId === null : tree.topicId === topic.id;
+                        return (
+                          <button
+                            key={topic.id === '' ? '__none__' : topic.id}
+                            type="button"
+                            className="dsh-learning-topic-option"
+                            aria-pressed={selected}
+                            disabled={writesBlocked}
+                            data-testid={`tree-topic-option-${tree.id}-${
+                              topic.id === '' ? 'uncategorized' : topic.id
+                            }`}
+                            onClick={() => {
+                              setOpenTopicTreeId(null);
+                              void actions.assignTreeTopic(
+                                tree.id,
+                                topic.id === '' ? null : topic.id,
+                              );
+                            }}
+                          >
+                            {topic.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}

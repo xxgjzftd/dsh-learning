@@ -16,7 +16,6 @@ import { createSystemHost } from './support/fake-host'
 import { createMemoryLastViewedStore } from '../../src/client/storage'
 import { installConsoleGuard } from './support/console'
 import {
-  chooseOption,
   clickTestId,
   closePage,
   openPage,
@@ -236,13 +235,13 @@ describe('S-026 关闭学习视图、重启 DSH 后全部数据保留', () => {
         screen.getByTestId('tree-list').querySelectorAll<HTMLElement>('[data-testid^="tree-item-"]'),
       ).map((item) => item.getAttribute('data-testid')?.replace('tree-item-', '') ?? '')
     await clickTestId('nav-overview')
-    await chooseOption(screen.getByTestId('topic-filter'), 'topic:topic-net')
+    await clickTestId('topic-filter-topic-net')
     expect(treeIds()).toEqual(['tree-1'])
-    await chooseOption(screen.getByTestId('topic-filter'), 'topic:topic-db')
+    await clickTestId('topic-filter-topic-db')
     expect(treeIds()).toEqual(['tree-2'])
-    await chooseOption(screen.getByTestId('topic-filter'), 'uncategorized')
+    await clickTestId('topic-filter-uncategorized')
     expect(treeIds()).toEqual(['tree-3'])
-    await chooseOption(screen.getByTestId('topic-filter'), 'all')
+    await clickTestId('topic-filter-all')
     expect(treeIds()).toEqual(['tree-1', 'tree-2', 'tree-3'])
     await clickTestId('tree-open-tree-1')
     expectCNodeDetails()

@@ -94,6 +94,9 @@ export function OverviewView({
             </dd>
           </div>
         </dl>
+        <p className="dsh-learning-info-text">
+          未解问题指尚未理解的节点；复习问题由节点生成，用于到期复习与盲测。
+        </p>
         <p className="dsh-learning-info-empty" data-testid="overview-empty" hidden={hasAnyData}>
           还没有学习记录。
         </p>

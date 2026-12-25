@@ -12,7 +12,6 @@ import { createSystemHost } from './support/fake-host'
 import { installConsoleGuard } from './support/console'
 import {
   actAndWait,
-  chooseOption,
   click,
   clickTestId,
   openPage,
@@ -367,9 +366,9 @@ describe('S-031 导航与列表查看不调用 AI 且保留追问输入', () => 
     await clickTestId('nav-due')
     expect(screen.getByTestId('due-list').querySelectorAll('li')).toHaveLength(1)
     await clickTestId('nav-overview')
-    await chooseOption(screen.getByTestId('topic-filter'), 'uncategorized')
+    await clickTestId('topic-filter-uncategorized')
     expect(screen.getByTestId('tree-list-empty')).toBeTruthy()
-    await chooseOption(screen.getByTestId('topic-filter'), 'all')
+    await clickTestId('topic-filter-all')
     expect(screen.getByTestId('tree-list').querySelectorAll('li')).toHaveLength(1)
 
     await clickTestId('tree-open-tree-1')

@@ -89,7 +89,7 @@ export function LearningPage(props: LearningPageProps): ReactElement {
   let focusedInfoLabel = '到期复习说明';
   if (state.view === 'blind-select') {
     focusedInfo =
-      '从复习队列选择 3 至 5 道题；盲测只显示问题与进度，不显示答案、解释、图示与来源，也不改变到期日与理解状态。';
+      '从复习队列选择 3 至 5 道复习问题；盲测只显示问题与进度，不显示答案、解释、图示与来源，也不改变到期日与理解状态。';
     focusedInfoLabel = '盲测选题说明';
   } else if (state.view === 'blind-session') {
     focusedInfo =

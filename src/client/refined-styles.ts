@@ -5341,4 +5341,120 @@ body[data-ds-dark-theme] .dsh-learning-dialog-overlay {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ------------------------------------------------------------------------- */
+/* 目录：主题筛选与追问树归类                                                */
+/* ------------------------------------------------------------------------- */
+
+.dsh-learning-topic-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dsh-learning-topic-filter-label {
+  margin-right: 2px;
+  color: var(--dsh-learning-fg-subtle);
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+.dsh-learning-filter-chip,
+.dsh-learning-topic-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.dsh-learning-filter-chip:hover,
+.dsh-learning-topic-option:hover {
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-filter-chip[aria-pressed='true'],
+.dsh-learning-topic-option[aria-pressed='true'] {
+  border-color: var(--dsh-learning-border-soft);
+  background: var(--dsh-learning-soft-2);
+  color: var(--dsh-learning-fg);
+  font-weight: 550;
+}
+
+.dsh-learning-filter-chip:focus-visible,
+.dsh-learning-topic-option:focus-visible,
+.dsh-learning-topic-trigger:focus-visible {
+  outline: 2px solid var(--dsh-learning-accent);
+  outline-offset: 1px;
+}
+
+.dsh-learning-filter-chip:disabled,
+.dsh-learning-topic-option:disabled,
+.dsh-learning-topic-trigger:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.dsh-learning-nav-tree-topic {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dsh-learning-nav-tree-topic::after {
+  display: none;
+  content: none;
+}
+
+.dsh-learning-topic-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.dsh-learning-topic-trigger svg {
+  flex: 0 0 auto;
+  color: var(--dsh-learning-fg-subtle);
+}
+
+.dsh-learning-topic-trigger:hover,
+.dsh-learning-topic-trigger[aria-expanded='true'] {
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-topic-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 6px;
+  border: 1px solid var(--dsh-learning-border-soft);
+  border-radius: 9px;
+  background: var(--dsh-learning-soft);
+}
 `;

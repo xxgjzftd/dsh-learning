@@ -174,3 +174,49 @@ export function HomeIcon({ className }: IconProps): ReactElement {
     </svg>
   );
 }
+
+/** 主题标签图标。 */
+export function TagIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      width="12"
+      height="12"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M3.4 10.6V4.4a.9.9 0 0 1 .9-.9h6.2l6.1 6.1a1 1 0 0 1 0 1.4l-4.7 4.7a1 1 0 0 1-1.4 0l-6.1-6.1Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <circle cx="7" cy="7" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** 向下箭头：展开或关闭主题菜单。 */
+export function ChevronDownIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      width="11"
+      height="11"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="m5.2 7.8 4.8 4.6 4.8-4.6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

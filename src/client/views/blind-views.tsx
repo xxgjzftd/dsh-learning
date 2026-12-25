@@ -41,7 +41,7 @@ export function BlindSelectView({
     <section className="dsh-learning-view" data-testid="blind-select-view">
       <div className="dsh-learning-view-head">
         <h2 id={headingId} className="dsh-learning-view-title">
-          盲测选题
+          选择盲测复习问题
         </h2>
       </div>
 
@@ -51,7 +51,7 @@ export function BlindSelectView({
         aria-live="polite"
         data-testid="blind-selection-count"
       >
-        已选择 {count} 道，须选择 3 至 5 道。
+        已选择 {count} 道复习问题，须选择 3 至 5 道。
       </p>
       {error === null ? null : (
         <p
@@ -66,7 +66,7 @@ export function BlindSelectView({
 
       {candidates.length === 0 ? (
         <div className="dsh-learning-empty-card" data-testid="blind-select-empty">
-          <p>复习队列为空，暂时没有可以用于盲测的问题。</p>
+          <p>复习队列为空，暂时没有可用于盲测的复习问题。</p>
         </div>
       ) : (
         <ul className="dsh-learning-blind-candidates" data-testid="blind-select-list">
@@ -97,7 +97,7 @@ export function BlindSelectView({
                 </p>
                 {limitHint ? (
                   <p className="dsh-learning-hint">
-                    已选满 5 道。取消其他题目后才能加入这道题。
+                    已选满 5 道复习问题。取消一道后才能加入。
                   </p>
                 ) : null}
               </li>
