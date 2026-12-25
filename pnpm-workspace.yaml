@@ -1,0 +1,13 @@
+packages:
+  - .
+
+allowBuilds:
+  esbuild: true
+  # Test-only dependencies whose prebuilt artifacts are present or not needed on Windows:
+  # node-pty ships win32-x64 prebuilds, koffi is not exercised by the contract setup,
+  # protobufjs only generates optional reflection files, and the subprocess helper
+  # postinstall only restores a POSIX execute bit.
+  '@deepseek-ai/dsh-subprocess-local': false
+  koffi: false
+  node-pty: false
+  protobufjs: false

@@ -1,0 +1,101 @@
+{
+  "name": "@local/dsh-learning",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSH 插件：可回溯的追问式学习、图示、复述与间隔复习。",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.js.map",
+    "client.js",
+    "client.js.map",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "src",
+    "docs",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5",
+    "node": ">=24.22.3"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "verify": "pnpm build && pnpm check",
+    "lint": "tsc --noEmit -p tsconfig.json && oxlint src tests scripts",
+    "test:unit": "vitest run --config vitest.config.ts",
+    "test:system": "vitest run --config vitest.system.config.ts",
+    "test:contract": "vitest run --config vitest.contract.config.ts",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.mjs\" \"*.{json,ts,yml}\" \"docs/**/*.md\""
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-agent": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-session": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-session-data": "0.3.0-rc.5",
+    "@deepseek-ai/schemastery": "3.20.1",
+    "zod": "4.6.6"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "3.1.5",
+    "fflate": "0.8.2",
+    "mdast-util-to-string": "4.0.0",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/cordis-plugin-group": "1.2.1",
+    "@deepseek-ai/cordis-plugin-loader": "1.2.1",
+    "@deepseek-ai/dsh-agent": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-agent-loop-testkit": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-agent-preset": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-base": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-brand": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-latest-reminder": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-persona": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-session": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-session-data": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-time-context": "0.3.0-rc.5",
+    "@deepseek-ai/schemastery": "3.20.1",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "oxlint": "1.99.0",
+    "prettier": "^3.0.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "vitest": "4.1.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.6"
+  }
+}
