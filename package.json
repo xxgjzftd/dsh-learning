@@ -6,16 +6,17 @@
   "type": "module",
   "exports": {
     ".": "./index.js",
-    "./client": "./client.js",
+    "./client": "./dist/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
-    "index.js.map",
-    "client.js",
-    "client.js.map",
+    "dist/index.js",
+    "dist/index.js.map",
+    "dist/client.js",
+    "dist/client.js.map",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",

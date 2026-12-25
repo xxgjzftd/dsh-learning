@@ -46,10 +46,10 @@ if (manifestText !== undefined) {
 }
 if (!isRecord(manifest)) manifest = {}
 
-const host = (await readText('index.js')) ?? ''
-const client = (await readText('client.js')) ?? ''
-const clientMapText = (await readText('client.js.map')) ?? ''
-const hostMapText = (await readText('index.js.map')) ?? ''
+const host = (await readText('dist/index.js')) ?? ''
+const client = (await readText('dist/client.js')) ?? ''
+const clientMapText = (await readText('dist/client.js.map')) ?? ''
+const hostMapText = (await readText('dist/index.js.map')) ?? ''
 const patchText = (await readText('cordis.patch.yml')) ?? ''
 const enLocaleText = (await readText('locale/en.json')) ?? ''
 const zhLocaleText = (await readText('locale/zh.json')) ?? ''
@@ -67,7 +67,7 @@ check(
   'engines.dsh must target DSH 0.3.x',
 )
 check(manifest.exports?.['.'] === './index.js', 'exports "." must point to ./index.js')
-check(manifest.exports?.['./client'] === './client.js', 'exports "./client" must point to ./client.js')
+check(manifest.exports?.['./client'] === './dist/client.js', 'exports "./client" must point to ./dist/client.js')
 check(manifest.exports?.['./icon'] === './icon.svg', 'exports "./icon" must point to ./icon.svg')
 check(
   manifest.exports?.['./locale/*.json'] === './locale/*.json',
@@ -78,9 +78,10 @@ check(manifest.exports?.['./package.json'] === './package.json', 'exports "./pac
 const packageFiles = new Set(Array.isArray(manifest.files) ? manifest.files : [])
 for (const file of [
   'index.js',
-  'index.js.map',
-  'client.js',
-  'client.js.map',
+  'dist/index.js',
+  'dist/index.js.map',
+  'dist/client.js',
+  'dist/client.js.map',
   'cordis.patch.yml',
   'locale/*.json',
   'icon.svg',
@@ -328,11 +329,11 @@ function checkSourceMap(label, mapText, code, { source, probes }) {
   }
 }
 
-checkSourceMap('client.js.map', clientMapText, client, {
+checkSourceMap('dist/client.js.map', clientMapText, client, {
   source: 'src/client/index.tsx',
   probes: clientMapProbes,
 })
-checkSourceMap('index.js.map', hostMapText, host, { source: 'src/host/index.ts' })
+checkSourceMap('dist/index.js.map', hostMapText, host, { source: 'src/host/index.ts' })
 
 // Both shipped locale files keep Chinese metadata because the product UI is Chinese only.
 function checkLocale(file, text) {

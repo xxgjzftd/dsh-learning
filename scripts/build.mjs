@@ -1,15 +1,22 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const distDir = path.join(root, 'dist')
 const require = createRequire(import.meta.url)
+await mkdir(distDir, { recursive: true })
+// 清理旧版位于仓库根目录的构建产物，避免与 dist/ 并存造成加载歧义。
+// 根目录 index.js 是 DSH 加载器要求的源码入口，不在此列。
+for (const legacy of ['index.js.map', 'client.js', 'client.js.map']) {
+  await rm(path.join(root, legacy), { force: true })
+}
 await build({
   absWorkingDir: root,
   entryPoints: ['src/host/index.ts'],
-  outfile: 'index.js',
+  outfile: 'dist/index.js',
   bundle: true,
   platform: 'node',
   format: 'esm',
@@ -22,7 +29,7 @@ await build({
 const clientResult = await build({
   absWorkingDir: root,
   entryPoints: ['src/client/index.tsx'],
-  outfile: 'client.js',
+  outfile: 'dist/client.js',
   bundle: true,
   platform: 'browser',
   format: 'cjs',
@@ -57,8 +64,8 @@ const clientMap = clientResult.outputFiles.find(file => file.path.endsWith('clie
 if (clientMap === undefined) throw new Error('client build produced no source map')
 // esbuild includes the banner and footer lines in the generated map, so the
 // written client.js and client.js.map share the same line/column coordinates.
-await writeFile(path.join(root, 'client.js'), clientCode, 'utf8')
-await writeFile(path.join(root, 'client.js.map'), clientMap.text, 'utf8')
+await writeFile(path.join(distDir, 'client.js'), clientCode, 'utf8')
+await writeFile(path.join(distDir, 'client.js.map'), clientMap.text, 'utf8')
 
 const packageJson = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
 if (packageJson.dsh?.client === undefined) throw new Error('package.json is missing dsh.client')

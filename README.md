@@ -17,7 +17,7 @@
 
 | 命令 | 用途 |
 | --- | --- |
-| `pnpm build` | 构建 `index.js`、`client.js` 与对应 source map |
+| `pnpm build` | 构建 `dist/index.js`、`dist/client.js` 与对应 source map |
 | `pnpm check` | 校验 Host 导出、Client 入口与 source map、locale、依赖、图标与预设配置 |
 | `pnpm verify` | 执行 `pnpm build` 与 `pnpm check` |
 | `pnpm lint` | 执行 TypeScript 与 Oxlint 检查 |
@@ -26,12 +26,12 @@
 | `pnpm test:contract` | 回答 Agent 的 DSH 运行时契约测试 |
 | `pnpm format` | 格式化源码、脚本、配置与 docs 文档 |
 
-构建产物 `index.js`、`index.js.map`、`client.js` 与 `client.js.map` 不入库，由 `pnpm build` 生成。克隆仓库后先执行 `pnpm install` 与 `pnpm verify`，再加载到 DSH。
+构建产物位于 `dist/`，包括 `dist/index.js`、`dist/index.js.map`、`dist/client.js` 与 `dist/client.js.map`，不入库，由 `pnpm build` 生成。根目录 `index.js` 是 DSH 插件加载器要求的源码入口，只负责转导出 `dist/index.js`。克隆仓库后先执行 `pnpm install` 与 `pnpm verify`，再加载到 DSH。
 
 ### 开发流程
 
 - Host 改动（`src/host/**`、包清单与 `cordis.patch.yml`）需要重新组合插件行或重启 DSH 后生效，`src/host/**` 改动先执行 `pnpm build`。
-- Client 改动（`src/client/**`）执行 `pnpm build` 后，已打开的 DSH Web 页面可由 Client HMR 重载 `client.js`，无需重启 Host。重载会重置插件内的 React 状态。仓库不提供文件监听或根 HMR 配置，每次修改后需手动执行 `pnpm build`。
+- Client 改动（`src/client/**`）执行 `pnpm build` 后，已打开的 DSH Web 页面可由 Client HMR 重载 `dist/client.js`，无需重启 Host。重载会重置插件内的 React 状态。仓库不提供文件监听或根 HMR 配置，每次修改后需手动执行 `pnpm build`。
 
 使用 DSH 的插件管理安装本目录后，插件随包提供 `learning-answer` 回答预设。界面语言固定为中文，`locale/en.json` 与 `locale/zh.json` 均提供中文元数据，使任意 DSH 界面语言下的入口保持中文。
 

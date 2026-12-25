@@ -32,7 +32,7 @@
 
 | 命令 | 用途 |
 | --- | --- |
-| `pnpm build` | 构建 Host 入口 `index.js` 与 Client 入口 `client.js` |
+| `pnpm build` | 构建 Host 入口 `dist/index.js` 与 Client 入口 `dist/client.js` |
 | `pnpm check` | 校验 Host 导出、Client 入口与 source map、locale、依赖、图标与预设配置 |
 | `pnpm verify` | 执行 `pnpm build` 与 `pnpm check` |
 | `pnpm lint` | 静态检查（Oxlint 与 TypeScript 类型检查） |
@@ -41,7 +41,7 @@
 | `pnpm test:contract` | 回答 Agent 的 DSH 运行时契约测试 |
 | `pnpm format` | 格式化 |
 
-构建产物 `index.js`、`index.js.map`、`client.js` 与 `client.js.map` 不入库，由 `pnpm build` 生成。克隆仓库后先执行 `pnpm install` 与 `pnpm verify`。
+构建产物位于 `dist/`，包括 `dist/index.js`、`dist/index.js.map`、`dist/client.js` 与 `dist/client.js.map`，不入库，由 `pnpm build` 生成。根目录 `index.js` 是 DSH 加载器要求的源码入口，只转导出 `dist/index.js`。克隆仓库后先执行 `pnpm install` 与 `pnpm verify`。
 
 ## 提交规范
 

@@ -3,8 +3,5 @@ node_modules/
 coverage/
 *.log
 
-# 构建产物由 pnpm build 生成，不入库
-/index.js
-/index.js.map
-/client.js
-/client.js.map
+# 构建产物由 pnpm build 生成到 dist/，不入库
+/dist/
