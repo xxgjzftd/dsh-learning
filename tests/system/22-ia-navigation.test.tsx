@@ -56,7 +56,9 @@ const LEGACY_TERMS = ['追问树', '主题', '未归类', '复习中心', '复�
 /** 新 IA 任一页面都不应以可见文本、aria-label、title 或 placeholder 显示旧称。 */
 function expectNoLegacyTerms(): void {
   const root = screen.getByTestId('learning-page')
-  const text = root.textContent ?? ''
+  const visible = root.cloneNode(true) as HTMLElement
+  visible.querySelectorAll('style, script').forEach((element) => element.remove())
+  const text = visible.textContent ?? ''
   const attributes = Array.from(root.querySelectorAll<HTMLElement>('[aria-label], [title], [placeholder]'))
     .map((element) =>
       [

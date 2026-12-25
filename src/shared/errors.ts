@@ -42,7 +42,7 @@ export interface ErrorDetails {
 }
 
 /** 接口错误响应中的错误体。 */
-export interface ApiErrorBody {
+interface ApiErrorBody {
   code: ErrorCode;
   message: string;
   retryable: boolean;
@@ -50,7 +50,7 @@ export interface ApiErrorBody {
 }
 
 /** 接口失败响应。 */
-export interface ApiFailure {
+interface ApiFailure {
   ok: false;
   error: ApiErrorBody;
 }

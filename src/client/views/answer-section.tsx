@@ -268,7 +268,6 @@ export function AnswerSection({
         {isHistorical ? (
           <InfoTip
             label="历史回答说明"
-            title="历史回答说明"
             triggerTestId="answer-historical-info"
             panelTestId="answer-historical-hint"
           >
@@ -372,7 +371,6 @@ export function AnswerSection({
             </button>
             <InfoTip
               label="回答操作说明"
-              title="回答操作说明"
               align="end"
               className="dsh-learning-toolbar-infotip"
               triggerTestId="answer-help-button"
@@ -551,5 +549,3 @@ export function AnswerSection({
     </section>
   );
 }
-
-export default AnswerSection;

@@ -40,7 +40,7 @@ export interface AnswerAgentRunner {
 }
 
 /** AnswerAgent 构造选项。 */
-export interface AnswerAgentOptions {
+interface AnswerAgentOptions {
   /** 回答运行时。生产使用 `DshAgentRuntime`，自动测试可注入确定性替身。 */
   runtime: AgentRuntime;
   /** 回答总时限，默认 120000，允许 10000 至 600000 的整数。 */

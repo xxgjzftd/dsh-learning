@@ -64,7 +64,7 @@ export interface GenerationServiceOptions {
 }
 
 /** Host 生成服务公开接口。 */
-export interface GenerationServiceContract {
+interface GenerationServiceContract {
   generate(request: GenerateRequest, signal?: AbortSignal): Promise<GenerateData>;
   dispose(): Promise<void>;
 }

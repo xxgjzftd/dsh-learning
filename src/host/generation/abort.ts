@@ -22,7 +22,7 @@ export function throwIfRunAborted(signal: AbortSignal): void {
 }
 
 /** 组合后的中止信号及其监听器释放函数。 */
-export interface CombinedAbortSignal {
+interface CombinedAbortSignal {
   readonly signal: AbortSignal;
   dispose(): void;
 }

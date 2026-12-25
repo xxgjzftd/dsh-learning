@@ -333,5 +333,3 @@ export function TopicManager({
     </div>
   );
 }
-
-export default TopicManager;

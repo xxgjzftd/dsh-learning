@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,11 +8,31 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = path.join(root, 'dist')
 const require = createRequire(import.meta.url)
 await mkdir(distDir, { recursive: true })
-// 清理旧版位于仓库根目录的构建产物，避免与 dist/ 并存造成加载歧义。
-// 根目录 index.js 是 DSH 加载器要求的源码入口，不在此列。
-for (const legacy of ['index.js.map', 'client.js', 'client.js.map']) {
-  await rm(path.join(root, legacy), { force: true })
+
+// 样式源码是真实 .css 文件，构建时通过 ?raw 作为文本模块读取并随 Client 打包。
+const rawCssPlugin = {
+  name: 'raw-css',
+  setup(pluginBuild) {
+    pluginBuild.onResolve({ filter: /\.css\?raw$/ }, (args) => {
+      const relativePath = args.path.slice(0, -'?raw'.length)
+      const absolutePath = path.resolve(args.resolveDir, relativePath)
+      return {
+        path: path.relative(root, absolutePath).split(path.sep).join('/'),
+        namespace: 'raw-css',
+      }
+    })
+    pluginBuild.onLoad({ filter: /.*/, namespace: 'raw-css' }, async (args) => {
+      const absolutePath = path.resolve(root, args.path)
+      const css = await readFile(absolutePath, 'utf8')
+      return {
+        contents: `export default ${JSON.stringify(css)}`,
+        loader: 'js',
+        watchFiles: [absolutePath],
+      }
+    })
+  },
 }
+
 await build({
   absWorkingDir: root,
   entryPoints: ['src/host/index.ts'],
@@ -35,6 +55,7 @@ const clientResult = await build({
   format: 'cjs',
   target: 'es2022',
   jsx: 'automatic',
+  plugins: [rawCssPlugin],
   write: false,
   external: ['react', 'react/jsx-runtime'],
   sourcemap: 'external',

@@ -10,7 +10,7 @@ import { DIAGRAM_KINDS } from "./constants";
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number];
 
 /** 五类图示共有的标题、说明与逐字引文。 */
-export interface DiagramSpecBase {
+interface DiagramSpecBase {
   kind: DiagramKind;
   title: string;
   description: string;
@@ -19,7 +19,7 @@ export interface DiagramSpecBase {
 }
 
 /** 对比表行。`cells` 与 `columns` 等长。 */
-export interface ComparisonDiagramRow {
+interface ComparisonDiagramRow {
   /** 行标题。 */
   label: string;
   /** 按列顺序排列的单元格文本。 */
@@ -36,13 +36,13 @@ export interface ComparisonDiagramSpec extends DiagramSpecBase {
 }
 
 /** 流程图节点。 */
-export interface FlowDiagramNode {
+interface FlowDiagramNode {
   id: string;
   label: string;
 }
 
 /** 流程图连线。`label` 可省略。提供时必须非空。 */
-export interface FlowDiagramEdge {
+interface FlowDiagramEdge {
   id: string;
   from: string;
   to: string;
@@ -59,13 +59,13 @@ export interface FlowDiagramSpec extends DiagramSpecBase {
 }
 
 /** 状态机状态。 */
-export interface StateMachineState {
+interface StateMachineState {
   id: string;
   label: string;
 }
 
 /** 状态机迁移。标签必填。 */
-export interface StateMachineTransition {
+interface StateMachineTransition {
   id: string;
   from: string;
   to: string;
@@ -83,13 +83,13 @@ export interface StateMachineDiagramSpec extends DiagramSpecBase {
 }
 
 /** 时序图参与者。 */
-export interface SequenceParticipant {
+interface SequenceParticipant {
   id: string;
   label: string;
 }
 
 /** 时序图消息。数组顺序即消息顺序。标签必填。 */
-export interface SequenceMessage {
+interface SequenceMessage {
   id: string;
   from: string;
   to: string;
@@ -104,13 +104,13 @@ export interface SequenceDiagramSpec extends DiagramSpecBase {
 }
 
 /** 概念关系图节点。 */
-export interface ConceptMapNode {
+interface ConceptMapNode {
   id: string;
   label: string;
 }
 
 /** 概念关系图关系。标签必填。 */
-export interface ConceptMapRelation {
+interface ConceptMapRelation {
   id: string;
   from: string;
   to: string;
@@ -133,7 +133,7 @@ export type DiagramSpec =
   | ConceptMapDiagramSpec;
 
 /** 图示文本的字段路径与值。路径不含 `spec.` 前缀。 */
-export interface DiagramTextEntry {
+interface DiagramTextEntry {
   path: string;
   text: string;
 }

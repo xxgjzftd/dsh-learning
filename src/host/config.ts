@@ -43,7 +43,7 @@ export const Config: z<Config> = z.object({
 export const DEFAULT_ANSWER_AGENT_TIMEOUT_MS = ANSWER_AGENT_TIMEOUT_DEFAULT_MS;
 
 /** 规范化后的 Host 插件配置。 */
-export interface ResolvedConfig {
+interface ResolvedConfig {
   /** 回答 Agent 的总时限，单位为毫秒。 */
   answerAgentTimeoutMs: number;
 }

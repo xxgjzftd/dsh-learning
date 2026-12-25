@@ -1,0 +1,204 @@
+/**
+ * 分类页与分类管理：新建、重命名、删除确认及只读的未分类行。
+ */
+
+.dsh-learning-topic-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dsh-learning-topic-create {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dsh-learning-topic-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 1px 0 2px;
+}
+
+.dsh-learning-topic-create .dsh-learning-input {
+  flex: 1 1 7rem;
+  width: auto;
+  font-size: 0.82rem;
+}
+
+.dsh-learning-topic-rename .dsh-learning-input {
+  flex: 1 1 7rem;
+  width: auto;
+  font-size: 0.84rem;
+}
+
+.dsh-learning-topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  margin-top: 0;
+}
+
+.dsh-learning-topic-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  border-radius: 0;
+  background: transparent;
+  gap: 10px;
+  padding: 12px 2px;
+}
+
+.dsh-learning-topic-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 34px;
+}
+
+.dsh-learning-topic-name {
+  flex: 1 1 5rem;
+  min-width: 0;
+  color: var(--dsh-learning-fg);
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.dsh-learning-topic-row .dsh-learning-button-small {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--dsh-learning-fg-muted);
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+
+.dsh-learning-topic-row .dsh-learning-button-small:hover:not(:disabled) {
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-delete-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid
+    color-mix(in srgb, var(--dsh-learning-danger) 26%, transparent);
+  border-radius: 10px;
+  background: var(--dsh-learning-danger-soft);
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
+.dsh-learning-delete-confirm p {
+  margin: 0;
+}
+
+.dsh-learning-topics-view {
+  max-width: 760px;
+}
+
+.dsh-learning-topics-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 18px 4px;
+  border: 1px solid var(--dsh-learning-border-soft);
+  border-radius: 14px;
+  background: var(--dsh-learning-surface);
+  box-shadow: 0 1px 2px rgba(15, 17, 21, 0.03);
+}
+
+.dsh-learning-topics-panel .dsh-learning-topic-manager {
+  gap: 14px;
+}
+
+.dsh-learning-topics-panel .dsh-learning-topic-create {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--dsh-learning-hairline);
+}
+
+.dsh-learning-topics-panel .dsh-learning-topic-create .dsh-learning-inline-row {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.dsh-learning-topics-panel .dsh-learning-topic-create .dsh-learning-input {
+  font-size: 0.84rem;
+}
+
+.dsh-learning-topics-panel .dsh-learning-topic-create .dsh-learning-button {
+  flex: 0 0 auto;
+}
+
+.dsh-learning-topic-item:first-child {
+  border-top: 0;
+}
+
+.dsh-learning-topic-tree-count {
+  margin-right: 2px;
+  color: var(--dsh-learning-fg-subtle);
+  font-size: 0.73rem;
+  line-height: 1.6;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-learning-topic-rename .dsh-learning-field-label {
+  margin-bottom: 5px;
+}
+
+.dsh-learning-topic-manager > .dsh-learning-empty {
+  padding: 6px 2px 14px;
+}
+
+.dsh-learning-topics-panel .dsh-learning-delete-confirm {
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+
+.dsh-learning-topics-panel
+  .dsh-learning-delete-confirm
+  .dsh-learning-inline-row {
+  justify-content: flex-end;
+}
+
+.dsh-learning-topics-fixed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 2px;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-topics-fixed-name {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.dsh-learning-topics-fixed-count {
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-learning-topics-fixed .dsh-learning-badge {
+  margin-left: auto;
+  padding: 1px 8px;
+  font-size: 0.68rem;
+}

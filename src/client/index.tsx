@@ -7,7 +7,7 @@ import {
 } from './contracts';
 import { LearningController, createLearningController } from './controller';
 import { learningLocale } from './locale';
-import { LearningPage } from './views';
+import { LearningPage } from './views/learning-page';
 
 /**
  * 学习插件 Client 入口。
@@ -18,7 +18,7 @@ import { LearningPage } from './views';
  */
 
 /** 客户端服务所需的 Cordis 上下文最小形状。 */
-export interface LearningClientContext {
+interface LearningClientContext {
   locale: {
     register(
       namespace: string,
@@ -48,7 +48,7 @@ interface SlotRegistrationOptions {
 }
 
 /** 侧栏学习入口的图标，使用当前文字颜色。 */
-export function LearningPanelIcon({
+function LearningPanelIcon({
   size = 18,
   active = false,
 }: {

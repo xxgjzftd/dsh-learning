@@ -45,7 +45,6 @@ export function OverviewView({
   const overviewInfo = (
     <InfoTip
       label="学习说明与概况"
-      title="学习说明与概况"
       triggerClassName="dsh-learning-composer-info"
       panelClassName="dsh-learning-home-info"
       panelTestId="home-info-panel"

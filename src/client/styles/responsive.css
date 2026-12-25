@@ -1,0 +1,386 @@
+/**
+ * 响应式规则与动效偏好。
+ *
+ * 媒体查询集中在此，按断点从宽到窄排列；窄屏只调整布局与换行，不整体缩小正文。
+ */
+
+@media (max-width: 900px) {
+  .dsh-learning-node-question {
+    font-size: 1.55rem;
+  }
+
+  .dsh-learning-home-secondary {
+    margin-top: 22px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dsh-learning-topbar {
+    padding: 8px 16px;
+  }
+
+  .dsh-learning-main {
+    padding: 20px 18px 48px;
+  }
+
+  .dsh-learning-main-focus {
+    padding-top: 20px;
+  }
+
+  .dsh-learning-banner-stack {
+    padding: 0 18px;
+  }
+
+  .dsh-learning-overview {
+    padding-top: clamp(40px, 10vh, 84px);
+  }
+
+  .dsh-learning-view-title {
+    font-size: 1.3rem;
+  }
+
+  .dsh-learning-review-question {
+    font-size: 1.4rem;
+  }
+
+  .dsh-learning-rating-options {
+    grid-template-columns: 1fr;
+  }
+
+  .dsh-learning-rating-hint {
+    flex-basis: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .dsh-learning-followup-editor {
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+
+  .dsh-learning-draft {
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+
+  .dsh-learning-retell {
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+
+  .dsh-learning-review-form {
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+
+  .dsh-learning-dialog {
+    max-height: calc(100vh - 28px);
+    padding: 18px 14px;
+    border-radius: 14px;
+  }
+
+  .dsh-learning-topbar-button {
+    font-size: 0.74rem;
+  }
+
+  .dsh-learning-banner-actions {
+    width: 100%;
+  }
+
+  .dsh-learning-home-tree-arrow {
+    width: 24px;
+    height: 24px;
+  }
+
+  .dsh-learning-node-actions {
+    align-items: flex-start;
+  }
+
+  .dsh-learning-source-meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dsh-learning-toolbar-row {
+    margin: 0 -4px;
+  }
+
+  .dsh-learning-blind-focus {
+    padding: 20px 14px 22px;
+    border-radius: 14px;
+  }
+
+  .dsh-learning-unresolved-item {
+    padding: 14px 14px;
+  }
+
+  .dsh-learning-review-feedback > .dsh-learning-review-own-answer {
+    padding: 12px 12px;
+  }
+
+  .dsh-learning-summary-grid {
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  }
+
+  .dsh-learning-drawer {
+    width: 100vw;
+    border-left: 0;
+  }
+
+  .dsh-learning-topbar {
+    min-height: 48px;
+    padding: 7px 14px;
+  }
+
+  .dsh-learning-brand-name {
+    font-size: 0.92rem;
+  }
+
+  .dsh-learning-focus-title {
+    font-size: 0.92rem;
+  }
+
+  .dsh-learning-main {
+    padding: 16px 14px 44px;
+  }
+
+  .dsh-learning-banner-stack {
+    margin-top: 10px;
+    padding: 0 14px;
+  }
+
+  .dsh-learning-overview {
+    padding-top: clamp(32px, 9vh, 64px);
+  }
+
+  .dsh-learning-hero-form {
+    padding: 14px 12px 10px 14px;
+    border-radius: 14px;
+  }
+
+  .dsh-learning-hero-form .dsh-learning-hero-input {
+    min-height: 62px;
+    font-size: 0.96rem;
+  }
+
+  .dsh-learning-home-secondary {
+    margin-top: 20px;
+  }
+
+  .dsh-learning-view {
+    gap: 16px;
+  }
+
+  .dsh-learning-view-title {
+    font-size: 1.26rem;
+  }
+
+  .dsh-learning-node-main {
+    gap: 16px;
+  }
+
+  .dsh-learning-node-question {
+    font-size: 1.45rem;
+  }
+
+  .dsh-learning-review-question {
+    font-size: 1.35rem;
+  }
+
+  .dsh-learning-understanding-option {
+    padding: 3px 9px;
+    font-size: 0.75rem;
+  }
+
+  .dsh-learning-node-source {
+    padding: 10px 12px;
+  }
+
+  .dsh-learning-rating {
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+
+  .dsh-learning-blind-score-card {
+    padding: 14px;
+    border-radius: 10px;
+  }
+
+  .dsh-learning-dialog-overlay {
+    align-items: flex-start;
+    padding: 14px 12px;
+  }
+
+  .dsh-learning-load-panel {
+    margin-top: 24px;
+    padding: 18px 16px;
+  }
+
+  .dsh-learning-drawer-head {
+    padding: 12px 12px 10px 16px;
+  }
+
+  .dsh-learning-drawer-body {
+    padding: 10px 12px 22px 16px;
+  }
+
+  .dsh-learning-infotip-panel {
+    width: min(320px, calc(100vw - 52px));
+  }
+
+  .dsh-learning-home-info {
+    width: min(320px, calc(100vw - 52px));
+  }
+
+  .dsh-learning-infotip-panel-topbar {
+    width: min(300px, calc(100vw - 84px));
+  }
+
+  .dsh-learning-info-counts {
+    gap: 8px;
+  }
+
+  .dsh-learning-thread-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .dsh-learning-thread-topic {
+    align-self: flex-start;
+  }
+
+  .dsh-learning-thread-topic-options {
+    right: auto;
+    left: 0;
+  }
+
+  .dsh-learning-thread-topic-trigger {
+    max-width: 100%;
+  }
+
+  .dsh-learning-topics-panel {
+    padding: 14px 12px 2px;
+  }
+
+  .dsh-learning-topics-panel
+    .dsh-learning-topic-create
+    .dsh-learning-inline-row {
+    flex-wrap: wrap;
+  }
+
+  .dsh-learning-topics-panel .dsh-learning-topic-create .dsh-learning-button {
+    flex: 1 1 auto;
+  }
+
+  .dsh-learning-data-card {
+    padding: 14px;
+  }
+
+  .dsh-learning-review-tabs {
+    width: 100%;
+  }
+
+  .dsh-learning-review-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 4px 9px;
+  }
+
+  .dsh-learning-draft .dsh-learning-editor-actions {
+    position: static;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .dsh-learning-followup-editor .dsh-learning-editor-actions {
+    position: static;
+    padding: 0;
+    border-top: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .dsh-learning-infotip-panel {
+    position: fixed;
+    top: 60px;
+    right: 14px;
+    bottom: auto;
+    left: 14px;
+    z-index: 140;
+    width: auto;
+    max-width: none;
+    max-height: min(66vh, 460px);
+  }
+
+  .dsh-learning-home-info {
+    position: fixed;
+    top: 60px;
+    right: 14px;
+    bottom: auto;
+    left: 14px;
+    z-index: 140;
+    width: auto;
+    max-width: none;
+    max-height: min(66vh, 460px);
+  }
+
+  .dsh-learning-infotip-panel-topbar {
+    position: fixed;
+    top: 60px;
+    right: 14px;
+    bottom: auto;
+    left: 14px;
+    z-index: 140;
+    width: auto;
+    max-width: none;
+    max-height: min(66vh, 460px);
+  }
+}
+
+@media (max-width: 480px) {
+  .dsh-learning-diagram {
+    margin: 10px 0;
+  }
+
+  .dsh-learning-diagram-header {
+    gap: 6px 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dsh-learning-info-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-learning-drawer {
+    animation: none;
+  }
+
+  .dsh-learning-drawer-scrim {
+    animation: none;
+  }
+
+  .dsh-learning-spinner {
+    animation: none;
+  }
+
+  .dsh-learning-refresh-icon-spinning {
+    animation: none;
+  }
+
+  .dsh-learning-page * {
+    transition-duration: 0.01ms;
+  }
+
+  .dsh-learning-page *::before {
+    transition-duration: 0.01ms;
+  }
+
+  .dsh-learning-page *::after {
+    transition-duration: 0.01ms;
+  }
+}

@@ -43,7 +43,7 @@ import type {
  */
 
 /** 取消本次回答运行的原因。 */
-export type AnswerRuntimeCancelCause = 'user' | 'timeout';
+type AnswerRuntimeCancelCause = 'user' | 'timeout';
 
 /** 单次提交的 turn 结果。 */
 export type AnswerTurnOutcome =
@@ -174,7 +174,7 @@ function extractFinalText(message: AssistantMessage | undefined): string | null 
 }
 
 /** 默认 DSH 运行时的构造选项。 */
-export interface DshAgentRuntimeOptions {
+interface DshAgentRuntimeOptions {
   /** 实验目录管理器。省略时使用 `$DSH_HOME/cache/dsh-learning/answer-sandboxes`。 */
   sandbox?: AnswerSandboxManager;
   /** DSH Home 覆盖。省略时读取 `$DSH_HOME`，空白则使用 `~/.dsh`。 */

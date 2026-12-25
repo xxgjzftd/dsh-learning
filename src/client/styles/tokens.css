@@ -1,0 +1,165 @@
+/**
+ * 设计令牌、浅深色与页面根。
+ *
+ * 全局 --dsh-learning-* 设计令牌在这里定义。浅色为默认值，深色由 DSH 的
+ * body[data-ds-dark-theme] 切换。本文件同时声明页面根的尺寸、滚动、字体与焦点环，
+ * 以及视觉隐藏辅助类。其他模块消费全局令牌；组件私有变量仅限自身作用域。
+ */
+
+.dsh-learning-page {
+  box-sizing: border-box;
+  --dsh-learning-fg: #0f1115;
+  --dsh-learning-fg-muted: #61666b;
+  --dsh-learning-fg-subtle: #6b7076;
+  --dsh-learning-border: rgba(15, 17, 21, 0.14);
+  --dsh-learning-border-soft: rgba(15, 17, 21, 0.1);
+  --dsh-learning-hairline: rgba(15, 17, 21, 0.07);
+  --dsh-learning-surface: #ffffff;
+  --dsh-learning-surface-raised: #ffffff;
+  --dsh-learning-soft: #f5f5f6;
+  --dsh-learning-soft-2: #ededef;
+  --dsh-learning-accent: #3568d4;
+  --dsh-learning-accent-hover: #2c5bc4;
+  --dsh-learning-accent-soft: rgba(53, 104, 212, 0.09);
+  --dsh-learning-accent-ring: rgba(53, 104, 212, 0.16);
+  --dsh-learning-brand-1: var(--dsh-learning-accent);
+  --dsh-learning-brand: var(--dsh-learning-accent);
+  --dsh-learning-brand-strong: var(--dsh-learning-accent);
+  --dsh-learning-brand-soft: var(--dsh-learning-accent-soft);
+  --dsh-learning-danger: #c4320a;
+  --dsh-learning-success: #15803d;
+  --dsh-learning-warn: #8a5a00;
+  --dsh-learning-warn-soft: color-mix(
+    in srgb,
+    var(--dsh-learning-warn) 11%,
+    transparent
+  );
+  --dsh-learning-danger-soft: color-mix(
+    in srgb,
+    var(--dsh-learning-danger) 9%,
+    transparent
+  );
+  --dsh-learning-hover: rgba(15, 17, 21, 0.045);
+  --dsh-learning-focus: var(--dsh-learning-accent);
+  --dsh-learning-radius: 16px;
+  --dsh-learning-font: var(
+    --dsw-font-family,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif
+  );
+  --dsh-learning-page-bg: #ffffff;
+  --dsh-learning-drawer-shadow: -20px 0 48px -28px rgba(15, 17, 21, 0.24);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--dsh-learning-fg);
+  font-family: var(--dsh-learning-font);
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  background-color: var(--dsh-learning-page-bg);
+  background-image: none;
+  background-repeat: no-repeat;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dsh-learning-page * {
+  box-sizing: border-box;
+}
+
+body[data-ds-dark-theme] .dsh-learning-page {
+  --dsh-learning-fg: #f4f4f5;
+  --dsh-learning-fg-muted: #a1a4aa;
+  --dsh-learning-fg-subtle: #9a9ea5;
+  --dsh-learning-border: rgba(255, 255, 255, 0.16);
+  --dsh-learning-border-soft: rgba(255, 255, 255, 0.1);
+  --dsh-learning-hairline: rgba(255, 255, 255, 0.075);
+  --dsh-learning-surface: #1d1d20;
+  --dsh-learning-surface-raised: #232326;
+  --dsh-learning-soft: #242427;
+  --dsh-learning-soft-2: #2b2b2f;
+  --dsh-learning-accent: #8daaff;
+  --dsh-learning-accent-hover: #a6bcff;
+  --dsh-learning-accent-soft: rgba(141, 170, 255, 0.14);
+  --dsh-learning-accent-ring: rgba(141, 170, 255, 0.22);
+  --dsh-learning-danger: #ff8b76;
+  --dsh-learning-success: #6ccf93;
+  --dsh-learning-warn: #e3b65a;
+  --dsh-learning-warn-soft: color-mix(
+    in srgb,
+    var(--dsh-learning-warn) 16%,
+    transparent
+  );
+  --dsh-learning-danger-soft: color-mix(
+    in srgb,
+    var(--dsh-learning-danger) 15%,
+    transparent
+  );
+  --dsh-learning-hover: rgba(255, 255, 255, 0.06);
+  --dsh-learning-page-bg: #151517;
+  --dsh-learning-drawer-shadow: -20px 0 48px -24px rgba(0, 0, 0, 0.6);
+  background-color: var(--dsh-learning-page-bg);
+  background-image: none;
+}
+
+body[data-ds-dark-theme] .dsh-learning-page .dsh-learning-button-primary {
+  color: #10131a;
+}
+
+body[data-ds-dark-theme]
+  .dsh-learning-page
+  .dsh-learning-button-primary:hover:not(:disabled) {
+  color: #10131a;
+}
+
+body[data-ds-dark-theme]
+  .dsh-learning-page
+  .dsh-learning-button-primary:disabled {
+  color: #10131a;
+}
+
+body[data-ds-dark-theme] .dsh-learning-page .dsh-learning-composer-send {
+  color: #10131a;
+}
+
+body[data-ds-dark-theme]
+  .dsh-learning-page
+  .dsh-learning-composer-send
+  .dsh-learning-spinner {
+  border-color: rgba(16, 19, 26, 0.3);
+  border-top-color: #10131a;
+}
+
+.dsh-learning-page[data-drawer-open="true"] {
+  overflow-y: hidden;
+}
+
+.dsh-learning-page :focus-visible {
+  outline: 2px solid var(--dsh-learning-accent);
+  outline-offset: 2px;
+}
+
+.dsh-learning-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

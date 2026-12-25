@@ -134,5 +134,3 @@ export function FullTree({
     </details>
   );
 }
-
-export default FullTree;

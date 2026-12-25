@@ -1,0 +1,83 @@
+/**
+ * 未解问题页列表。
+ */
+
+.dsh-learning-unresolved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: 1px solid var(--dsh-learning-border-soft);
+  border-radius: 16px;
+  background: var(--dsh-learning-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.dsh-learning-unresolved-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 0;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  border-radius: 0;
+  background: transparent;
+}
+
+.dsh-learning-unresolved-item:first-child {
+  border-top: 0;
+}
+
+.dsh-learning-unresolved-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.dsh-learning-unresolved-question {
+  margin: 0;
+  color: var(--dsh-learning-fg);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
+}
+
+.dsh-learning-unresolved-item .dsh-learning-inline-row {
+  margin-top: 6px;
+}
+
+.dsh-learning-unresolved-item .dsh-learning-button-primary {
+  min-height: 30px;
+  margin-left: -9px;
+  padding: 4px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--dsh-learning-brand-strong);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.dsh-learning-unresolved-item
+  .dsh-learning-button-primary:hover:not(:disabled) {
+  border: 0;
+  background: var(--dsh-learning-brand-soft);
+  color: var(--dsh-learning-brand-strong);
+}
+
+.dsh-learning-unresolved-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dsh-learning-unresolved-open svg {
+  width: 13px;
+  height: 13px;
+}

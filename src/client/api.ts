@@ -43,7 +43,7 @@ export interface LearningRequestOptions {
 }
 
 /** 读取当前浏览器 IANA 时区，无法取得时回退 UTC。 */
-export function browserTimeZone(): string {
+function browserTimeZone(): string {
   try {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (typeof zone === 'string' && zone.trim().length > 0) {

@@ -1,0 +1,278 @@
+/**
+ * 复习页：到期复习与全部复习问题标签页、到期列表、全部问题与复习记录。
+ */
+
+.dsh-learning-due-open:hover {
+  color: var(--dsh-learning-accent);
+  text-decoration: none;
+}
+
+.dsh-learning-due-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--dsh-learning-border-soft);
+  background: var(--dsh-learning-surface);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.dsh-learning-review-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--dsh-learning-border-soft);
+  background: var(--dsh-learning-surface);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.dsh-learning-due-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  transition: background-color 140ms ease;
+}
+
+.dsh-learning-queue-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  border-radius: 0;
+  background: transparent;
+  padding: 14px 16px;
+}
+
+.dsh-learning-due-item:first-child {
+  border-top: 0;
+}
+
+.dsh-learning-queue-item:first-child {
+  border-top: 0;
+}
+
+.dsh-learning-queue-question {
+  margin: 0;
+  color: var(--dsh-learning-fg);
+  line-height: 1.6;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.dsh-learning-review-records {
+  border-top: 1px solid var(--dsh-learning-hairline);
+  font-size: 0.8rem;
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.dsh-learning-review-records-summary {
+  cursor: pointer;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.7;
+}
+
+.dsh-learning-review-records-summary:hover {
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-review-record-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-learning-review-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 9px;
+  padding: 6px 9px;
+  border: 0;
+  background: var(--dsh-learning-soft);
+  font-size: 0.74rem;
+  line-height: 1.6;
+  border-radius: 7px;
+}
+
+.dsh-learning-review-record .dsh-learning-meta {
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.dsh-learning-review-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--dsh-learning-hairline);
+  border-radius: 10px;
+  background: var(--dsh-learning-soft);
+}
+
+.dsh-learning-review-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.dsh-learning-review-tab:hover {
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-review-tab[aria-selected="true"] {
+  background: var(--dsh-learning-surface);
+  color: var(--dsh-learning-fg);
+  font-weight: 600;
+  box-shadow:
+    0 1px 2px rgba(15, 17, 21, 0.07),
+    0 0 0 1px var(--dsh-learning-border-soft);
+}
+
+.dsh-learning-review-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsh-learning-fg) 6%, transparent);
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-learning-review-tab[aria-selected="true"] .dsh-learning-review-tab-count {
+  background: var(--dsh-learning-accent-soft);
+  color: var(--dsh-learning-accent);
+}
+
+.dsh-learning-review-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dsh-learning-review-panel[hidden] {
+  display: none;
+}
+
+.dsh-learning-review-panel-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 20px;
+}
+
+.dsh-learning-review-panel-meta .dsh-learning-hint {
+  margin: 0;
+  font-size: 0.73rem;
+}
+
+.dsh-learning-review-empty {
+  align-items: flex-start;
+}
+
+.dsh-learning-review-empty .dsh-learning-button {
+  margin-top: 2px;
+}
+
+.dsh-learning-due-item:hover {
+  background: color-mix(in srgb, var(--dsh-learning-fg) 2.2%, transparent);
+}
+
+.dsh-learning-due-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 12px;
+  width: 100%;
+  min-height: 32px;
+  padding: 20px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--dsh-learning-fg);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.dsh-learning-due-open:focus-visible {
+  outline-offset: -3px;
+}
+
+.dsh-learning-due-question {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dsh-learning-due-open .dsh-learning-meta {
+  grid-column: 1;
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.dsh-learning-due-arrow {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--dsh-learning-fg-subtle);
+  transition:
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+.dsh-learning-due-open:hover .dsh-learning-due-arrow {
+  color: var(--dsh-learning-accent);
+  transform: translateX(2px);
+}

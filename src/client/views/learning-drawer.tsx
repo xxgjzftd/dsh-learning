@@ -125,5 +125,3 @@ export function LearningDrawer({
     </div>
   );
 }
-
-export default LearningDrawer;

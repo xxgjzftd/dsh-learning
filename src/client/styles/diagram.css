@@ -1,17 +1,11 @@
 /**
- * 图示组件的样式字符串。
+ * 图示组件样式：标题、说明、所属节点、滚动容器、SVG 图元与对比表。
  *
- * 全部选择器都位于 `.dsh-learning-*` 作用域内，不定义全局元素选择器，不修改或注入
- * `body`。颜色优先读取 DSH 配色变量，并带有在浅色表面上可读的回退色。图形边线、边框与
- * 文字使用高对比度 token，不把颜色作为唯一语义。
+ * 选择器位于 .dsh-learning-diagram 作用域内，颜色使用 DSH 配色令牌与回退值。
  */
-export const diagramCss = `
-.dsh-learning-diagram,
-.dsh-learning-diagram * {
-  box-sizing: border-box;
-}
 
 .dsh-learning-diagram {
+  box-sizing: border-box;
   --dsh-learning-fg: var(--dsw-alias-label-primary, #1f2328);
   --dsh-learning-fg-muted: var(--dsw-alias-label-secondary, #57606a);
   --dsh-learning-line: var(--dsw-alias-label-secondary, #57606a);
@@ -23,7 +17,15 @@ export const diagramCss = `
   --dsh-learning-accent-soft: var(--dsw-alias-state-business-tertiary, #e8f0fe);
   --dsh-learning-focus: var(--dsw-focus-ring-color, #4176e6);
   --dsh-learning-radius: var(--dsw-radius-md, 10px);
-  --dsh-learning-font: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --dsh-learning-font: var(
+    --dsw-font-family,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif
+  );
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -35,6 +37,10 @@ export const diagramCss = `
   font-size: var(--dsh-content-font-size, 14px);
   line-height: 1.6;
   overflow-wrap: anywhere;
+}
+
+.dsh-learning-diagram * {
+  box-sizing: border-box;
 }
 
 .dsh-learning-diagram-header {
@@ -187,7 +193,16 @@ export const diagramCss = `
   text-align: left;
 }
 
-.dsh-learning-diagram-table th,
+.dsh-learning-diagram-table th {
+  padding: 8px 12px;
+  border: 1px solid var(--dsh-learning-border);
+  background: var(--dsh-learning-surface);
+  color: var(--dsh-learning-fg);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
 .dsh-learning-diagram-table td {
   padding: 8px 12px;
   border: 1px solid var(--dsh-learning-border);
@@ -198,15 +213,20 @@ export const diagramCss = `
   overflow-wrap: anywhere;
 }
 
-.dsh-learning-diagram-table .dsh-learning-diagram-table-corner,
-.dsh-learning-diagram-table .dsh-learning-diagram-table-col,
-.dsh-learning-diagram-table .dsh-learning-diagram-table-row {
+.dsh-learning-diagram-table .dsh-learning-diagram-table-corner {
+  background: var(--dsh-learning-surface-raised);
+  font-weight: 600;
+  color: var(--dsh-learning-fg-muted);
+}
+
+.dsh-learning-diagram-table .dsh-learning-diagram-table-col {
   background: var(--dsh-learning-surface-raised);
   font-weight: 600;
 }
 
-.dsh-learning-diagram-table .dsh-learning-diagram-table-corner {
-  color: var(--dsh-learning-fg-muted);
+.dsh-learning-diagram-table .dsh-learning-diagram-table-row {
+  background: var(--dsh-learning-surface-raised);
+  font-weight: 600;
 }
 
 .dsh-learning-diagram-table-cell {
@@ -391,7 +411,13 @@ export const diagramCss = `
   overflow-wrap: anywhere;
 }
 
-.dsh-learning-diagram-body > .dsh-learning-diagram-fallback,
+.dsh-learning-diagram-body > .dsh-learning-diagram-fallback {
+  padding: 10px 12px;
+  border: 1px dashed var(--dsh-learning-border);
+  border-radius: var(--dsh-learning-radius);
+  background: var(--dsw-alias-bg-layer-2, #f7f8fa);
+}
+
 .dsh-learning-diagram-fallback > .dsh-learning-diagram-body {
   padding: 10px 12px;
   border: 1px dashed var(--dsh-learning-border);
@@ -409,14 +435,3 @@ export const diagramCss = `
 .dsh-learning-diagram-fallback .dsh-learning-diagram-alt-text {
   margin-top: 0;
 }
-
-@media (max-width: 480px) {
-  .dsh-learning-diagram {
-    margin: 10px 0;
-  }
-
-  .dsh-learning-diagram-header {
-    gap: 6px 10px;
-  }
-}
-`;

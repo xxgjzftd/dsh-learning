@@ -5,7 +5,6 @@ import {
   BLIND_TEST_MAX_QUESTIONS,
   BLIND_TEST_MIN_QUESTIONS,
   DIAGRAM_LIMITS,
-  GENERATION_TASKS,
   MAX_CONCEPTS,
   MAX_RECENT_REQUESTS,
   MAX_REVIEW_INTERVAL_DAYS,
@@ -13,7 +12,6 @@ import {
   MAX_SUGGESTED_QUESTIONS,
   MIN_REVIEW_INTERVAL_DAYS,
   MIN_SOURCE_QUOTES,
-  MUTATION_TYPES,
   RETELL_ISSUE_KINDS,
   RETELL_VERDICTS,
   REVIEW_RATINGS,
@@ -26,7 +24,6 @@ import {
   nextReviewSchedule,
 } from "./dates";
 import { isSafeDiagramText } from "./diagram";
-import { ERROR_CODES } from "./errors";
 import {
   answerPlainText,
   normalizePlainText,
@@ -36,7 +33,7 @@ import {
 /**
  * 共享 Zod 4 schema。
  *
- * 覆盖持久化状态、导入数据、全部变更、生成任务输入输出与 HTTP 请求响应。结构校验不修改
+ * 覆盖持久化状态、导入数据、全部变更、生成任务输入输出与 HTTP 请求。结构校验不修改
  * 输入值。业务文本由纯函数校验。Host 与测试加载本模块，Client 不引用本模块。
  */
 
@@ -51,9 +48,9 @@ function requiredText(label: string) {
 }
 
 /** 实体 ID，去除首尾空白后非空。 */
-export const idSchema = requiredText("ID");
+const idSchema = requiredText("ID");
 /** 本地日历日。 */
-export const dateKeySchema = z.string().refine(isDateKey, {
+const dateKeySchema = z.string().refine(isDateKey, {
   message: "必须为有效的 YYYY-MM-DD 日期。",
 });
 /** UTC ISO 8601 时刻。 */
@@ -61,27 +58,24 @@ export const utcInstantSchema = z.string().refine(isUtcInstant, {
   message: "必须为 UTC ISO 8601 时刻。",
 });
 /** IANA 时区名称。 */
-export const timeZoneSchema = z.string().refine(isValidTimeZone, {
+const timeZoneSchema = z.string().refine(isValidTimeZone, {
   message: "必须为有效的 IANA 时区名称。",
 });
 /** 非负整数 revision。 */
-export const revisionSchema = z.number().int().nonnegative();
+const revisionSchema = z.number().int().nonnegative();
 /** 复习间隔，单位为日历日。 */
-export const intervalDaysSchema = z
+const intervalDaysSchema = z
   .number()
   .int()
   .min(MIN_REVIEW_INTERVAL_DAYS)
   .max(MAX_REVIEW_INTERVAL_DAYS);
 
-export const understandingStateSchema = z.enum(UNDERSTANDING_STATES);
-export const answerKindSchema = z.enum(ANSWER_KINDS);
-export const anchorOriginSchema = z.enum(ANCHOR_ORIGINS);
-export const retellVerdictSchema = z.enum(RETELL_VERDICTS);
-export const retellIssueKindSchema = z.enum(RETELL_ISSUE_KINDS);
-export const reviewRatingSchema = z.enum(REVIEW_RATINGS);
-export const errorCodeSchema = z.enum(ERROR_CODES);
-export const generationTaskSchema = z.enum(GENERATION_TASKS);
-export const mutationTypeSchema = z.enum(MUTATION_TYPES);
+const understandingStateSchema = z.enum(UNDERSTANDING_STATES);
+const answerKindSchema = z.enum(ANSWER_KINDS);
+const anchorOriginSchema = z.enum(ANCHOR_ORIGINS);
+const retellVerdictSchema = z.enum(RETELL_VERDICTS);
+const retellIssueKindSchema = z.enum(RETELL_ISSUE_KINDS);
+const reviewRatingSchema = z.enum(REVIEW_RATINGS);
 
 // ---------------------------------------------------------------------------
 // 锚点、图示与复述
@@ -94,14 +88,14 @@ const quoteContextShape = {
 };
 
 /** 锚点。 */
-export const anchorSchema = z.strictObject({
+const anchorSchema = z.strictObject({
   answerVersionId: idSchema,
   origin: anchorOriginSchema,
   ...quoteContextShape,
 });
 
 /** 图示焦点。 */
-export const diagramFocusSchema = z.strictObject({
+const diagramFocusSchema = z.strictObject({
   ...quoteContextShape,
 });
 
@@ -124,7 +118,7 @@ const comparisonRowSchema = z.strictObject({
 });
 
 /** 对比表规格。 */
-export const comparisonDiagramSpecSchema = z.strictObject({
+const comparisonDiagramSpecSchema = z.strictObject({
   kind: z.literal("comparison"),
   title: diagramTitleSchema,
   description: diagramDescriptionSchema,
@@ -152,7 +146,7 @@ const flowEdgeSchema = z.strictObject({
 });
 
 /** 流程图规格。 */
-export const flowDiagramSpecSchema = z.strictObject({
+const flowDiagramSpecSchema = z.strictObject({
   kind: z.literal("flow"),
   title: diagramTitleSchema,
   description: diagramDescriptionSchema,
@@ -181,7 +175,7 @@ const stateMachineTransitionSchema = z.strictObject({
 });
 
 /** 状态机规格。 */
-export const stateMachineDiagramSpecSchema = z.strictObject({
+const stateMachineDiagramSpecSchema = z.strictObject({
   kind: z.literal("state_machine"),
   title: diagramTitleSchema,
   description: diagramDescriptionSchema,
@@ -214,7 +208,7 @@ const sequenceMessageSchema = z.strictObject({
 });
 
 /** 时序图规格。 */
-export const sequenceDiagramSpecSchema = z.strictObject({
+const sequenceDiagramSpecSchema = z.strictObject({
   kind: z.literal("sequence"),
   title: diagramTitleSchema,
   description: diagramDescriptionSchema,
@@ -242,7 +236,7 @@ const conceptMapRelationSchema = z.strictObject({
 });
 
 /** 概念关系图规格。 */
-export const conceptMapDiagramSpecSchema = z.strictObject({
+const conceptMapDiagramSpecSchema = z.strictObject({
   kind: z.literal("concept_map"),
   title: diagramTitleSchema,
   description: diagramDescriptionSchema,
@@ -506,7 +500,7 @@ export const diagramSpecSchema = z
   });
 
 /** 图示记录。 */
-export const diagramRecordSchema = z.strictObject({
+const diagramRecordSchema = z.strictObject({
   id: idSchema,
   focus: diagramFocusSchema.nullable(),
   spec: diagramSpecSchema,
@@ -539,7 +533,7 @@ export const retellEvaluationSchema = z
   });
 
 /** 节点的最近一次复述记录。 */
-export const retellRecordSchema = retellEvaluationSchema.extend({
+const retellRecordSchema = retellEvaluationSchema.extend({
   id: idSchema,
   answerVersionId: idSchema,
   explanation: requiredText("讲解"),
@@ -547,7 +541,7 @@ export const retellRecordSchema = retellEvaluationSchema.extend({
 });
 
 /** 摘要回写记录。 */
-export const supplementRecordSchema = z.strictObject({
+const supplementRecordSchema = z.strictObject({
   id: idSchema,
   sourceNodeId: idSchema,
   sourceAnswerVersionId: idSchema,
@@ -628,7 +622,7 @@ export const answerDraftSchema = z
   });
 
 /** 回答版本。 */
-export const answerVersionSchema = answerDraftSchema.extend({
+const answerVersionSchema = answerDraftSchema.extend({
   id: idSchema,
   kind: answerKindSchema,
   diagrams: z.array(diagramRecordSchema),
@@ -647,7 +641,7 @@ export const topicSchema = z.strictObject({
 });
 
 /** 学习脉络。 */
-export const inquiryTreeSchema = z.strictObject({
+const inquiryTreeSchema = z.strictObject({
   id: idSchema,
   topicId: idSchema.nullable(),
   rootNodeId: idSchema,
@@ -655,7 +649,7 @@ export const inquiryTreeSchema = z.strictObject({
 });
 
 /** 节点。 */
-export const learningNodeSchema = z
+const learningNodeSchema = z
   .strictObject({
     id: idSchema,
     treeId: idSchema,
@@ -698,7 +692,7 @@ export const learningNodeSchema = z
   });
 
 /** 复习问题。 */
-export const reviewQuestionSchema = z
+const reviewQuestionSchema = z
   .strictObject({
     id: idSchema,
     sourceNodeId: idSchema,
@@ -736,7 +730,7 @@ export const reviewQuestionSchema = z
   });
 
 /** 复习记录。单条记录的调度与日期关系在 schema 中校验，链关系在 `validateLearningData` 中校验。 */
-export const reviewRecordSchema = z
+const reviewRecordSchema = z
   .strictObject({
     id: idSchema,
     reviewQuestionId: idSchema,
@@ -778,7 +772,7 @@ export const reviewRecordSchema = z
   });
 
 /** 盲测题目。 */
-export const blindTestItemSchema = z.strictObject({
+const blindTestItemSchema = z.strictObject({
   questionId: idSchema,
   correct: z.boolean(),
 });
@@ -804,7 +798,7 @@ export const blindTestItemsSchema = z
   });
 
 /** 盲测记录。 */
-export const blindTestRecordSchema = z.strictObject({
+const blindTestRecordSchema = z.strictObject({
   id: idSchema,
   items: blindTestItemsSchema,
   createdAt: utcInstantSchema,
@@ -821,7 +815,7 @@ export const learningDataSchema = z.strictObject({
 });
 
 /** 变更结果字段。全部字段可省略，`topicId` 为 `null` 表示取消归类。 */
-export const mutationResultSchema = z.strictObject({
+const mutationResultSchema = z.strictObject({
   treeId: idSchema.optional(),
   nodeId: idSchema.optional(),
   answerVersionId: idSchema.optional(),
@@ -836,7 +830,7 @@ export const mutationResultSchema = z.strictObject({
 });
 
 /** 操作回执。 */
-export const appliedRequestSchema = z.strictObject({
+const appliedRequestSchema = z.strictObject({
   requestId: requiredText("请求标识"),
   requestHash: requiredText("请求摘要"),
   result: mutationResultSchema,
@@ -862,13 +856,13 @@ export const learningSnapshotSchema = z.strictObject({
 // 变更
 // ---------------------------------------------------------------------------
 
-export const createRootMutationSchema = z.strictObject({
+const createRootMutationSchema = z.strictObject({
   type: z.literal("create-root"),
   question: requiredText("问题"),
   answer: answerDraftSchema,
 });
 
-export const createFollowUpMutationSchema = z.strictObject({
+const createFollowUpMutationSchema = z.strictObject({
   type: z.literal("create-follow-up"),
   parentNodeId: idSchema,
   anchor: anchorSchema,
@@ -876,27 +870,27 @@ export const createFollowUpMutationSchema = z.strictObject({
   answer: answerDraftSchema,
 });
 
-export const appendAnswerMutationSchema = z.strictObject({
+const appendAnswerMutationSchema = z.strictObject({
   type: z.literal("append-answer"),
   nodeId: idSchema,
   baseAnswerVersionId: idSchema,
   answer: answerDraftSchema,
 });
 
-export const setUnderstandingMutationSchema = z.strictObject({
+const setUnderstandingMutationSchema = z.strictObject({
   type: z.literal("set-understanding"),
   nodeId: idSchema,
   understanding: understandingStateSchema,
 });
 
-export const appendSummaryMutationSchema = z.strictObject({
+const appendSummaryMutationSchema = z.strictObject({
   type: z.literal("append-summary"),
   nodeId: idSchema,
   baseAnswerVersionId: idSchema,
   text: requiredText("摘要"),
 });
 
-export const saveRetellMutationSchema = z.strictObject({
+const saveRetellMutationSchema = z.strictObject({
   type: z.literal("save-retell"),
   nodeId: idSchema,
   answerVersionId: idSchema,
@@ -904,7 +898,7 @@ export const saveRetellMutationSchema = z.strictObject({
   evaluation: retellEvaluationSchema,
 });
 
-export const saveDiagramMutationSchema = z.strictObject({
+const saveDiagramMutationSchema = z.strictObject({
   type: z.literal("save-diagram"),
   nodeId: idSchema,
   answerVersionId: idSchema,
@@ -912,7 +906,7 @@ export const saveDiagramMutationSchema = z.strictObject({
   spec: diagramSpecSchema,
 });
 
-export const createReviewQuestionMutationSchema = z.strictObject({
+const createReviewQuestionMutationSchema = z.strictObject({
   type: z.literal("create-review-question"),
   nodeId: idSchema,
   answerVersionId: idSchema,
@@ -921,34 +915,34 @@ export const createReviewQuestionMutationSchema = z.strictObject({
   explanation: z.string(),
 });
 
-export const rateReviewMutationSchema = z.strictObject({
+const rateReviewMutationSchema = z.strictObject({
   type: z.literal("rate-review"),
   questionId: idSchema,
   rating: reviewRatingSchema,
 });
 
-export const saveBlindTestMutationSchema = z.strictObject({
+const saveBlindTestMutationSchema = z.strictObject({
   type: z.literal("save-blind-test"),
   items: blindTestItemsSchema,
 });
 
-export const createTopicMutationSchema = z.strictObject({
+const createTopicMutationSchema = z.strictObject({
   type: z.literal("create-topic"),
   name: requiredText("分类名称"),
 });
 
-export const renameTopicMutationSchema = z.strictObject({
+const renameTopicMutationSchema = z.strictObject({
   type: z.literal("rename-topic"),
   topicId: idSchema,
   name: requiredText("分类名称"),
 });
 
-export const deleteTopicMutationSchema = z.strictObject({
+const deleteTopicMutationSchema = z.strictObject({
   type: z.literal("delete-topic"),
   topicId: idSchema,
 });
 
-export const assignTreeTopicMutationSchema = z.strictObject({
+const assignTreeTopicMutationSchema = z.strictObject({
   type: z.literal("assign-tree-topic"),
   treeId: idSchema,
   topicId: idSchema.nullable(),
@@ -976,39 +970,39 @@ export const mutationSchema = z.discriminatedUnion("type", [
 // 生成
 // ---------------------------------------------------------------------------
 
-export const answerInitialInputSchema = z.strictObject({
+const answerInitialInputSchema = z.strictObject({
   question: requiredText("问题"),
 });
 
-export const answerFollowupInputSchema = z.strictObject({
+const answerFollowupInputSchema = z.strictObject({
   parentNodeId: idSchema,
   anchor: anchorSchema,
   question: requiredText("问题"),
 });
 
-export const answerReexplainInputSchema = z.strictObject({
+const answerReexplainInputSchema = z.strictObject({
   nodeId: idSchema,
   baseAnswerVersionId: idSchema,
 });
 
-export const diagramGenerationInputSchema = z.strictObject({
+const diagramGenerationInputSchema = z.strictObject({
   nodeId: idSchema,
   answerVersionId: idSchema,
   focus: diagramFocusSchema.nullable().optional(),
 });
 
-export const retellEvaluateInputSchema = z.strictObject({
+const retellEvaluateInputSchema = z.strictObject({
   nodeId: idSchema,
   answerVersionId: idSchema,
   explanation: requiredText("讲解"),
 });
 
-export const summaryDraftInputSchema = z.strictObject({
+const summaryDraftInputSchema = z.strictObject({
   nodeId: idSchema,
   baseAnswerVersionId: idSchema,
 });
 
-export const reviewDraftInputSchema = z.strictObject({
+const reviewDraftInputSchema = z.strictObject({
   nodeId: idSchema,
   sourceAnswerVersionId: idSchema,
 });
@@ -1076,63 +1070,14 @@ export const reviewDraftSchema = z.strictObject({
   explanation: z.string(),
 });
 
-/** 任一生成任务的结果。 */
-export const generationResultSchema = z.union([
-  answerDraftSchema,
-  diagramGenerationResultSchema,
-  retellEvaluationSchema,
-  summaryDraftSchema,
-  reviewDraftSchema,
-]);
-
 // ---------------------------------------------------------------------------
-// HTTP 请求与响应
+// HTTP 请求
 // ---------------------------------------------------------------------------
-
-const validationIssueSchema = z.strictObject({
-  path: z.string(),
-  message: z.string(),
-});
-
-/** 错误附加信息。 */
-export const errorDetailsSchema = z.looseObject({
-  currentRevision: revisionSchema.optional(),
-  outcome: z.literal("unknown").optional(),
-  issues: z.array(validationIssueSchema).optional(),
-});
-
-/** 接口错误体。 */
-export const apiErrorSchema = z.strictObject({
-  code: errorCodeSchema,
-  message: requiredText("错误消息"),
-  retryable: z.boolean(),
-  details: errorDetailsSchema.optional(),
-});
-
-/** 失败响应包络。 */
-export const apiFailureSchema = z.strictObject({
-  ok: z.literal(false),
-  error: apiErrorSchema,
-});
-
-/** 成功响应包络工厂。 */
-export function apiSuccessSchema<T extends z.ZodType>(data: T) {
-  return z.strictObject({
-    ok: z.literal(true),
-    data,
-  });
-}
 
 /** 查询请求。 */
 export const queryRequestSchema = z.strictObject({
   timeZone: timeZoneSchema,
 });
-
-/** 查询响应。 */
-export const queryResponseSchema = z.union([
-  apiSuccessSchema(learningSnapshotSchema),
-  apiFailureSchema,
-]);
 
 /** 提交请求。 */
 export const commitRequestSchema = z.strictObject({
@@ -1141,28 +1086,6 @@ export const commitRequestSchema = z.strictObject({
   timeZone: timeZoneSchema,
   mutation: mutationSchema,
 });
-
-/** 提交响应。 */
-export const commitResponseSchema = z.union([
-  apiSuccessSchema(
-    z.strictObject({
-      snapshot: learningSnapshotSchema,
-      result: mutationResultSchema,
-    }),
-  ),
-  apiFailureSchema,
-]);
-
-/** 生成响应。 */
-export const generateResponseSchema = z.union([
-  apiSuccessSchema(
-    z.strictObject({
-      baseRevision: revisionSchema,
-      result: generationResultSchema,
-    }),
-  ),
-  apiFailureSchema,
-]);
 
 const importRevisionInputSchema = z.preprocess(
   (value) =>
@@ -1187,13 +1110,3 @@ export const importRequestSchema = z.strictObject({
   confirm: importConfirmInputSchema,
   timeZone: timeZoneSchema,
 });
-
-/** 导入响应。 */
-export const importResponseSchema = z.union([
-  apiSuccessSchema(
-    z.strictObject({
-      snapshot: learningSnapshotSchema,
-    }),
-  ),
-  apiFailureSchema,
-]);

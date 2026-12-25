@@ -1,0 +1,325 @@
+/**
+ * 学习总览：根问题 composer、最近学习脉络与首页说明入口。
+ */
+
+.dsh-learning-root-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.dsh-learning-hero-form {
+  position: relative;
+  padding: 18px 16px 12px 20px;
+  border: 1px solid var(--dsh-learning-border-soft);
+  border-radius: 16px;
+  background: var(--dsh-learning-surface);
+  box-shadow:
+    0 1px 2px rgba(15, 17, 21, 0.03),
+    0 10px 30px -24px rgba(15, 17, 21, 0.2);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.dsh-learning-hero-form .dsh-learning-hero-input {
+  display: block;
+  width: 100%;
+  min-height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dsh-learning-fg);
+  font-size: 1rem;
+  line-height: 1.65;
+  box-shadow: none;
+  resize: none;
+}
+
+.dsh-learning-hero-form .dsh-learning-hero-input:disabled {
+  opacity: 0.72;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+}
+
+.dsh-learning-hero-form .dsh-learning-root-error {
+  margin: 4px 0 0;
+}
+
+.dsh-learning-hero-form-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding: 0;
+  border-top: 0;
+}
+
+.dsh-learning-home-secondary {
+  width: 100%;
+  max-width: 760px;
+  margin: 26px auto 0;
+}
+
+.dsh-learning-home-section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 0;
+}
+
+.dsh-learning-home-kicker {
+  margin: 0;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
+.dsh-learning-home-all {
+  gap: 4px;
+  font: inherit;
+  font-size: 0.74rem;
+  line-height: 1.6;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsh-learning-fg-subtle);
+}
+
+.dsh-learning-home-tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-learning-home-tree {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--dsh-learning-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+  gap: 10px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 10px 8px;
+  border-radius: 10px;
+}
+
+.dsh-learning-home-tree:hover {
+  background: color-mix(in srgb, var(--dsh-learning-fg) 4%, transparent);
+}
+
+.dsh-learning-home-tree-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.dsh-learning-home-tree-question {
+  color: var(--dsh-learning-fg);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+
+.dsh-learning-home-tree-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  line-height: 1.6;
+  font-size: 0.7rem;
+  color: var(--dsh-learning-fg-subtle);
+}
+
+.dsh-learning-home-tree-meta span + span::before {
+  content: "·";
+  margin: 0 7px;
+  color: var(--dsh-learning-fg-subtle);
+  opacity: 0.7;
+}
+
+.dsh-learning-home-tree-arrow {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--dsh-learning-fg-subtle);
+  background: transparent;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.dsh-learning-home-tree:hover .dsh-learning-home-tree-arrow {
+  color: var(--dsh-learning-brand-strong);
+  background: var(--dsh-learning-brand-soft);
+  transform: translateX(2px);
+}
+
+.dsh-learning-overview {
+  max-width: 760px;
+  gap: 0;
+  padding-top: clamp(48px, 12vh, 112px);
+}
+
+.dsh-learning-home-composer {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.dsh-learning-hero-form:has(.dsh-learning-hero-input:focus) {
+  border-color: color-mix(in srgb, var(--dsh-learning-accent) 55%, transparent);
+  box-shadow:
+    0 0 0 3px var(--dsh-learning-accent-ring),
+    0 10px 30px -24px rgba(15, 17, 21, 0.2);
+}
+
+.dsh-learning-hero-form .dsh-learning-hero-input:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.dsh-learning-hero-form .dsh-learning-hero-input::placeholder {
+  color: var(--dsh-learning-fg-subtle);
+  opacity: 1;
+}
+
+.dsh-learning-composer-lead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dsh-learning-composer-info {
+  margin-left: -4px;
+}
+
+.dsh-learning-composer-send {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dsh-learning-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    opacity 140ms ease;
+}
+
+.dsh-learning-composer-send:hover:not(:disabled) {
+  background: var(--dsh-learning-accent-hover);
+}
+
+.dsh-learning-composer-send:focus-visible {
+  outline: 2px solid var(--dsh-learning-accent);
+  outline-offset: 2px;
+}
+
+.dsh-learning-composer-send:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.dsh-learning-composer-send[aria-busy="true"] {
+  width: auto;
+  padding: 0 13px;
+  border-radius: 999px;
+}
+
+.dsh-learning-composer-send .dsh-learning-spinner {
+  width: 13px;
+  height: 13px;
+  border-width: 1.8px;
+}
+
+.dsh-learning-send-label {
+  white-space: nowrap;
+}
+
+.dsh-learning-home-all:hover {
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-home-tree:hover .dsh-learning-home-tree-question {
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-home-info {
+  width: min(340px, calc(100vw - 64px));
+}
+
+.dsh-learning-home-all-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: auto;
+  height: auto;
+  min-height: 28px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.dsh-learning-home-all-text svg {
+  width: 13px;
+  height: 13px;
+}
+
+.dsh-learning-home-all-text:hover {
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-home-tree-empty {
+  margin: 10px 0 0;
+  padding: 8px 2px;
+  color: var(--dsh-learning-fg-muted);
+}

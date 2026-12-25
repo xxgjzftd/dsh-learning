@@ -48,7 +48,7 @@ function expandHomePath(path: string): string {
  *
  * 优先级为显式 `dshHome`、非空白 `$DSH_HOME`、`~/.dsh`，与 DSH 的路径解析一致。
  */
-export function resolveDshHome(dshHome?: string): string {
+function resolveDshHome(dshHome?: string): string {
   const configured = dshHome ?? process.env.DSH_HOME;
   const selected = configured !== undefined && configured.trim().length > 0
     ? configured
@@ -62,7 +62,7 @@ export function resolveDshHome(dshHome?: string): string {
  * 省略 `sandboxRoot` 时为 `$DSH_HOME/cache/dsh-learning/answer-sandboxes`。测试可显式
  * 提供 `sandboxRoot` 覆盖。
  */
-export function resolveAnswerSandboxRoot(options: {
+function resolveAnswerSandboxRoot(options: {
   dshHome?: string;
   sandboxRoot?: string;
 } = {}): string {
@@ -83,7 +83,7 @@ export interface AnswerSandboxManager {
 }
 
 /** 默认实验目录管理器的构造选项。 */
-export interface AnswerSandboxManagerOptions {
+interface AnswerSandboxManagerOptions {
   dshHome?: string;
   sandboxRoot?: string;
 }
@@ -117,7 +117,7 @@ export function createAnswerSandboxManager(
 }
 
 /** 启动清理选项。 */
-export interface CleanupStaleAnswerSandboxesOptions {
+interface CleanupStaleAnswerSandboxesOptions {
   dshHome?: string;
   sandboxRoot?: string;
   /** 当前时刻，可为毫秒数或返回毫秒数的函数。默认使用系统时钟。 */
@@ -128,7 +128,7 @@ export interface CleanupStaleAnswerSandboxesOptions {
 }
 
 /** 启动清理结果，均为绝对目录路径。 */
-export interface CleanupStaleAnswerSandboxesResult {
+interface CleanupStaleAnswerSandboxesResult {
   removed: string[];
   kept: string[];
   failed: string[];

@@ -88,7 +88,6 @@ export function ReviewCenterView({
           <h2 className="dsh-learning-view-title">复习</h2>
           <InfoTip
             label="复习说明"
-            title="复习说明"
             triggerTestId="review-center-info-button"
             panelTestId="review-center-info-panel"
           >
@@ -290,5 +289,3 @@ export function ReviewCenterView({
     </section>
   );
 }
-
-export default ReviewCenterView;

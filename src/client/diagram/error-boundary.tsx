@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react';
 
 /** 图示错误边界的属性。 */
-export interface DiagramErrorBoundaryProps {
+interface DiagramErrorBoundaryProps {
   children: ReactNode;
   /** 子内容渲染失败时显示的回退内容。 */
   fallback: ReactNode;

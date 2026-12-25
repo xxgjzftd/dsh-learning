@@ -274,5 +274,3 @@ export function ImportDialog({
     </div>
   );
 }
-
-export default ImportDialog;

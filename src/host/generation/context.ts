@@ -16,14 +16,14 @@ import type {
  */
 
 /** 图示业务校验所需的上下文。 */
-export interface ResolvedDiagramContext {
+interface ResolvedDiagramContext {
   readonly question: string;
   readonly answerMarkdown: string;
   readonly focusQuote?: string;
 }
 
 /** 已解析的生成任务上下文。 */
-export interface ResolvedGenerationContext {
+interface ResolvedGenerationContext {
   readonly task: GenerateRequest['task'];
   /** 发送给模型的当前任务上下文文本，不含任务指令与输出契约。 */
   readonly promptContext: string;

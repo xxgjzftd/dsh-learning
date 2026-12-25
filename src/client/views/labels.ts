@@ -88,7 +88,7 @@ export const ANSWER_KIND_LABELS: Record<AnswerKind, string> = {
 };
 
 /** 生成任务的中文名称。 */
-export const TASK_LABELS: Record<GenerationTask, string> = {
+const TASK_LABELS: Record<GenerationTask, string> = {
   'answer-initial': '回答',
   'answer-followup': '追问回答',
   'answer-reexplain': '重新解释',

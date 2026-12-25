@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useId, useState, type ReactElement } from 'react';
 import type { LearningClientState, LearningPageProps } from '../contracts';
-import { diagramCss } from '../diagram';
-import { markdownCss } from '../markdown';
-import { refinedCss } from '../refined-styles';
-import { learningCss } from '../styles';
+import { learningStyles } from '../styles';
 import { BlindResultView, BlindSelectView, BlindSessionView } from './blind-views';
 import { DataView } from './data-view';
 import { DirectoryMenu } from './directory-menu';
@@ -31,14 +28,12 @@ import { UnresolvedView } from './unresolved-view';
 /**
  * 学习视图根组件。
  *
- * 页面根节点注入合并后的页面样式、图示样式与安全 Markdown 样式。状态通过注入的
+ * 页面根节点注入学习视图样式。状态通过注入的
  * `useLearning` 选择器读取，动作只经 `actions` 调用。组件不持有控制器，不直接
  * 访问网络，也不修改状态对象。非专注视图共用细顶栏与右侧学习目录抽屉；复习会话、
  * 盲测选题与盲测会话使用专注布局，不渲染目录，避免在作答期间暴露其他问题与来源信息。
  * 目录只渲染纯入口；学习脉络、分类与数据等业务均在各自页面完成。
  */
-
-const pageStyles = [learningCss, markdownCss, diagramCss, refinedCss].join('\n');
 
 /** 稳定恒等选择器：把整个状态切片交给根组件，再由纯选择器派生只读视图数据。 */
 function selectWholeState(state: LearningClientState): LearningClientState {
@@ -195,7 +190,7 @@ export function LearningPage(props: LearningPageProps): ReactElement {
       data-focused={focused ? 'true' : 'false'}
       data-drawer-open={drawerOpen ? 'true' : 'false'}
     >
-      <style>{pageStyles}</style>
+      <style>{learningStyles}</style>
 
       <header
         className={`dsh-learning-topbar${focused ? ' dsh-learning-topbar-focus' : ''}`}
@@ -205,7 +200,6 @@ export function LearningPage(props: LearningPageProps): ReactElement {
             <h1 className="dsh-learning-focus-title">{focusedTitle}</h1>
             <InfoTip
               label={focusedInfoLabel}
-              title={focusedInfoLabel}
               triggerTestId="focus-info-button"
               panelTestId="focus-info-panel"
               panelClassName="dsh-learning-infotip-panel-topbar"
@@ -286,5 +280,3 @@ export function LearningPage(props: LearningPageProps): ReactElement {
     </div>
   );
 }
-
-export default LearningPage;

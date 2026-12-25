@@ -11,7 +11,7 @@ export interface Point {
 }
 
 /** 轴对齐边界。 */
-export interface Bounds {
+interface Bounds {
   minX: number;
   minY: number;
   maxX: number;
@@ -27,7 +27,7 @@ export interface ViewBox {
 }
 
 /** 箭头几何：线段终点与三角形顶点。 */
-export interface ArrowGeometry {
+interface ArrowGeometry {
   /** 箭头底边中心，线段应在此结束。 */
   base: Point;
   /** 三角形 `points` 属性文本。 */
@@ -42,7 +42,7 @@ export function roundCoordinate(value: number): number {
 }
 
 /** 将点格式化为 SVG 坐标文本。 */
-export function formatPoint(point: Point): string {
+function formatPoint(point: Point): string {
   return `${roundCoordinate(point.x)} ${roundCoordinate(point.y)}`;
 }
 

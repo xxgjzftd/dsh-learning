@@ -158,5 +158,3 @@ export function DirectoryMenu({
     </nav>
   );
 }
-
-export default DirectoryMenu;

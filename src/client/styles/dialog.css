@@ -1,0 +1,205 @@
+/**
+ * 导入确认弹窗。
+ */
+
+.dsh-learning-dialog-warning {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid
+    color-mix(in srgb, var(--dsh-learning-warn) 24%, transparent);
+  border-left-width: 2px;
+  border-radius: 0 12px 12px 0;
+  background: color-mix(
+    in srgb,
+    var(--dsh-learning-warn) 7%,
+    var(--dsh-learning-surface)
+  );
+  color: var(--dsh-learning-fg);
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+
+.dsh-learning-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(15, 17, 21, 0.3);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.dsh-learning-dialog {
+  width: 100%;
+  max-height: calc(100vh - 48px);
+  min-width: 0;
+  overflow-y: auto;
+  border: 1px solid var(--dsh-learning-border-soft);
+  background: var(--dsh-learning-surface);
+  color: var(--dsh-learning-fg);
+  max-width: 560px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px -28px rgba(15, 17, 21, 0.42);
+}
+
+.dsh-learning-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dsh-learning-dialog-title {
+  margin: 0;
+  color: var(--dsh-learning-fg);
+  line-height: 1.35;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dsh-learning-dialog-close {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.dsh-learning-dialog-close:hover:not(:disabled) {
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-dialog-notice {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid
+    color-mix(in srgb, var(--dsh-learning-danger) 26%, transparent);
+  border-radius: 10px;
+  background: var(--dsh-learning-danger-soft);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+.dsh-learning-dialog-note {
+  margin: 8px 0 0;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
+.dsh-learning-dialog-summary {
+  min-width: 0;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--dsh-learning-hairline);
+  background: var(--dsh-learning-soft);
+  border-radius: 10px;
+}
+
+.dsh-learning-dialog-summary h3 {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.dsh-learning-dialog-file {
+  margin: 10px 0 0;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.dsh-learning-dialog-file strong {
+  color: var(--dsh-learning-fg);
+  font-weight: 550;
+}
+
+.dsh-learning-dialog-digest {
+  margin: 4px 0 10px;
+  color: var(--dsh-learning-fg);
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+
+.dsh-learning-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.dsh-learning-summary-grid > div {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dsh-learning-summary-grid dt {
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+}
+
+.dsh-learning-summary-grid dd {
+  margin: 1px 0 0;
+  color: var(--dsh-learning-fg);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dsh-learning-dialog-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid
+    color-mix(in srgb, var(--dsh-learning-danger) 28%, transparent);
+  border-radius: 10px;
+  background: var(--dsh-learning-danger-soft);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+.dsh-learning-dialog-error p {
+  margin: 0;
+}
+
+.dsh-learning-dialog-progress {
+  margin: 12px 0 0;
+  color: var(--dsh-learning-fg);
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+
+.dsh-learning-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+body[data-ds-dark-theme] .dsh-learning-dialog-overlay {
+  background: rgba(0, 0, 0, 0.52);
+}
+
+.dsh-learning-dialog-close svg {
+  width: 16px;
+  height: 16px;
+}

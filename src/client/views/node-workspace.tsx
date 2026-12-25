@@ -360,5 +360,3 @@ export function NodeWorkspace({
     </section>
   );
 }
-
-export default NodeWorkspace;

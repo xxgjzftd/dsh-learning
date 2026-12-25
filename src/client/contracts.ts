@@ -223,9 +223,7 @@ export interface ImportConfirmation {
 
 /** 完成后因用户已离开上下文而保留的结果入口。 */
 export interface CompletedResultNotice {
-  task: GenerationTask;
-  treeId: string | null;
-  nodeId: string | null;
+  nodeId: string;
   answerVersionId: string | null;
   message: string;
 }
@@ -334,26 +332,15 @@ export interface CommitOptions {
   context?: CommitContext;
 }
 
-/** 生成结果提交时的上下文，供自动打开与草稿清理使用。 */
+/**
+ * 生成结果提交时的上下文。
+ *
+ * `origin*` 用于判断根问题结果完成时用户是否仍停留在发起生成的上下文；`retell` 用于保存
+ * 成功后收尾对应的复述会话。
+ */
 export interface CommitContext {
-  /** 产生该提交的生成任务。非生成写入可省略。 */
-  task?: GenerationTask;
-  /** 根问题、追问、重新解释等结果所属树与节点。 */
-  treeId?: string | null;
-  nodeId?: string | null;
-  /** 生成时的父节点或目标节点。 */
-  targetNodeId?: string | null;
-  /** 生成时的问题或锚点，用于判断上下文是否仍一致。 */
-  followUpDraft?: {
-    nodeId: string;
-    quote: string;
-    origin: AnchorOrigin;
-    question: string;
-  };
   /** 复述保存时对应的讲解会话标识。 */
   retell?: { nodeId: string; answerVersionId: string; explanation: string };
-  /** 摘要写入的目标父节点。 */
-  summary?: { sourceNodeId: string; parentNodeId: string };
   /** 点击生成时所在节点。 */
   originNodeId?: string | null;
   /** 点击生成时所在的视图，用于判断完成时用户是否仍停留在原上下文。 */
@@ -655,7 +642,7 @@ export function selectCurrentNode(state: LearningClientState): LearningNode | nu
 }
 
 /** 按 id 读取节点。 */
-export function selectNodeById(state: LearningClientState, nodeId: string): LearningNode | null {
+function selectNodeById(state: LearningClientState, nodeId: string): LearningNode | null {
   return state.snapshot?.data.nodes.find((node) => node.id === nodeId) ?? null;
 }
 

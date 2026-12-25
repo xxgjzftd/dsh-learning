@@ -11,9 +11,7 @@ import { InfoIcon } from './icons';
  */
 export function InfoTip({
   label,
-  title,
   align = 'start',
-  placement = 'below',
   className,
   triggerClassName,
   panelClassName,
@@ -23,12 +21,8 @@ export function InfoTip({
 }: {
   /** 触发按钮的可访问名称。 */
   label: string;
-  /** 弹层标题与可访问名称，默认使用 `label`。 */
-  title?: string;
   /** 弹层靠触发按钮左侧或右侧对齐。 */
   align?: 'start' | 'end';
-  /** 弹层在触发按钮下方或上方显示。 */
-  placement?: 'below' | 'above';
   className?: string;
   triggerClassName?: string;
   panelClassName?: string;
@@ -99,7 +93,6 @@ export function InfoTip({
   const panelClasses = [
     'dsh-learning-infotip-panel',
     align === 'end' ? 'dsh-learning-infotip-panel-end' : '',
-    placement === 'above' ? 'dsh-learning-infotip-panel-above' : '',
     panelClassName ?? '',
   ]
     .filter((value) => value.length > 0)
@@ -132,7 +125,7 @@ export function InfoTip({
         ref={panelRef}
         id={panelId}
         role="dialog"
-        aria-label={title ?? label}
+        aria-label={label}
         className={panelClasses}
         hidden={!open}
         tabIndex={-1}
@@ -143,5 +136,3 @@ export function InfoTip({
     </div>
   );
 }
-
-export default InfoTip;

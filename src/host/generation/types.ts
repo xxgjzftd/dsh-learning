@@ -38,7 +38,7 @@ export interface AnswerToolDefinition {
 }
 
 /** `ctx.tools` 的枚举入口。`scope` 为 Agent 作用域键，即 Agent 对象本身。 */
-export interface AnswerToolRegistry {
+interface AnswerToolRegistry {
   getAll(scope?: object): readonly AnswerToolDefinition[];
 }
 
@@ -48,40 +48,40 @@ export interface ScopedAnswerToolRegistry extends AnswerToolRegistry {
 }
 
 /** 预设注册表端口。`mount` 在 Agent 未发布的作用域中挂载预设组合。 */
-export interface AgentPresetsPort {
+interface AgentPresetsPort {
   resolve(id?: string): Promise<{ readonly id: string; readonly broken?: string }>;
   mount(ctx: Parameters<AgentSetup>[0], id?: string): Promise<{ readonly id: string }>;
 }
 
 /** 网页能力端口。预检读取提供方列表与认证就绪状态。 */
-export interface WebAccessPort {
+interface WebAccessPort {
   listProviders(): { readonly search: readonly unknown[]; readonly fetch: readonly unknown[] };
   searchReady(llmProvider?: string): Promise<boolean>;
   fetchReady(llmProvider?: string): Promise<boolean>;
 }
 
 /** 文件后端的能力事实。`sandboxMode` 缺失表示该后端不提供围栏能力。 */
-export interface FileSystemCapabilityPort {
+interface FileSystemCapabilityPort {
   readonly sandboxMode: string | undefined;
 }
 
 /** 终端后端的能力事实。`sandboxMode` 缺失表示该执行器不提供围栏能力。 */
-export interface ShellCapabilityPort {
+interface ShellCapabilityPort {
   readonly sandboxMode: string | undefined;
 }
 
 /** 沙箱策略解析端口。 */
-export interface SandboxPolicyPort {
+interface SandboxPolicyPort {
   resolve(request: { session?: Session }): { readonly mode: string };
 }
 
 /** 权限预设端口。 */
-export interface PermissionPresetsPort {
+interface PermissionPresetsPort {
   set(session: Session, name: string): void;
 }
 
 /** 审批策略端口。 */
-export interface ApprovalPort {
+interface ApprovalPort {
   setPolicy(agent: Agent, policy: 'never'): void;
   overrideOf(session: Session): string | undefined;
 }

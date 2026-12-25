@@ -481,7 +481,6 @@ export function BlindResultView({
           <h2 className="dsh-learning-view-title">盲测记录</h2>
           <InfoTip
             label="盲测记录说明"
-            title="盲测记录说明"
             triggerTestId="blind-result-info-button"
             panelTestId="blind-result-info-panel"
           >

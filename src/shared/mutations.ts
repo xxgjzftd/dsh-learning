@@ -44,7 +44,7 @@ import type {
  */
 
 /** 纯归约结果。`data` 为应用变更后的新学习数据。`result` 为本次新建或变更的字段。 */
-export interface MutationOutcome {
+interface MutationOutcome {
   data: LearningData;
   result: MutationResult;
 }

@@ -1,0 +1,113 @@
+/**
+ * 复述会话与复述记录。
+ */
+
+.dsh-learning-context-block {
+  min-width: 0;
+}
+
+.dsh-learning-context-block p {
+  margin: 0;
+}
+
+.dsh-learning-retell-hidden {
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.dsh-learning-retell-question {
+  margin: 0;
+  color: var(--dsh-learning-fg);
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.dsh-learning-retell-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 6px;
+}
+
+.dsh-learning-retell .dsh-learning-context-block {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--dsh-learning-soft);
+}
+
+.dsh-learning-retell-evaluation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--dsh-learning-hairline);
+  font-size: 0.86rem;
+  line-height: 1.7;
+  border-radius: 10px;
+  background: var(--dsh-learning-soft);
+}
+
+.dsh-learning-retell-evaluation p {
+  margin: 0;
+}
+
+.dsh-learning-retell-verdict-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dsh-learning-retell-basis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dsh-learning-retell-verdict-row .dsh-learning-field-label {
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.dsh-learning-retell-basis .dsh-learning-field-label {
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.dsh-learning-retell-issues ul {
+  margin: 4px 0 0;
+  padding-left: 1.3em;
+}
+
+.dsh-learning-retell-issues li {
+  margin: 3px 0;
+}
+
+.dsh-learning-retell-record {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px 0 0;
+  border: 0;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  border-radius: 0;
+  background: transparent;
+}
+
+.dsh-learning-retell-record .dsh-learning-context-block {
+  min-width: 0;
+}
+
+.dsh-learning-retell-record .dsh-learning-context-block p {
+  margin: 2px 0 0;
+}
+
+.dsh-learning-retell-result {
+  border-color: var(--dsh-learning-border-soft);
+}

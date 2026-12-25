@@ -636,33 +636,7 @@ export class LearningController implements LearningStateSource {
       }
       return { ok: false, error: null, unknown: false, blocked: true };
     }
-    return this.enqueueWrite(mutation, options.context ?? {});
-  }
-
-  /**
-   * 低层生成入口，不改变页面生成状态，仅供测试或扩展。
-   *
-   * 页面动作通过各任务方法维护单任务、取消、上下文与自动提交。
-   */
-  async generate<T extends GenerationTask>(
-    task: T,
-    input: GenerationInputFor<T>,
-    options: { expectedRevision?: number; signal?: AbortSignal } = {},
-  ): Promise<GenerationResultFor<T>> {
-    const expectedRevision = options.expectedRevision ?? this.currentRevision;
-    if (expectedRevision === null) {
-      throw new LearningApiError('protocol', '学习数据尚未加载。');
-    }
-    const data = await this.api.generate<T>(
-      { expectedRevision, task, input },
-      { signal: options.signal },
-    );
-    return data.result as GenerationResultFor<T>;
-  }
-
-  /** 导入入口别名，打开确认弹窗而不发送请求。 */
-  async importArchive(source: ImportSource, fileName?: string): Promise<void> {
-    await this.beginImport(source, fileName);
+    return this.enqueueWrite(mutation, { context: options.context ?? {} });
   }
 
   private toProblem(
@@ -836,11 +810,7 @@ export class LearningController implements LearningStateSource {
         ? this.state.deleteTopicConfirmId
         : null;
     let completedResult = this.state.completedResult;
-    if (
-      completedResult !== null &&
-      completedResult.nodeId !== null &&
-      !nodeById.has(completedResult.nodeId)
-    ) {
+    if (completedResult !== null && !nodeById.has(completedResult.nodeId)) {
       completedResult = null;
     }
 
@@ -1108,8 +1078,10 @@ export class LearningController implements LearningStateSource {
               suggestedQuestions: result.suggestedQuestions,
             },
           },
-          { task: 'answer-initial', originView, originTreeId, originNodeId },
-          { expectedRevision: baseRevision },
+          {
+            context: { originView, originTreeId, originNodeId },
+            expectedRevision: baseRevision,
+          },
         );
       },
     );
@@ -1138,17 +1110,6 @@ export class LearningController implements LearningStateSource {
               markdown: result.markdown,
               concepts: result.concepts,
               suggestedQuestions: result.suggestedQuestions,
-            },
-          },
-          {
-            task: 'answer-followup',
-            targetNodeId: capture.parentNodeId,
-            originNodeId: this.state.currentNodeId,
-            followUpDraft: {
-              nodeId: capture.parentNodeId,
-              quote: capture.anchor.quote,
-              origin: capture.anchor.origin,
-              question: capture.question,
             },
           },
           { expectedRevision: baseRevision },
@@ -1180,11 +1141,6 @@ export class LearningController implements LearningStateSource {
               suggestedQuestions: result.suggestedQuestions,
             },
           },
-          {
-            task: 'answer-reexplain',
-            targetNodeId: capture.nodeId,
-            originNodeId: this.state.currentNodeId,
-          },
           { expectedRevision: baseRevision },
         );
       },
@@ -1214,11 +1170,6 @@ export class LearningController implements LearningStateSource {
             focus: capture.focus,
             spec: result.spec,
           },
-          {
-            task: 'diagram',
-            targetNodeId: capture.nodeId,
-            originNodeId: this.state.currentNodeId,
-          },
           { expectedRevision: baseRevision },
         );
       },
@@ -1245,16 +1196,15 @@ export class LearningController implements LearningStateSource {
             evaluation: result,
           },
           {
-            task: 'retell-evaluate',
-            targetNodeId: capture.nodeId,
-            originNodeId: this.state.currentNodeId,
-            retell: {
-              nodeId: capture.nodeId,
-              answerVersionId: capture.answerVersionId,
-              explanation: capture.explanation,
+            context: {
+              retell: {
+                nodeId: capture.nodeId,
+                answerVersionId: capture.answerVersionId,
+                explanation: capture.explanation,
+              },
             },
+            expectedRevision: baseRevision,
           },
-          { expectedRevision: baseRevision },
         );
       },
     );
@@ -1314,8 +1264,12 @@ export class LearningController implements LearningStateSource {
 
   private enqueueWrite(
     mutation: Mutation,
-    context: CommitContext,
-    options: { expectedRevision?: number; requestId?: string; timeZone?: string } = {},
+    options: {
+      context?: CommitContext;
+      expectedRevision?: number;
+      requestId?: string;
+      timeZone?: string;
+    } = {},
   ): Promise<WriteOutcome> {
     if (this.disposed) {
       return Promise.resolve({ ok: false, error: null, unknown: false, blocked: true });
@@ -1342,7 +1296,7 @@ export class LearningController implements LearningStateSource {
       expectedRevision,
       timeZone: options.timeZone ?? this.api.timeZone(),
       mutation,
-      context,
+      context: options.context ?? {},
       baseline: this.state.snapshot,
       conflictRetries: 0,
       resolve: resolveFn,
@@ -1548,8 +1502,6 @@ export class LearningController implements LearningStateSource {
           this.patch({ completedResult: null });
         } else if (result.nodeId !== undefined && result.nodeId !== null) {
           this.setCompletedResult({
-            task: 'answer-initial',
-            treeId: result.treeId ?? null,
             nodeId: result.nodeId,
             answerVersionId: result.answerVersionId ?? null,
             message: '回答已生成并保存。',
@@ -1581,8 +1533,6 @@ export class LearningController implements LearningStateSource {
           this.patch({ completedResult: null });
         } else if (result.nodeId !== undefined && result.nodeId !== null) {
           this.setCompletedResult({
-            task: 'answer-followup',
-            treeId: result.treeId ?? null,
             nodeId: result.nodeId,
             answerVersionId: result.answerVersionId ?? null,
             message: '追问回答已生成并保存。',
@@ -1613,8 +1563,6 @@ export class LearningController implements LearningStateSource {
           this.patch({ completedResult: null });
         } else {
           this.setCompletedResult({
-            task: 'answer-reexplain',
-            treeId: result.treeId ?? null,
             nodeId: mutation.nodeId,
             answerVersionId: result.answerVersionId ?? null,
             message: '新的回答版本已保存。',
@@ -1632,8 +1580,6 @@ export class LearningController implements LearningStateSource {
           this.patch({ completedResult: null });
         } else {
           this.setCompletedResult({
-            task: 'diagram',
-            treeId: result.treeId ?? null,
             nodeId: mutation.nodeId,
             answerVersionId: mutation.answerVersionId,
             message: '图示已保存。',
@@ -1671,16 +1617,12 @@ export class LearningController implements LearningStateSource {
           this.state.currentNodeId === mutation.nodeId
         ) {
           this.setCompletedResult({
-            task: 'retell-evaluate',
-            treeId: result.treeId ?? null,
             nodeId: mutation.nodeId,
             answerVersionId: mutation.answerVersionId,
             message: '复述评判已保存。',
           });
         } else {
           this.setCompletedResult({
-            task: 'retell-evaluate',
-            treeId: result.treeId ?? null,
             nodeId: mutation.nodeId,
             answerVersionId: result.answerVersionId ?? mutation.answerVersionId,
             message: '复述评判已保存。',
@@ -1695,8 +1637,6 @@ export class LearningController implements LearningStateSource {
         this.patch({ feedback: { kind: 'success', message: '摘要已保存到父节点。' } });
         if (this.state.currentNodeId !== mutation.nodeId && result.nodeId !== undefined) {
           this.setCompletedResult({
-            task: 'summary-draft',
-            treeId: result.treeId ?? null,
             nodeId: result.nodeId,
             answerVersionId: null,
             message: '摘要已写入父节点。',
@@ -1714,8 +1654,6 @@ export class LearningController implements LearningStateSource {
         this.patch({ feedback: { kind: 'success', message: '复习问题已保存。' } });
         if (this.state.currentNodeId !== mutation.nodeId) {
           this.setCompletedResult({
-            task: 'review-draft',
-            treeId: result.treeId ?? null,
             nodeId: mutation.nodeId,
             answerVersionId: result.answerVersionId ?? mutation.answerVersionId,
             message: '复习问题已创建。',
@@ -2114,18 +2052,6 @@ export class LearningController implements LearningStateSource {
   }
 
   // ---------------------------------------------------------------------------
-  // 写动作的公共收尾
-  // ---------------------------------------------------------------------------
-
-  private async commitMutation(mutation: Mutation, context: CommitContext = {}): Promise<void> {
-    if (!this.ensureCanStartWrite()) {
-      return;
-    }
-    this.patch({ feedback: null });
-    await this.enqueueWrite(mutation, context);
-  }
-
-  // ---------------------------------------------------------------------------
   // 导航、折叠、筛选
   // ---------------------------------------------------------------------------
 
@@ -2270,10 +2196,6 @@ export class LearningController implements LearningStateSource {
   openCompletedResult(): void {
     const notice = this.state.completedResult;
     if (notice === null) {
-      return;
-    }
-    if (notice.nodeId === null) {
-      this.patch({ completedResult: null });
       return;
     }
     if (this.openNodeInternal(
@@ -2574,10 +2496,8 @@ export class LearningController implements LearningStateSource {
     if (!this.ensureCanStartWrite()) {
       return;
     }
-    await this.commitMutation(
-      { type: 'set-understanding', nodeId, understanding },
-      { targetNodeId: nodeId, originNodeId: this.state.currentNodeId },
-    );
+    this.patch({ feedback: null });
+    await this.enqueueWrite({ type: 'set-understanding', nodeId, understanding });
   }
 
   async requestReexplain(nodeId?: string): Promise<void> {
@@ -2913,12 +2833,6 @@ export class LearningController implements LearningStateSource {
         baseAnswerVersionId: draft.baseAnswerVersionId,
         text,
       },
-      {
-        task: 'summary-draft',
-        targetNodeId: node.parentId,
-        originNodeId: this.state.currentNodeId,
-        summary: { sourceNodeId: draft.nodeId, parentNodeId: node.parentId },
-      },
     );
   }
 
@@ -3011,11 +2925,6 @@ export class LearningController implements LearningStateSource {
         question,
         referenceAnswer,
         explanation: draft.explanation.trim(),
-      },
-      {
-        task: 'review-draft',
-        targetNodeId: draft.nodeId,
-        originNodeId: this.state.currentNodeId,
       },
     );
   }
@@ -3152,17 +3061,12 @@ export class LearningController implements LearningStateSource {
     if (!this.ensureCanStartWrite()) {
       return;
     }
-    const question = this.state.snapshot?.data.reviewQuestions.find(
-      (item) => item.id === session.questionId,
-    );
     this.patch({ feedback: null, reviewSession: { ...session, error: null } });
-    await this.enqueueWrite(
-      { type: 'rate-review', questionId: session.questionId, rating: session.rating },
-      {
-        targetNodeId: question?.sourceNodeId ?? null,
-        originNodeId: this.state.currentNodeId,
-      },
-    );
+    await this.enqueueWrite({
+      type: 'rate-review',
+      questionId: session.questionId,
+      rating: session.rating,
+    });
   }
 
   closeReviewSession(): void {
@@ -3343,10 +3247,7 @@ export class LearningController implements LearningStateSource {
       },
       feedback: null,
     });
-    await this.enqueueWrite(
-      { type: 'save-blind-test', items },
-      { originNodeId: this.state.currentNodeId },
-    );
+    await this.enqueueWrite({ type: 'save-blind-test', items });
   }
 
   exitBlindTest(): void {
@@ -3386,7 +3287,7 @@ export class LearningController implements LearningStateSource {
       return;
     }
     this.patch({ topicDraft: { ...this.state.topicDraft, error: null }, feedback: null });
-    await this.enqueueWrite({ type: 'create-topic', name }, { originNodeId: this.state.currentNodeId });
+    await this.enqueueWrite({ type: 'create-topic', name });
   }
 
   beginRenameTopic(topicId: string): void {
@@ -3426,10 +3327,7 @@ export class LearningController implements LearningStateSource {
       return;
     }
     this.patch({ renameTopicDraft: { ...draft, error: null }, feedback: null });
-    await this.enqueueWrite(
-      { type: 'rename-topic', topicId: draft.topicId, name },
-      { originNodeId: this.state.currentNodeId },
-    );
+    await this.enqueueWrite({ type: 'rename-topic', topicId: draft.topicId, name });
   }
 
   cancelRenameTopic(): void {
@@ -3471,10 +3369,7 @@ export class LearningController implements LearningStateSource {
       return;
     }
     this.patch({ feedback: null });
-    await this.enqueueWrite(
-      { type: 'delete-topic', topicId },
-      { originNodeId: this.state.currentNodeId },
-    );
+    await this.enqueueWrite({ type: 'delete-topic', topicId });
   }
 
   async assignTreeTopic(treeId: string, topicId: string | null): Promise<void> {
@@ -3494,10 +3389,7 @@ export class LearningController implements LearningStateSource {
       return;
     }
     this.patch({ feedback: null });
-    await this.enqueueWrite(
-      { type: 'assign-tree-topic', treeId, topicId },
-      { originNodeId: this.state.currentNodeId },
-    );
+    await this.enqueueWrite({ type: 'assign-tree-topic', treeId, topicId });
   }
 
   // ---------------------------------------------------------------------------
@@ -3803,25 +3695,18 @@ export class LearningController implements LearningStateSource {
   }
 
   async exportArchive(): Promise<void> {
-    await this.exportArchiveBlob();
-  }
-
-  /**
-   * 导出并返回 ZIP 字节，供测试捕获。失败时返回 null，并在与界面相同的状态字段中给出提示。
-   */
-  async exportArchiveBlob(): Promise<Blob | null> {
     if (this.disposed || this.state.exporting) {
-      return null;
+      return;
     }
     if (this.state.importing) {
       this.setFeedback('error', '导入进行中，暂时无法导出。');
-      return null;
+      return;
     }
     this.patch({ exporting: true, feedback: null });
     try {
       await this.waitForWritesBeforeExport();
       if (this.disposed) {
-        return null;
+        return;
       }
       if (this.activeItem !== null) {
         this.patch({
@@ -3831,11 +3716,11 @@ export class LearningController implements LearningStateSource {
             message: '有尚未处理保存结果的写入，请先重试或查询确认后再导出。',
           },
         });
-        return null;
+        return;
       }
       const blob = await this.api.exportArchive({ signal: this.lifecycleAbort.signal });
       if (this.disposed) {
-        return null;
+        return;
       }
       const fileName = `dsh-learning-${this.state.snapshot?.today ?? 'archive'}.zip`;
       try {
@@ -3845,27 +3730,25 @@ export class LearningController implements LearningStateSource {
           exporting: false,
           feedback: { kind: 'error', message: '导出文件下载失败，请重试。' },
         });
-        return null;
+        return;
       }
       this.patch({
         exporting: false,
         feedback: { kind: 'success', message: '学习数据已导出。' },
       });
-      return blob;
     } catch (error) {
       if (this.disposed) {
-        return null;
+        return;
       }
       if (isAbortError(error)) {
         this.patch({ exporting: false });
-        return null;
+        return;
       }
       const problem = this.toProblem(error, 'export');
       this.patch({
         exporting: false,
         feedback: { kind: 'error', message: problem.message },
       });
-      return null;
     }
   }
 

@@ -31,7 +31,7 @@ export interface TreeSummary {
 }
 
 /** 全局汇总计数。 */
-export interface GlobalSummary {
+interface GlobalSummary {
   treeCount: number;
   nodeCount: number;
   unresolvedCount: number;
@@ -40,7 +40,7 @@ export interface GlobalSummary {
 }
 
 /** 一次盲测的派生结果。 */
-export interface BlindTestResult {
+interface BlindTestResult {
   blindTestId: string;
   createdAt: UtcInstant;
   totalCount: number;

@@ -35,7 +35,7 @@ import type { ImportDataRequest } from './learning';
  */
 
 /** 学习接口路径。 */
-export const LEARNING_API_PATHS = {
+const LEARNING_API_PATHS = {
   query: '/api/dsh-learning/query',
   generate: '/api/dsh-learning/generate',
   commit: '/api/dsh-learning/commit',
@@ -44,7 +44,7 @@ export const LEARNING_API_PATHS = {
 } as const;
 
 /** 单个接口处理器。 */
-export type LearningHandler = (request: Request) => Promise<Response>;
+type LearningHandler = (request: Request) => Promise<Response>;
 
 /** 五个接口处理器。名称与路径一一对应。 */
 export interface LearningHandlers {
@@ -66,7 +66,7 @@ export interface LearningHandlers {
  * 与 `LearningStore` 的公开方法同形。`open()` 幂等，`snapshot()` 同步读取，`whenIdle()`
  * 等待当前写队列清空。
  */
-export interface LearningStorePort {
+interface LearningStorePort {
   /** 打开存储并加载、校验当前状态，已打开时直接返回。 */
   open(): Promise<void>;
   /** 等待当前写队列清空，不触发写入。 */
@@ -94,10 +94,10 @@ export interface LearningArchivePort {
 }
 
 /** Host 时钟，提供导出时间。 */
-export type LearningApiClock = () => Date | string | number;
+type LearningApiClock = () => Date | string | number;
 
 /** `createHandlers` 依赖。 */
-export interface LearningHandlerDependencies {
+interface LearningHandlerDependencies {
   /** 学习服务。 */
   readonly store: LearningStorePort;
   /** 生成服务。 */

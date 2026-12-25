@@ -50,7 +50,7 @@ export const inject = [
 export { Config } from './config';
 
 /** Host 插件使用的最小 Cordis 上下文端口。 */
-export interface HostContext {
+interface HostContext {
   /** 直接生成与回答任务读取的默认模型来源。 */
   readonly llm: LlmPort;
   /** 当前默认模型选择来源。 */

@@ -21,13 +21,13 @@ const UTC_INSTANT_PATTERN =
 const OFFSET_TIME_ZONE_PATTERN = /^[+-]/;
 
 /** 一次评分后的复习调度结果。 */
-export interface ReviewSchedule {
+interface ReviewSchedule {
   intervalDays: number;
   dueOn: DateKey;
 }
 
 /** `nextReviewSchedule` 的对象参数。 */
-export interface NextReviewScheduleInput {
+interface NextReviewScheduleInput {
   rating: ReviewRating;
   /** 实际复习日，按该日起算下次到期日。 */
   reviewedOn: DateKey;

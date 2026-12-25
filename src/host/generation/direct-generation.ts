@@ -135,7 +135,7 @@ async function callModelOnce(
 }
 
 /** 直接生成任务参数。 */
-export interface DirectGenerationOptions<T> {
+interface DirectGenerationOptions<T> {
   llm: LlmPort;
   agentDefaultModel: DefaultModelSource;
   task: DirectGenerationTask;

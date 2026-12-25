@@ -1,0 +1,129 @@
+/**
+ * 细顶栏：品牌标题、刷新与目录按钮、专注视图标题。
+ */
+
+.dsh-learning-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: nowrap;
+  min-height: 50px;
+  padding: 8px clamp(14px, 2.6vw, 28px);
+  border-bottom: 1px solid var(--dsh-learning-hairline);
+  background: var(--dsh-learning-page-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.dsh-learning-topbar-button {
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+  box-shadow: none;
+}
+
+.dsh-learning-topbar-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dsh-learning-directory-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+  box-shadow: none;
+}
+
+.dsh-learning-directory-button:hover:not(:disabled) {
+  border: 0;
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-directory-button[aria-expanded="true"] {
+  border: 0;
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-refresh-icon-spinning {
+  animation: dsh-learning-spin 900ms linear infinite;
+}
+
+.dsh-learning-topbar-focus {
+  border-bottom-color: var(--dsh-learning-hairline);
+  background: var(--dsh-learning-page-bg);
+}
+
+.dsh-learning-brand-name {
+  margin: 0;
+  color: var(--dsh-learning-fg);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.dsh-learning-focus-title {
+  margin: 0;
+  color: var(--dsh-learning-fg);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.dsh-learning-focus-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dsh-learning-topbar-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dsh-learning-topbar-button:hover:not(:disabled) {
+  border: 0;
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-topbar-button svg {
+  width: 16px;
+  height: 16px;
+}

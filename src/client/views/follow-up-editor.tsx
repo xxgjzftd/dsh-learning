@@ -97,7 +97,6 @@ export function FollowUpEditor({
         <span className="dsh-learning-badge">锚点追问</span>
         <InfoTip
           label="追问操作说明"
-          title="追问操作说明"
           triggerTestId="followup-help-button"
           panelTestId="followup-help-panel"
         >
@@ -223,5 +222,3 @@ export function FollowUpEditor({
     </form>
   );
 }
-
-export default FollowUpEditor;

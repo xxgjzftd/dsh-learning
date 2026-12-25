@@ -1,0 +1,150 @@
+/**
+ * 说明图标与弹出面板，以及面板内的学习概况排版。
+ *
+ * 页面通过 InfoTip 组件复用；关闭时面板以 hidden 属性移出可访问性树。
+ */
+
+.dsh-learning-infotip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dsh-learning-infotip-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsh-learning-fg-subtle);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.dsh-learning-infotip-trigger:hover {
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-infotip-trigger[aria-expanded="true"] {
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-infotip-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 90;
+  display: block;
+  width: min(340px, calc(100vw - 32px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--dsh-learning-border-soft);
+  border-radius: 12px;
+  background: var(--dsh-learning-surface);
+  color: var(--dsh-learning-fg);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 0;
+  text-align: left;
+  white-space: normal;
+  box-shadow:
+    0 14px 36px -14px rgba(15, 17, 21, 0.24),
+    0 1px 2px rgba(15, 17, 21, 0.04);
+}
+
+.dsh-learning-infotip-panel[hidden] {
+  display: none;
+}
+
+.dsh-learning-infotip-panel-end {
+  right: 0;
+  left: auto;
+}
+
+.dsh-learning-infotip-panel-topbar {
+  width: min(310px, calc(100vw - 96px));
+}
+
+.dsh-learning-info-block + .dsh-learning-info-block {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dsh-learning-hairline);
+}
+
+.dsh-learning-info-heading {
+  margin: 0 0 4px;
+  color: var(--dsh-learning-fg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.dsh-learning-info-text {
+  margin: 0;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+.dsh-learning-info-text + .dsh-learning-info-text {
+  margin-top: 6px;
+}
+
+.dsh-learning-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 0 0;
+  padding-left: 1.1em;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.dsh-learning-info-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px 10px;
+  margin: 8px 0 0;
+}
+
+.dsh-learning-info-counts > div {
+  min-width: 0;
+}
+
+.dsh-learning-info-counts dt {
+  margin: 0;
+  color: var(--dsh-learning-fg-subtle);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.dsh-learning-info-counts dd {
+  margin: 1px 0 0;
+  color: var(--dsh-learning-fg);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-learning-info-counts dd strong {
+  font-weight: 600;
+}
+
+.dsh-learning-info-empty {
+  margin: 10px 0 0;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.78rem;
+}

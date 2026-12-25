@@ -55,24 +55,6 @@ export const GENERATION_TASKS = [
   "review-draft",
 ] as const;
 
-/** 提交变更类型。 */
-export const MUTATION_TYPES = [
-  "create-root",
-  "create-follow-up",
-  "append-answer",
-  "set-understanding",
-  "append-summary",
-  "save-retell",
-  "save-diagram",
-  "create-review-question",
-  "rate-review",
-  "save-blind-test",
-  "create-topic",
-  "rename-topic",
-  "delete-topic",
-  "assign-tree-topic",
-] as const;
-
 /** 回答可标注概念与建议追问的条数上限。 */
 export const MAX_CONCEPTS = 3;
 /** 回答可标注概念与建议追问的条数上限。 */
@@ -119,14 +101,6 @@ export const ARCHIVE_MAX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
 export const ARCHIVE_MAX_ENTRIES = 500;
 /** 归档单条目解压后字节上限。 */
 export const ARCHIVE_MAX_ENTRY_BYTES = 32 * 1024 * 1024;
-
-/** 归档预算汇总。 */
-export const ARCHIVE_LIMITS = {
-  maxZipBytes: ARCHIVE_MAX_ZIP_BYTES,
-  maxUncompressedBytes: ARCHIVE_MAX_UNCOMPRESSED_BYTES,
-  maxEntries: ARCHIVE_MAX_ENTRIES,
-  maxEntryBytes: ARCHIVE_MAX_ENTRY_BYTES,
-} as const;
 
 /** 五类图示的结构数量上限。 */
 export const DIAGRAM_LIMITS = {

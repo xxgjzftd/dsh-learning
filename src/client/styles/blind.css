@@ -1,0 +1,315 @@
+/**
+ * 盲测选题、盲测会话与盲测记录。
+ */
+
+.dsh-learning-blind-candidate-selected {
+  border-color: var(--dsh-learning-accent);
+  background: var(--dsh-learning-accent-soft);
+}
+
+.dsh-learning-blind-question {
+  margin: 0;
+  color: var(--dsh-learning-fg);
+  font-size: 0.92rem;
+  font-weight: 550;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.dsh-learning-selection-count {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin: 0;
+  border: 1px solid var(--dsh-learning-border-soft);
+  color: var(--dsh-learning-fg);
+  line-height: 1.6;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--dsh-learning-soft);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.dsh-learning-blind-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--dsh-learning-border-soft);
+  background: var(--dsh-learning-surface);
+  border-radius: 12px;
+}
+
+.dsh-learning-blind-candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 0;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  border-radius: 0;
+  background: transparent;
+  transition: background-color 140ms ease;
+  padding: 12px 14px;
+}
+
+.dsh-learning-blind-candidate:first-child {
+  border-top: 0;
+}
+
+.dsh-learning-blind-candidate:hover {
+  background: color-mix(in srgb, var(--dsh-learning-fg) 2%, transparent);
+}
+
+.dsh-learning-blind-candidate .dsh-learning-checkbox-row {
+  align-items: flex-start;
+  margin-top: 0;
+}
+
+.dsh-learning-blind-select-actions {
+  margin-top: 6px;
+}
+
+.dsh-learning-blind-select-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 10px 0 8px;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  background: var(--dsh-learning-page-bg);
+}
+
+.dsh-learning-blind-select-status {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dsh-learning-blind-select-status .dsh-learning-hint {
+  margin: 0;
+}
+
+.dsh-learning-blind-select-bar .dsh-learning-blind-select-actions {
+  flex: 0 1 auto;
+  margin-top: 0;
+}
+
+.dsh-learning-blind-focus {
+  display: flex;
+  flex-direction: column;
+  max-width: 740px;
+  min-width: 0;
+  gap: 10px;
+  margin: 4px auto 0;
+  padding: clamp(22px, 3.5vw, 34px) clamp(18px, 3.5vw, 36px);
+  border: 1px solid var(--dsh-learning-border-soft);
+  border-radius: 16px;
+  background: var(--dsh-learning-surface);
+  box-shadow:
+    0 1px 2px rgba(15, 17, 21, 0.03),
+    0 12px 36px -28px rgba(15, 17, 21, 0.22);
+}
+
+.dsh-learning-blind-progress {
+  border-radius: 999px;
+  line-height: 1.6;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.dsh-learning-blind-answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.dsh-learning-blind-answer {
+  flex: 1 1 10rem;
+  min-height: 42px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 550;
+  background: var(--dsh-learning-surface);
+  border-color: var(--dsh-learning-border-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-blind-result-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dsh-learning-blind-score {
+  margin: 0;
+  color: var(--dsh-learning-fg);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.dsh-learning-blind-score strong {
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsh-learning-fg);
+  font-size: 1.9rem;
+  font-weight: 600;
+}
+
+.dsh-learning-blind-score-card .dsh-learning-hint {
+  margin-top: 8px;
+}
+
+.dsh-learning-blind-wrong-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: 1px solid var(--dsh-learning-border-soft);
+  background: var(--dsh-learning-surface);
+  border-radius: 12px;
+}
+
+.dsh-learning-blind-wrong-item {
+  border: 0;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--dsh-learning-fg);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  padding: 12px 14px;
+}
+
+.dsh-learning-blind-wrong-item:first-child {
+  border-top: 0;
+}
+
+.dsh-learning-blind-candidate-selected:hover {
+  background: var(--dsh-learning-accent-soft);
+}
+
+.dsh-learning-blind-focus .dsh-learning-blind-question {
+  margin: 2px 0 0;
+  font-size: clamp(1.4rem, 2.3vw, 1.65rem);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+}
+
+.dsh-learning-blind-score-card {
+  padding: 16px 18px;
+  border: 1px solid var(--dsh-learning-hairline);
+  border-radius: 12px;
+  background: var(--dsh-learning-soft);
+  box-shadow: none;
+}
+
+.dsh-learning-blind-answer:hover:not(:disabled) {
+  border-color: var(--dsh-learning-border);
+  background: var(--dsh-learning-soft);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-blind-exit-note {
+  margin: 0;
+  font-size: 0.74rem;
+}
+
+.dsh-learning-blind-latest-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+}
+
+.dsh-learning-blind-latest-meta .dsh-learning-badge {
+  padding: 1px 8px;
+  font-size: 0.68rem;
+}
+
+.dsh-learning-blind-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+.dsh-learning-blind-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-learning-blind-history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--dsh-learning-border-soft);
+  border-radius: 12px;
+  background: var(--dsh-learning-surface);
+}
+
+.dsh-learning-blind-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+
+.dsh-learning-blind-history-meta .dsh-learning-badge {
+  padding: 1px 8px;
+  font-size: 0.68rem;
+}
+
+.dsh-learning-blind-history-item p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dsh-learning-blind-history-score {
+  color: var(--dsh-learning-fg);
+  font-size: 0.84rem;
+  font-weight: 550;
+  line-height: 1.6;
+}
+
+.dsh-learning-blind-history-wrong {
+  color: var(--dsh-learning-fg-muted);
+  font-size: 0.8rem;
+  line-height: 1.65;
+}

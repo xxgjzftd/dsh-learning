@@ -81,7 +81,7 @@ export interface Anchor {
 }
 
 /** 复述评判的问题或遗漏。 */
-export interface RetellIssue {
+interface RetellIssue {
   kind: RetellIssueKind;
   detail: string;
 }

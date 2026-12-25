@@ -1,11 +1,10 @@
 /**
  * Client 图示渲染模块的公开入口。
  *
- * 视图使用 `DiagramFrame` 与 `diagramCss`。布局函数是无 DOM 依赖的纯函数，供测试与需要
+ * 视图使用 `DiagramFrame`。布局函数是无 DOM 依赖的纯函数，供测试与需要
  * 复用几何结果的地方直接调用。
  */
 export { DiagramFrame, type DiagramFrameProps } from './diagram-frame';
-export { diagramCss } from './styles';
 export {
   layoutGraphDiagram,
   type GraphBadgeLayout,

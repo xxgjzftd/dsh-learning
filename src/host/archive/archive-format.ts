@@ -65,7 +65,7 @@ export interface LearningArchiveFile {
 }
 
 /** manifest 实体计数 schema。 */
-export const archiveCountsSchema = z.strictObject({
+const archiveCountsSchema = z.strictObject({
   topics: z.number().int().nonnegative(),
   trees: z.number().int().nonnegative(),
   nodes: z.number().int().nonnegative(),

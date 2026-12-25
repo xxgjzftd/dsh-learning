@@ -129,7 +129,6 @@ export function ThreadsView({
           </h2>
           <InfoTip
             label="学习脉络说明"
-            title="学习脉络说明"
             triggerTestId="tree-info-button"
             panelTestId="tree-info-panel"
           >

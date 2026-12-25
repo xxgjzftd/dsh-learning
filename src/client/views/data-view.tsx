@@ -49,7 +49,6 @@ export function DataView({
           <h2 className="dsh-learning-view-title">数据</h2>
           <InfoTip
             label="数据说明"
-            title="数据说明"
             triggerTestId="data-info-button"
             panelTestId="data-info-panel"
           >

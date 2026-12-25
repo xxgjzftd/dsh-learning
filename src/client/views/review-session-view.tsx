@@ -415,7 +415,6 @@ function ReviewFeedback({
             <span>本次评分</span>
             <InfoTip
               label="评分说明"
-              title="评分说明"
               triggerTestId="review-rating-info-button"
               panelTestId="review-rating-info-panel"
             >
@@ -476,5 +475,3 @@ function ReviewFeedback({
     </section>
   );
 }
-
-export default ReviewSessionView;

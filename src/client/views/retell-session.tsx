@@ -162,7 +162,6 @@ export function RetellHiddenView({
         <span className="dsh-learning-badge dsh-learning-badge-accent">回答已隐藏</span>
         <InfoTip
           label="复述讲解说明"
-          title="复述讲解说明"
           triggerTestId="retell-help-button"
           panelTestId="retell-help-panel"
         >
@@ -322,7 +321,6 @@ export function RetellResultPanel({
         <span className="dsh-learning-badge dsh-learning-badge-success">已保存</span>
         <InfoTip
           label="复述评判说明"
-          title="复述评判说明"
           triggerTestId="retell-result-help-button"
           panelTestId="retell-result-help-panel"
         >

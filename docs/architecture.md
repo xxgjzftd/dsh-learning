@@ -8,7 +8,7 @@
 - **依赖**：不依赖 Node、DOM、React 或 DSH。Client 只引用类型与不依赖 Zod 的纯函数，Host 与测试加载 Zod schema。
 - **公开接口契约**：
   - 类型：`LearningState`、`LearningData`、`LearningSnapshot`、`Topic`、`InquiryTree`、`LearningNode`、`AnswerVersion`、`Anchor`、`SupplementRecord`、`RetellRecord`、`DiagramRecord`、`ReviewQuestion`、`ReviewRecord`、`BlindTestRecord`。
-  - 协议：`Mutation`、`GenerationTask`、`GenerationResult`、`ErrorCode`、`LearningSnapshot` 与查询、提交、生成、导入的请求和响应类型。
+  - 协议：`Mutation`、`GenerationTask`、`GenerationResult`、`ErrorCode`、`LearningSnapshot`，以及查询、提交、生成、导入的请求类型与 `GenerateData`、`CommitData`、`ImportData` 等数据形状。HTTP 响应包络由 Host 组装，Client 手工解析。
   - 纯函数：`dateKeyInTimeZone`、`addCalendarDays`、`nextReviewSchedule`、`getNodeTrail`、`deriveTreeSummary`、`deriveUnresolvedNodes`、`deriveDueQuestions`、`deriveReviewQueue`、`countBlindTestItems`、`sortBlindTestsNewestFirst`、`deriveLatestBlindTest`、`validateDiagramSpec`、`validateAnswerLinks`、`describeDiagram`、`answerPlainText`、`normalizePlainText`。
   - `answerPlainText` 是唯一的可见文本投影：使用 `unified`、`remark-parse`、`remark-gfm` 解析 Markdown AST，按文档顺序合并标题、段落、列表项、表格单元格、引用、链接文字、图片替代文本、行内代码、代码块与脚注内容，去掉格式标记与原始 HTML，再做 NFKC 与空白折叠。Client 的 `react-markdown` 使用同一解析链。渲染时跳过原始 HTML 并把图片降级为替代文本。引文按输入原文保存，比较时统一经 `normalizePlainText` 处理。Host 以该投影校验锚点、引文、概念与数值，Client 以 jsdom 渲染的可见文本做一致性测试。
   - 时间表示：时刻字段统一为 UTC ISO 8601，`DateKey` 为本地日历日 `YYYY-MM-DD`，`timeZone` 为 IANA 名称。界面展示时刻使用浏览器本地时区的 `YYYY-MM-DD HH:mm`，日历日保持 `YYYY-MM-DD`，不改变存储值。
@@ -119,9 +119,9 @@
   - `src/client/contracts.ts` 定义 `LearningClientState`、`LearningActions`、`LearningStateSource`、`LearningStateHook`、只读选择器与 `LEARNING_PANEL_ID`、`LEARNING_LOCALE_NAMESPACE`、`LAST_VIEWED_NODE_STORAGE_KEY` 等公开常量。`LearningView` 取值为 `overview`、`threads`、`topics`、`data`、`node`、`unresolved`、`review-center`、`review-session`、`blind-select`、`blind-session` 与 `blind-result`，其中 `threads`、`topics`、`data` 分别对应学习脉络页、分类页与数据页。`LearningActions` 提供 `showThreads`、`showTopics` 与 `showData` 等页面切换动作。到期、未解、最近盲测与全部盲测记录分别经 `selectDueQuestions`、`selectUnresolvedNodes`、共享 `deriveLatestBlindTest` 与 `selectBlindResults` 派生。视图、控制器与系统测试只依赖该契约，不接收 Cordis 上下文或整个 controller。
   - `src/client/storage.ts` 定义 `StorageLike` 与 `LastViewedNodeStore`，提供 localStorage 与内存适配器，以 `{ version: 1, nodes }` 保存每条学习脉络的最后查看节点。读取失败、数据损坏或版本不匹配按无记录处理，写入失败不影响学习数据，该存储不进入 Host 状态、导出或 revision。
   - `LearningApi` 是唯一直接调用 fetch 的模块，使用相对路径 `api/dsh-learning/...`，解析错误包络，支持 `AbortSignal`，并处理 ZIP 响应。
-  - `LearningController` 持有 `LearningClientState`，提供 `load`、`commit`、`generate`、`cancelGeneration`、`exportArchive`、`importArchive`、导航与草稿动作。页面通过 `useSyncExternalStore` 订阅切片。controller 在插件 `apply` 中创建，切换 DSH 面板后保留。插件卸载时 abort 生成并释放计时器。
+  - `LearningController` 持有 `LearningClientState`，提供 `load`、`commit`、`cancelGeneration`、`exportArchive`、导航、草稿与生成任务动作。页面通过 `useSyncExternalStore` 订阅切片。controller 在插件 `apply` 中创建，切换 DSH 面板后保留。插件卸载时 abort 生成并释放计时器。
   - 每次请求从浏览器 `Intl.DateTimeFormat().resolvedOptions().timeZone` 取得 IANA 时区，随查询、提交与导入传给 Host。Client 不提交时间戳或自行计算到期日。
-  - 写操作走单一提交队列。每次生成任务由 `generate` 产生草稿，再以固定 `requestId` 提交。保存失败与结果未知时保留原请求体，重试沿用同一 `requestId` 与 `expectedRevision`。明确冲突后刷新快照并重试。修改草稿后必须生成新的 `requestId`。结果未知时先查询确认，不直接放弃后换新 `requestId` 重写。
+  - 写操作走单一提交队列。每次生成任务通过对应动作调用 `LearningApi.generate` 产生草稿，再以固定 `requestId` 提交。保存失败与结果未知时保留原请求体，重试沿用同一 `requestId` 与 `expectedRevision`。明确冲突后刷新快照并重试。修改草稿后必须生成新的 `requestId`。结果未知时先查询确认，不直接放弃后换新 `requestId` 重写。
   - 导入确认弹窗打开时锁定所展示的 `expectedRevision` 与数据摘要，窗口重新聚焦触发的刷新不改变待确认基准。导入遇到 `REVISION_CONFLICT` 时不自动重试，刷新快照后回到确认弹窗，展示新状态并重新取得确认。确认后暂停新写入、中止进行中的生成，再上传 ZIP。导入成功才清空旧草稿与旧会话。
   - `LastViewedNodeStore` 按学习脉络保存最后查看节点，不进入 Host 状态、导出或 revision。当前学习脉络、当前节点、折叠集合、分类筛选、各编辑器草稿、进行中生成与未完成盲测保存在 controller 内存中，浏览器刷新后丢失，已确认的数据由 `query` 恢复。
   - 同一页面同时只运行一个生成任务，生成期间不提交其他写入。用户可切换节点、折叠与返回主线，这些动作不调用 AI，也不提交状态。生成完成时若上下文仍在，则自动提交并打开结果。否则保留完成结果与查看入口。
@@ -129,7 +129,7 @@
 ### Client 学习视图（`src/client/views`）
 
 - **职责**：实现 F-001 至 F-012 的可见界面与交互状态，包括输入、学习脉络、节点、回答版本历史、复述、摘要、图示入口、未解问题、复习、盲测、盲测记录、分类与导入导出。
-- **依赖**：Client 控制器接口、共享类型与纯派生、图示渲染、安全 Markdown 渲染、主题 token。不直接访问网络。
+- **依赖**：Client 控制器接口、共享类型与纯派生、图示渲染、安全 Markdown 渲染、`src/client/styles/tokens.css` 设计令牌。不直接访问网络。
 - **公开接口契约**：
   - `LearningPage` 采用 DSH 中性风格：纯色页面底、细顶栏、居中主工作区与右侧学习目录抽屉。非专注视图的顶栏只保留「学习」标题与 icon-only 刷新、目录按钮。首页（`OverviewView`，学习总览，`overview` 视图）只保留 `RootQuestionForm` 的 composer 输入卡片，卡片底栏左侧为 info icon，右侧为发送图标按钮。首页说明图标展示学习说明与学习概况，学习概况含未解问题、到期复习、全部复习问题、盲测候选、学习脉络与最近盲测六项概况。首页输入下方始终显示「最近学习脉络」与「全部学习脉络」入口，不渲染宣传语、长说明或独立于该区域的计数摘要与功能入口。目录由 `DirectoryMenu`（`directory-menu.tsx`）渲染，默认收起并保留导航 DOM。工作区按 `LearningView` 显示学习总览（`overview`）、节点工作区（`node`）、学习脉络页（`threads`）、未解问题页（`unresolved`）、复习页（`review-center`）、到期复习会话（`review-session`）、盲测选题与会话（`blind-select`、`blind-session`）、盲测记录（`blind-result`）、分类页（`topics`）与数据页（`data`）。到期复习会话、盲测选题与盲测会话为专注视图，不渲染目录。抽屉打开后焦点移到关闭按钮，Tab 焦点限制在抽屉内，Escape、遮罩与关闭按钮均可关闭并恢复焦点。视图变化自动收起。
   - `DirectoryMenu` 只渲染分组入口列表，不显示计数、业务控件、分类筛选、学习脉络列表、分类管理或导入导出，也不包含根问题表单。分组固定为学习（学习总览、学习脉络、未解问题）、复习与检测（复习、盲测、盲测记录）与管理（分类、数据）。当前视图对应的入口带 `aria-current`，选择入口后关闭抽屉并切换到对应页面。`LearningDrawer` 负责右侧抽屉的显隐、焦点与滚动管理，`icons` 提供自包含 SVG 图标。
@@ -155,7 +155,7 @@
 - **职责**：安全渲染回答、解释与复述等 Markdown 文本，启用 GFM 解析链并保留代码块，不启用原始 HTML，图片降级为替代文本。
 - **依赖**：React、`react-markdown`、`remark-gfm`、主题 token。不访问模型或网络。
 - **公开接口契约**：
-  - `Markdown` 接收 `{ markdown }`，并导出 `markdownCss`。解析链与共享 `answerPlainText` 的 `react-markdown`、`remark-gfm` 投影一致。
+  - `Markdown` 接收 `{ markdown }`，样式由 `src/client/styles/markdown.css` 提供。解析链与共享 `answerPlainText` 的 `react-markdown`、`remark-gfm` 投影一致。
   - 链接只保留可解析的 HTTP(S) 地址，使用 `target="_blank"` 与 `rel="noopener noreferrer"`，其他协议与相对地址降级为纯文本。图片只显示替代文本，不生成 `img` 元素或发起远程图片请求。
 
 ### Client 图示渲染（`src/client/diagram`）
@@ -169,6 +169,16 @@
   - 颜色仅来自主题 token 与 CSS 类，不把颜色作为唯一语义编码。SVG 有可访问名称与描述，滚动区域可聚焦，宽图与宽表在容器内横向滚动。窄屏不把文字整体缩小到不可读。
   - 结构与数值校验可以拦截越界结构和来源外数字，不能完全判定语义是否与回答一致。语义一致性依靠任务提示、来源引文、最多一次修复与用户查看原文核对。
 
+### Client 样式（`src/client/styles`）
+
+- **职责**：为学习视图提供作用域内的配色、布局与交互样式。设计令牌、共享原语与各页面、编辑区样式分别维护，不承载业务逻辑。
+- **依赖**：`tokens.css` 定义的 `--dsh-learning-*` 设计令牌与 DSH 配色变量。无运行库依赖。
+- **公开接口契约**：
+  - `src/client/styles/index.ts` 是唯一样式入口，以 `?raw` 导入 23 个 `.css` 模块，按固定顺序拼接为 `learningStyles`，由 `LearningPage` 注入一次 `<style>`。加载顺序为 Markdown、图示、令牌、基础、控件、说明浮层、顶栏、首页、目录、学习脉络、分类、节点、完整学习脉络、回答、编辑区、复述、未解问题、复习页、复习会话、盲测、数据、导入弹窗、响应式。新增模块必须在此登记，不追加覆盖层。
+  - `tokens.css` 定义全局 `--dsh-learning-*` 设计令牌与浅色与深色主题。Markdown 的 `--dsh-learning-md-*` 与图示组件作用域内的局部配色变量属于组件私有令牌，只在各自模块声明，不跨模块消费。组件自身的深色与状态细节随所属模块，可使用 DSH 配色变量及 conventions 允许的明确字面色值。除这些私有令牌外，模块只引用 `tokens.css` 的令牌。
+  - 样式按职责拆分为 `tokens`、`base`、`controls`、`infotip`、`topbar`、`home`、`directory`、`threads`、`topics`、`node`、`tree`、`answer`、`editors`、`retell`、`unresolved`、`review-center`、`review-session`、`blind`、`data`、`dialog`、`responsive`、`markdown` 与 `diagram`。模块使用 `.dsh-learning-*` 作用域类名，不写全局元素选择器、`!important` 或 TS 模板样式，单个文件控制在约 450 行以内。
+  - 构建端由 `scripts/build.mjs` 的 esbuild 插件把 `.css?raw` 读取为文本。Vitest 开启 `css: true`，`src/client/css.d.ts` 声明模块类型，`package.json` 的 `format` 覆盖 CSS 文件。
+
 ### 构建与包（`scripts`、根目录）
 
 - **职责**：把同一 bundle 的 Host 与 Client 源码构建为 DSH 可加载的文件，维护包清单、补丁、显示元数据与构建检查。
@@ -177,7 +187,7 @@
   - 包名 `@local/dsh-learning`。Host 实现产物 `dist/index.js` 为 ESM，导出 `name`、`inject`、`Config`、`apply`。DSH 插件加载器直接读取包根 `index.js`，因此根目录保留只转导出 `dist/index.js` 的源码入口。Client 入口 `dist/client.js` 为 `window.__ModuleLoader__.load({ id: '@local/dsh-learning', factory(require) { ... } })`，只把 `react` 与 `react/jsx-runtime` 设为 external。`package.json` 的 `exports` 将 `.` 指向根 `index.js`、`./client` 指向 `dist/client.js`，`files` 同时包含根入口与 `dist/` 产物。
   - DSH Host 共享实例包与 `zod` 外部化并声明为 peer 依赖，同时保留开发依赖供类型检查与测试。回答 Agent 直接导入的 `@deepseek-ai/dsh-agent`、`@deepseek-ai/dsh-session`、`@deepseek-ai/dsh-session-data`、`@deepseek-ai/dsh-llm` 同时列入 peer 与 dev 依赖。`@deepseek-ai/dsh-brand` 仅由契约测试导入 `brandString`，只列入 devDependencies，不列入 peerDependencies，Host 生产产物不导入。`learning-answer` 预设与契约测试引用的 DSH 工具包、权限与沙箱包由运行安装或测试开发依赖解析。第三方 `fflate`、`@dagrejs/dagre`、`react-markdown`、`remark-gfm` 与共享代码打入对应产物。Client 不包含 DSH Client 包。
   - `cordis.patch.yml` 插入两行：Host 插件 `@local/dsh-learning`，以及 id 为 `learning-answer` 的 `@deepseek-ai/dsh-agent-preset` 声明（`preset-learning-answer` 行）。预设声明 persona、working-directory-context、time-context、latest-reminder、tool-registry-native、tool-fs、tool-fs-search、平台终端工具、tool-web 与压缩插件，`tool-registry-native` 的工具白名单与 `ANSWER_TOOL_NAMES` 一致。契约测试直接读取该 `preset-learning-answer` 行并按当前平台物化条件，不在测试中维护预设副本。`dsh.bundle.patch` 指向该文件。`dsh.client` 声明 `platform: 'web'` 与 `inject`（`@deepseek-ai/dsh-client-ui-layout`、`@deepseek-ai/dsh-client-ui-sidebar`、`@deepseek-ai/dsh-client-locale`），不设置 `immediately`。`exports` 包含 `.`、`./client`、`./icon`、`./package.json`，并导出 locale 元数据。
-  - 构建脚本生成 `dist/index.js`、`dist/client.js` 与对应 source map，这些构建产物位于 `dist/` 且不入库。根 `index.js` 为源码入口，不在此列。Client 样式以 CSS 文本被页面根组件注入，类名以 `dsh-learning-` 为前缀。`pnpm check` 动态导入根入口并校验 `name`、`inject`、`Config` 与 `apply`，在 jsdom 中执行 Client loader 并校验其返回 `apply` 与 `inject`，用 Node `SourceMap` 探针验证 Client source map 与最终产物的行和列对齐，并校验 Host source map 可解码。检查还覆盖：`en` 与 `zh` locale 元数据均为中文，`zod` 同时为 peer 与 dev 且不在运行时依赖中，Host 静态导入包均位于 peer 与 dev 且没有未使用 peer，图标自包含 fill 与 stroke 颜色且不依赖 `currentColor` 或 CSS 变量，`cordis.patch.yml` 的预设 id、固定插件行、工具白名单 allow、终端后台运行与超时转后台禁用以及平台开关。基础检查同时验证入口格式、loader id、React 外部化、没有运行时 DSH Client 导入、没有 `dangerouslySetInnerHTML` 与 `document.body.appendChild`。`pnpm verify` 执行 `pnpm build` 与 `pnpm check`。重建 `dist/client.js` 后，已打开的 DSH Web 页面可由 Client HMR 重载，重载会重置插件内 React 状态。Host 变更、包清单或补丁变更需重新组合插件或重启 DSH。仓库不提供文件监听或根 HMR 配置，每次修改后需手动执行 `pnpm build`。
+  - 构建脚本生成 `dist/index.js`、`dist/client.js` 与对应 source map，这些构建产物位于 `dist/` 且不入库。根 `index.js` 为源码入口，不在此列。Client 样式来自 `src/client/styles/*.css`，由 esbuild `?raw` 导入为文本并随页面根注入，类名以 `dsh-learning-` 为前缀。`pnpm check` 动态导入根入口并校验 `name`、`inject`、`Config` 与 `apply`，在 jsdom 中执行 Client loader 并校验其返回 `apply` 与 `inject`，用 Node `SourceMap` 探针验证 Client source map 与最终产物的行和列对齐，并校验 Host source map 可解码。检查还覆盖：`en` 与 `zh` locale 元数据均为中文，`zod` 同时为 peer 与 dev 且不在运行时依赖中，Host 静态导入包均位于 peer 与 dev 且没有未使用 peer，图标自包含 fill 与 stroke 颜色且不依赖 `currentColor` 或 CSS 变量，`cordis.patch.yml` 的预设 id、固定插件行、工具白名单 allow、终端后台运行与超时转后台禁用以及平台开关。基础检查同时验证入口格式、loader id、React 外部化、没有运行时 DSH Client 导入、没有 `dangerouslySetInnerHTML` 与 `document.body.appendChild`。`pnpm verify` 执行 `pnpm build` 与 `pnpm check`。重建 `dist/client.js` 后，已打开的 DSH Web 页面可由 Client HMR 重载，重载会重置插件内 React 状态。Host 变更、包清单或补丁变更需重新组合插件或重启 DSH。仓库不提供文件监听或根 HMR 配置，每次修改后需手动执行 `pnpm build`。
 
 ## 数据模型
 

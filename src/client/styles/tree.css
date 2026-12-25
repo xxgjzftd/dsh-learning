@@ -1,0 +1,180 @@
+/**
+ * 完整学习脉络：折叠面板、节点树行、分支折叠与当前路径标记。
+ */
+
+.dsh-learning-tree-row-on-path {
+  background: color-mix(in srgb, var(--dsh-learning-fg) 4%, transparent);
+}
+
+.dsh-learning-tree-row-current {
+  background: var(--dsh-learning-accent-soft);
+}
+
+.dsh-learning-full-tree {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--dsh-learning-hairline);
+  border-bottom: 1px solid var(--dsh-learning-hairline);
+  border-radius: 0;
+  background: transparent;
+}
+
+.dsh-learning-full-tree > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--dsh-learning-fg);
+  font-weight: 550;
+  line-height: 1.6;
+  padding: 11px 2px;
+  font-size: 0.8rem;
+}
+
+.dsh-learning-full-tree > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dsh-learning-full-tree > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 2px 0;
+  border-right: 1.5px solid var(--dsh-learning-fg-muted);
+  border-bottom: 1.5px solid var(--dsh-learning-fg-muted);
+  transform: rotate(45deg);
+  transition: transform 140ms ease;
+}
+
+.dsh-learning-full-tree[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+  border-color: var(--dsh-learning-fg-muted);
+}
+
+.dsh-learning-full-tree-title {
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.dsh-learning-full-tree-count {
+  margin-left: auto;
+  color: var(--dsh-learning-fg-subtle);
+  font-weight: 400;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+}
+
+.dsh-learning-tree-root {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsh-learning-tree-children {
+  margin: 2px 0 0 7px;
+  padding: 0 0 0 10px;
+  list-style: none;
+  border-left: 1px solid var(--dsh-learning-hairline);
+}
+
+.dsh-learning-full-tree[open] > .dsh-learning-tree-root {
+  margin-top: 2px;
+  margin-bottom: 12px;
+  padding: 8px 10px 10px;
+  border-radius: 10px;
+  background: var(--dsh-learning-soft);
+}
+
+.dsh-learning-tree-node {
+  margin: 1px 0;
+  min-width: 0;
+}
+
+.dsh-learning-tree-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  min-width: 0;
+  border: 0;
+  padding: 3px 5px;
+  border-radius: 6px;
+}
+
+.dsh-learning-tree-toggle {
+  flex: 0 0 auto;
+  min-width: 54px;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsh-learning-fg-subtle);
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dsh-learning-tree-toggle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsh-learning-fg) 6%, transparent);
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-tree-toggle:hover:disabled {
+  background: var(--dsh-learning-hover);
+}
+
+.dsh-learning-tree-toggle:disabled {
+  opacity: 1;
+  color: var(--dsh-learning-fg-subtle);
+  cursor: default;
+}
+
+.dsh-learning-tree-toggle-spacer {
+  display: inline-block;
+  flex: 0 0 auto;
+  min-width: 54px;
+}
+
+.dsh-learning-tree-open {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsh-learning-fg-muted);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+.dsh-learning-tree-row-on-path .dsh-learning-tree-open {
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-tree-open:hover {
+  text-decoration: none;
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-full-tree[open] > summary {
+  color: var(--dsh-learning-fg);
+}
+
+.dsh-learning-tree-row-current .dsh-learning-tree-open {
+  color: var(--dsh-learning-fg);
+  font-weight: 600;
+}

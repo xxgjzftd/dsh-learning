@@ -49,7 +49,7 @@
     "test:unit": "vitest run --config vitest.config.ts",
     "test:system": "vitest run --config vitest.system.config.ts",
     "test:contract": "vitest run --config vitest.contract.config.ts",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.mjs\" \"*.{json,ts,yml}\" \"docs/**/*.md\""
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"src/**/*.css\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.mjs\" \"*.{json,ts,yml}\" \"docs/**/*.md\""
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-agent": "0.3.0-rc.5",

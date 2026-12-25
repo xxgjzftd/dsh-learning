@@ -105,7 +105,6 @@ export function SummaryDraftEditor({
         <span className="dsh-learning-badge dsh-learning-badge-accent">待确认</span>
         <InfoTip
           label="摘要草稿说明"
-          title="摘要草稿说明"
           triggerTestId="summary-help-button"
           panelTestId="summary-help-panel"
         >
@@ -217,7 +216,6 @@ export function ReviewDraftEditor({
         <span className="dsh-learning-badge dsh-learning-badge-accent">待确认</span>
         <InfoTip
           label="复习问题草稿说明"
-          title="复习问题草稿说明"
           triggerTestId="review-draft-help-button"
           panelTestId="review-draft-help-panel"
         >

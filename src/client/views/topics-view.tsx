@@ -35,7 +35,6 @@ export function TopicsView({
           <h2 className="dsh-learning-view-title">分类</h2>
           <InfoTip
             label="分类说明"
-            title="分类说明"
             triggerTestId="topics-info-button"
             panelTestId="topics-info-panel"
           >
@@ -65,5 +64,3 @@ export function TopicsView({
     </section>
   );
 }
-
-export default TopicsView;

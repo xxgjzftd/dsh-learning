@@ -24,7 +24,7 @@ import {
   createMemoryLastViewedStore,
   type LastViewedNodeStore,
 } from '../../../src/client/storage'
-import { LearningPage } from '../../../src/client/views'
+import { LearningPage } from '../../../src/client/views/learning-page'
 import type { SystemHost } from './fake-host'
 
 export { fireEvent, screen, waitFor, within }

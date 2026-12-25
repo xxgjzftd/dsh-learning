@@ -36,7 +36,6 @@ export function UnresolvedView({
           </h2>
           <InfoTip
             label="未解问题说明"
-            title="未解问题说明"
             triggerTestId="unresolved-info-button"
             panelTestId="unresolved-info-panel"
           >
@@ -113,5 +112,3 @@ export function UnresolvedView({
     </section>
   );
 }
-
-export default UnresolvedView;
