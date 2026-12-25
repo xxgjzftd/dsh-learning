@@ -134,6 +134,10 @@ describe('S-001 独立学习入口与学习总览', () => {
     expect(screen.getByTestId('overview-unresolved-count').textContent).toBe('3')
     expect(screen.getByTestId('overview-due-count').textContent).toBe('4')
 
+    // 追问树列表位于学习目录抽屉中：默认收起，打开后通过可访问角色读取。
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    await clickTestId('nav-toggle')
+    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('true')
     const treeList = screen.getByTestId('tree-list')
     const items = within(treeList).getAllByRole('listitem')
     expect(items).toHaveLength(3)

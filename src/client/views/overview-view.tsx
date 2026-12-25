@@ -8,18 +8,25 @@ import {
   type LearningActions,
   type LearningClientState,
 } from '../contracts';
+import { buildTreeSummaries } from './derive';
+import { ArrowRightIcon } from './icons';
+import { RootQuestionForm } from './root-question-form';
 
 /**
  * 学习总览。
  *
- * 以短导语、一行全局计数与辅助摘要呈现当前学习状态。有到期复习时导语先提示到期数；
- * 主题筛选不影响这里的计数，导航中的入口负责跳转。空数据时以导语说明如何开始。
+ * 首页只保留一个居中的 hero 提问区。全局计数、未解与到期入口以及最多三棵最近追问树
+ * 以很轻的次级行出现在输入卡片下方；空数据时只显示 hero、空态文案与极轻的计数页脚。
+ * 主题筛选不影响这里的计数，完整追问树列表在目录抽屉中。
  */
 export function OverviewView({
   state,
+  actions,
+  onOpenDirectory,
 }: {
   state: LearningClientState;
   actions: LearningActions;
+  onOpenDirectory?: () => void;
 }): ReactElement {
   const data = state.snapshot?.data;
   const trees = data?.trees ?? [];
@@ -32,88 +39,141 @@ export function OverviewView({
   const latestBlind = selectLatestBlindResult(state);
   const hasAnyData =
     trees.length > 0 || nodes.length > 0 || queueCount > 0 || topics.length > 0;
+  const summaries = buildTreeSummaries(state);
+  const continueTrees = summaries.slice(0, 3);
+  const latestBlindText =
+    latestBlind === null ? '—' : `${latestBlind.correctCount} / ${latestBlind.totalCount}`;
 
-  let lead: string;
-  if (dueCount > 0) {
-    lead = `今天有 ${dueCount} 道复习题到期，先花几分钟巩固一下。`;
-  } else if (unresolvedCount > 0) {
-    lead = `有 ${unresolvedCount} 个问题待继续理解，可在「未解问题」中查看。`;
-  } else if (queueCount > 0) {
-    lead = '今天没有到期复习，可以继续追问，或选 3 至 5 道题开始盲测。';
-  } else if (hasAnyData) {
-    lead = '今天没有待复习的问题，继续追问或整理学习内容。';
-  } else {
-    lead = '还没有学习记录。从提问区输入第一个根问题，开始你的第一条追问路径。';
-  }
+  const blindMeta = (
+    <span data-testid="overview-latest-blind">
+      最近盲测 <strong data-testid="overview-blind-count">{latestBlindText}</strong>
+    </span>
+  );
 
   return (
     <section className="dsh-learning-view dsh-learning-overview" data-testid="overview-view">
-      <div className="dsh-learning-view-head">
-        <h2 className="dsh-learning-view-title">学习总览</h2>
-        <p
-          className="dsh-learning-view-lead"
-          data-testid={hasAnyData ? undefined : 'overview-empty'}
-        >
-          {lead}
+      <div className="dsh-learning-hero">
+        <h2 className="dsh-learning-hero-eyebrow">
+          <span className="dsh-learning-hero-dot" aria-hidden="true" />
+          学习总览
+        </h2>
+        <p className="dsh-learning-hero-title">今天，想弄懂什么？</p>
+        <p className="dsh-learning-hero-lead">
+          从一个根问题出发，追问、复述，再回头复习，让理解真正留下来。
         </p>
-      </div>
-
-      <div
-        className="dsh-learning-overview-metrics"
-        role="group"
-        aria-label="学习数据概览"
-      >
-        <div className="dsh-learning-metric">
-          <span className="dsh-learning-metric-label">未解问题</span>
-          <strong className="dsh-learning-metric-value" data-testid="overview-unresolved-count">
-            {unresolvedCount}
-          </strong>
-        </div>
-        <div className="dsh-learning-metric">
-          <span className="dsh-learning-metric-label">到期复习</span>
-          <strong className="dsh-learning-metric-value" data-testid="overview-due-count">
-            {dueCount}
-          </strong>
-        </div>
-        <div className="dsh-learning-metric">
-          <span className="dsh-learning-metric-label">复习队列</span>
-          <strong className="dsh-learning-metric-value" data-testid="overview-queue-count">
-            {queueCount}
-          </strong>
-        </div>
-        <div className="dsh-learning-metric">
-          <span className="dsh-learning-metric-label">盲测候选</span>
-          <strong
-            className="dsh-learning-metric-value"
-            data-testid="overview-blind-candidate-count"
-          >
-            {candidateCount}
-          </strong>
+        <div className="dsh-learning-hero-form-wrap">
+          <RootQuestionForm state={state} actions={actions} variant="hero" />
         </div>
       </div>
 
-      <p className="dsh-learning-overview-meta">
-        <span>
-          追问树 <strong data-testid="overview-tree-count">{trees.length}</strong>
-        </span>
-        <span className="dsh-learning-overview-dot" aria-hidden="true">
-          ·
-        </span>
-        <span>{nodes.length} 个节点</span>
-        <span className="dsh-learning-overview-dot" aria-hidden="true">
-          ·
-        </span>
-        <span>{topics.length} 个主题</span>
-        <span className="dsh-learning-overview-dot" aria-hidden="true">
-          ·
-        </span>
-        <span data-testid="overview-latest-blind">
-          最近盲测{' '}
-          <strong data-testid="overview-blind-count">
-            {latestBlind === null ? '—' : `${latestBlind.correctCount} / ${latestBlind.totalCount}`}
-          </strong>
-        </span>
-      </p>
+      {hasAnyData ? (
+        <section className="dsh-learning-home-secondary" aria-label="继续学习">
+          {continueTrees.length > 0 ? (
+            <>
+              <div className="dsh-learning-home-section-head">
+                <h3 className="dsh-learning-home-kicker">继续学习</h3>
+                {onOpenDirectory === undefined ? null : (
+                  <button
+                    type="button"
+                    className="dsh-learning-home-all"
+                    onClick={onOpenDirectory}
+                    data-testid="home-all-trees"
+                  >
+                    全部追问树
+                    <ArrowRightIcon />
+                  </button>
+                )}
+              </div>
+              <ul className="dsh-learning-home-tree-list" data-testid="home-tree-list">
+                {continueTrees.map((summary) => (
+                  <li key={summary.tree.id}>
+                    <button
+                      type="button"
+                      className="dsh-learning-home-tree"
+                      onClick={() => actions.openTree(summary.tree.id)}
+                      data-testid={`home-tree-${summary.tree.id}`}
+                    >
+                      <span className="dsh-learning-home-tree-body">
+                        <span className="dsh-learning-home-tree-question">
+                          {summary.rootQuestion}
+                        </span>
+                        <span className="dsh-learning-home-tree-meta">
+                          <span>{summary.topicName ?? '未归类'}</span>
+                          <span>未解 {summary.unresolvedCount}</span>
+                          <span>到期 {summary.dueCount}</span>
+                        </span>
+                      </span>
+                      <span className="dsh-learning-home-tree-arrow" aria-hidden="true">
+                        <ArrowRightIcon />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+
+          <div className="dsh-learning-home-quick">
+            <button
+              type="button"
+              className="dsh-learning-home-quick-item"
+              onClick={() => actions.showUnresolved()}
+              data-testid="home-unresolved"
+            >
+              <span>未解问题</span>
+              <strong data-testid="overview-unresolved-count">{unresolvedCount}</strong>
+            </button>
+            <button
+              type="button"
+              className="dsh-learning-home-quick-item"
+              onClick={() => actions.showReviewCenter()}
+              data-testid="home-due"
+            >
+              <span>到期复习</span>
+              <strong data-testid="overview-due-count">{dueCount}</strong>
+            </button>
+          </div>
+
+          <p className="dsh-learning-home-meta">
+            <span>
+              复习队列 <strong data-testid="overview-queue-count">{queueCount}</strong>
+            </span>
+            <span>
+              盲测候选{' '}
+              <strong data-testid="overview-blind-candidate-count">{candidateCount}</strong>
+            </span>
+            <span>
+              追问树 <strong data-testid="overview-tree-count">{trees.length}</strong>
+            </span>
+            {blindMeta}
+          </p>
+        </section>
+      ) : (
+        <div className="dsh-learning-home-empty">
+          <p data-testid="overview-empty">
+            还没有学习记录。写下第一个问题，让理解从这里开始。
+          </p>
+          <p className="dsh-learning-home-meta">
+            <span>
+              未解问题 <strong data-testid="overview-unresolved-count">{unresolvedCount}</strong>
+            </span>
+            <span>
+              到期复习 <strong data-testid="overview-due-count">{dueCount}</strong>
+            </span>
+            <span>
+              复习队列 <strong data-testid="overview-queue-count">{queueCount}</strong>
+            </span>
+            <span>
+              盲测候选{' '}
+              <strong data-testid="overview-blind-candidate-count">{candidateCount}</strong>
+            </span>
+            <span>
+              追问树 <strong data-testid="overview-tree-count">{trees.length}</strong>
+            </span>
+            {blindMeta}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

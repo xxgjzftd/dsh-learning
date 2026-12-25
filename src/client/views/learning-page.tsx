@@ -1,11 +1,13 @@
-import type { ReactElement } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactElement } from 'react';
 import type { LearningClientState, LearningPageProps } from '../contracts';
 import { diagramCss } from '../diagram';
 import { markdownCss } from '../markdown';
 import { refinedCss } from '../refined-styles';
 import { learningCss } from '../styles';
 import { BlindResultView, BlindSelectView, BlindSessionView } from './blind-views';
+import { BrandMark, MenuIcon, RefreshIcon } from './icons';
 import { ImportDialog } from './import-dialog';
+import { LearningDrawer } from './learning-drawer';
 import { Navigation } from './navigation';
 import { NodeWorkspace } from './node-workspace';
 import { OverviewView } from './overview-view';
@@ -27,11 +29,11 @@ import { UnresolvedView } from './unresolved-view';
  *
  * 页面根节点注入合并后的页面样式、图示样式与安全 Markdown 样式。状态通过注入的
  * `useLearning` 选择器读取，动作只经 `actions` 调用。组件不持有控制器，不直接
- * 访问网络，也不修改状态对象。复习会话与盲测会话采用专注布局，不渲染常驻导航，
- * 避免在作答期间暴露其他问题与来源信息。
+ * 访问网络，也不修改状态对象。非专注视图共用细顶栏与右侧学习目录抽屉；复习会话、
+ * 盲测选题与盲测会话使用专注布局，不渲染目录，避免在作答期间暴露其他问题与来源信息。
  */
 
-const pageStyles = [learningCss, refinedCss, diagramCss, markdownCss].join('\n');
+const pageStyles = [learningCss, markdownCss, diagramCss, refinedCss].join('\n');
 
 /** 稳定恒等选择器：把整个状态切片交给根组件，再由纯选择器派生只读视图数据。 */
 function selectWholeState(state: LearningClientState): LearningClientState {
@@ -41,9 +43,11 @@ function selectWholeState(state: LearningClientState): LearningClientState {
 function Workspace({
   state,
   actions,
+  onOpenDirectory,
 }: {
   state: LearningClientState;
   actions: LearningPageProps['actions'];
+  onOpenDirectory: () => void;
 }): ReactElement {
   switch (state.view) {
     case 'node':
@@ -58,7 +62,9 @@ function Workspace({
       return <BlindResultView state={state} actions={actions} />;
     case 'overview':
     default:
-      return <OverviewView state={state} actions={actions} />;
+      return (
+        <OverviewView state={state} actions={actions} onOpenDirectory={onOpenDirectory} />
+      );
   }
 }
 
@@ -67,12 +73,28 @@ export function LearningPage(props: LearningPageProps): ReactElement {
   const { useLearning, actions } = props;
   const state = useLearning(selectWholeState);
   const snapshot = state.snapshot;
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerId = useId();
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+
   const focused =
     state.view === 'review-session' ||
     state.view === 'blind-session' ||
     state.view === 'blind-select';
   const focusedTitle = state.view === 'review-session' ? '到期复习' : '盲测';
-  const showRefresh = !focused;
+  let focusedSubtitle = '只显示当前问题、进度与自评。';
+  if (state.view === 'review-session') {
+    focusedSubtitle = '先独立回忆并作答，再查看参考答案、解释与图示。';
+  } else if (state.view === 'blind-select') {
+    focusedSubtitle = '从复习队列选择 3 至 5 道题；盲测只显示问题、进度与自评。';
+  }
+  const showNavigation = !focused && snapshot !== null;
+
+  // 切换视图后目录一律收起；打开抽屉时再按需显示。
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [state.view]);
 
   let mainBody: ReactElement;
   if (snapshot === null) {
@@ -151,14 +173,9 @@ export function LearningPage(props: LearningPageProps): ReactElement {
     );
   } else {
     mainBody = (
-      <div className="dsh-learning-layout">
-        <div className="dsh-learning-nav-column">
-          <Navigation state={state} actions={actions} />
-        </div>
-        <main className="dsh-learning-main" data-testid="learning-main">
-          <Workspace state={state} actions={actions} />
-        </main>
-      </div>
+      <main className="dsh-learning-main" data-testid="learning-main">
+        <Workspace state={state} actions={actions} onOpenDirectory={openDrawer} />
+      </main>
     );
   }
 
@@ -168,41 +185,75 @@ export function LearningPage(props: LearningPageProps): ReactElement {
       data-testid="learning-page"
       data-view={state.view}
       data-focused={focused ? 'true' : 'false'}
+      data-drawer-open={drawerOpen ? 'true' : 'false'}
     >
       <style>{pageStyles}</style>
 
-      <header className="dsh-learning-header">
-        <div className="dsh-learning-header-main">
-          <h1 className="dsh-learning-page-title">{focused ? focusedTitle : '学习'}</h1>
-          <p className="dsh-learning-header-sub">
-            {focused
-              ? state.view === 'review-session'
-                ? '先独立回忆并作答，再查看参考答案、解释与图示。'
-                : state.view === 'blind-select'
-                  ? '从复习队列选择 3 至 5 道题；盲测只显示问题、进度与自评。'
-                  : '只显示当前问题、进度与自评。'
-              : '追问、复述与间隔复习'}
-          </p>
-        </div>
-        <div className="dsh-learning-header-actions">
-          {snapshot !== null && state.loading ? (
-            <span className="dsh-learning-header-status" role="status" data-testid="refreshing-status">
-              正在刷新学习数据…
+      <header
+        className={`dsh-learning-topbar${focused ? ' dsh-learning-topbar-focus' : ''}`}
+      >
+        {focused ? (
+          <div className="dsh-learning-focus-head">
+            <span className="dsh-learning-brand-mark" aria-hidden="true">
+              <BrandMark />
             </span>
-          ) : null}
-          {showRefresh ? (
-            <button
-              type="button"
-              className="dsh-learning-button dsh-learning-button-small"
-              disabled={state.loading}
-              aria-busy={state.loading}
-              onClick={() => void actions.load()}
-              data-testid="refresh-button"
-            >
-              {state.loading ? '正在刷新…' : '刷新学习数据'}
-            </button>
-          ) : null}
-        </div>
+            <div className="dsh-learning-focus-text">
+              <h1 className="dsh-learning-focus-title">{focusedTitle}</h1>
+              <p className="dsh-learning-focus-sub">{focusedSubtitle}</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="dsh-learning-brand">
+              <span className="dsh-learning-brand-mark" aria-hidden="true">
+                <BrandMark />
+              </span>
+              <h1 className="dsh-learning-brand-name">学习</h1>
+            </div>
+            <div className="dsh-learning-topbar-actions">
+              {snapshot !== null && state.loading ? (
+                <span
+                  className="dsh-learning-topbar-status"
+                  role="status"
+                  data-testid="refreshing-status"
+                >
+                  正在刷新学习数据…
+                </span>
+              ) : null}
+              <button
+                type="button"
+                className="dsh-learning-topbar-button"
+                disabled={state.loading}
+                aria-busy={state.loading}
+                aria-label={state.loading ? '正在刷新学习数据' : '刷新学习数据'}
+                title="刷新学习数据"
+                onClick={() => void actions.load()}
+                data-testid="refresh-button"
+              >
+                <RefreshIcon
+                  className={`dsh-learning-refresh-icon${
+                    state.loading ? ' dsh-learning-refresh-icon-spinning' : ''
+                  }`}
+                />
+                <span>{state.loading ? '刷新中' : '刷新'}</span>
+              </button>
+              {snapshot === null ? null : (
+                <button
+                  type="button"
+                  className="dsh-learning-topbar-button dsh-learning-directory-button"
+                  aria-expanded={drawerOpen}
+                  aria-controls={drawerId}
+                  aria-haspopup="dialog"
+                  onClick={openDrawer}
+                  data-testid="nav-toggle"
+                >
+                  <MenuIcon />
+                  <span>目录</span>
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </header>
 
       <div className="dsh-learning-banner-stack" data-testid="banner-stack">
@@ -216,6 +267,17 @@ export function LearningPage(props: LearningPageProps): ReactElement {
       </div>
 
       {mainBody}
+
+      {showNavigation ? (
+        <LearningDrawer id={drawerId} open={drawerOpen} onClose={closeDrawer}>
+          <Navigation
+            state={state}
+            actions={actions}
+            showComposer={state.view !== 'overview'}
+            onNavigate={closeDrawer}
+          />
+        </LearningDrawer>
+      ) : null}
 
       {state.importConfirm === null ? null : (
         <ImportDialog state={state} actions={actions} />

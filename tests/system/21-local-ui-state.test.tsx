@@ -3,11 +3,14 @@ import { answer, dataOf, makeNode, makeTree, SHANGHAI } from './support/data'
 import { createSystemHost } from './support/fake-host'
 import { installConsoleGuard } from './support/console'
 import {
+  actAndWait,
   clearSelection,
   click,
   clickTestId,
+  fireEvent,
   openPage,
   screen,
+  typeInto,
   waitUntil,
   within,
 } from './support/harness'
@@ -142,15 +145,21 @@ describe('补充回归：当前路径折叠与回答区局部状态', () => {
   })
 })
 
-describe('补充回归：精简版式与默认收起的辅助区', () => {
-  it('总览不再展示长说明，追问树与管理区默认收起且保留全部控件与节点', async () => {
+describe('补充回归：首页单输入、学习目录抽屉与默认收起的辅助区', () => {
+  it('总览保持单输入 hero，目录与辅助区默认收起且保留全部控件与节点', async () => {
     const host = await createSystemHost({ initial: uiData(), now: '2026-01-10T04:00:00.000Z' })
     await openPage(host, { timeZone: SHANGHAI })
 
     expect(screen.queryByTestId('overview-guide')).toBeNull()
     expect(screen.getByTestId('overview-view').textContent).not.toContain('学习路径')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByTestId('learning-nav')).toBeTruthy()
 
+    await clickTestId('nav-toggle')
     await clickTestId('tree-open-tree-1')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('complementary', { name: '追问树导航' })).toBeNull()
     expect(screen.queryByTestId('node-path')).toBeNull()
     expect(screen.queryByTestId('node-root-question-block')).toBeNull()
@@ -186,3 +195,165 @@ describe('补充回归：精简版式与默认收起的辅助区', () => {
     await host.close()
   })
 })
+
+describe('补充回归：首页 hero 与学习目录抽屉', () => {
+  it('首页只呈现一个 hero 根问题输入，并可直接提交进入节点页', async () => {
+    const host = await createSystemHost({ now: '2026-01-10T04:00:00.000Z' })
+    await openPage(host, { timeZone: SHANGHAI })
+
+    expect(screen.getByRole('heading', { name: '学习总览' })).toBeTruthy()
+    expect(screen.getByTestId('overview-view').textContent).toContain('今天，想弄懂什么？')
+    expect(screen.getByTestId('overview-empty')).toBeTruthy()
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    expect(document.querySelectorAll('[data-testid="root-question-input"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-testid="root-question-submit"]')).toHaveLength(1)
+
+    const gate = host.generation.hold('answer-initial')
+    await typeInto(screen.getByLabelText('根问题'), '为什么 TCP 需要三次握手？')
+    await clickTestId('root-question-submit')
+    await gate.waitForCall()
+    expect(screen.getByTestId('root-question-submit').textContent).toBe('正在生成回答…')
+    await actAndWait(async () => {
+      gate.complete({
+        markdown: 'HERO_ROOT_ANS：三次握手确认双方的收发能力。',
+        concepts: [],
+        suggestedQuestions: [],
+      })
+    })
+
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('node')
+    expect(screen.getByTestId('node-current-question').textContent).toBe('为什么 TCP 需要三次握手？')
+    expect(screen.getByTestId('answer-markdown').textContent).toContain('HERO_ROOT_ANS')
+    expect(document.querySelectorAll('[data-testid="root-question-input"]')).toHaveLength(1)
+    expect((screen.getByTestId('root-question-input') as HTMLTextAreaElement).value).toBe('')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    await host.close()
+  })
+
+  it('目录关闭时保留导航 DOM，切换按钮、关闭按钮、遮罩与 Escape 都能开关目录', async () => {
+    const host = await createSystemHost({ initial: uiData(), now: '2026-01-10T04:00:00.000Z' })
+    await openPage(host, { timeZone: SHANGHAI })
+
+    const toggle = screen.getByTestId('nav-toggle')
+    const layer = screen.getByTestId('learning-drawer')
+    const controls = toggle.getAttribute('aria-controls')
+    expect(controls).toBeTruthy()
+    const dialog = document.getElementById(controls ?? '')
+    expect(dialog?.getAttribute('role')).toBe('dialog')
+    expect(dialog?.getAttribute('aria-label')).toBe('学习目录')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(layer.hasAttribute('hidden')).toBe(true)
+    expect(within(layer).getByTestId('learning-nav')).toBeTruthy()
+    expect(within(layer).getByTestId('tree-list')).toBeTruthy()
+
+    await clickTestId('nav-toggle')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(layer.getAttribute('data-open')).toBe('true')
+    expect(layer.hasAttribute('hidden')).toBe(false)
+    expect(screen.getByRole('dialog', { name: '学习目录' })).toBeTruthy()
+    // 首页由 hero 输入承担提问，抽屉不重复渲染根问题输入。
+    expect(document.querySelectorAll('[data-testid="root-question-input"]')).toHaveLength(1)
+    expect(within(screen.getByTestId('learning-nav')).queryByTestId('root-question-input')).toBeNull()
+
+    await clickTestId('nav-close')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(layer.getAttribute('data-open')).toBe('false')
+    expect(layer.hasAttribute('hidden')).toBe(true)
+
+    await clickTestId('nav-toggle')
+    await clickTestId('drawer-scrim')
+    expect(layer.hasAttribute('hidden')).toBe(true)
+
+    await clickTestId('nav-toggle')
+    await actAndWait(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(layer.hasAttribute('hidden')).toBe(true)
+    await host.close()
+  })
+
+  it('抽屉内 tree-open 切换视图并自动收起，视图变化也会收起目录', async () => {
+    const host = await createSystemHost({ initial: uiData(), now: '2026-01-10T04:00:00.000Z' })
+    const page = await openPage(host, { timeZone: SHANGHAI })
+
+    await clickTestId('nav-toggle')
+    await clickTestId('tree-open-tree-1')
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('node')
+    expect(screen.getByTestId('node-current-question').textContent).toBe('R 根问题')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    expect(screen.getByTestId('nav-toggle').getAttribute('aria-expanded')).toBe('false')
+
+    await clickTestId('nav-toggle')
+    await actAndWait(() => {
+      page.actions.showUnresolved()
+    })
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('unresolved')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+
+    await clickTestId('nav-toggle')
+    await clickTestId('nav-overview')
+    expect(screen.getByTestId('learning-page').dataset.view).toBe('overview')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    await host.close()
+  })
+
+  it('节点视图不重复 hero 输入，抽屉内的根问题表单仍可用并能提交新根问题', async () => {
+    const host = await createSystemHost({ initial: uiData(), now: '2026-01-10T04:00:00.000Z' })
+    await openPage(host, { timeZone: SHANGHAI })
+
+    await clickTestId('nav-toggle')
+    await clickTestId('tree-open-tree-1')
+    expect(screen.getByTestId('node-view')).toBeTruthy()
+    expect(screen.queryByTestId('overview-view')).toBeNull()
+    expect(document.querySelectorAll('[data-testid="root-question-input"]')).toHaveLength(1)
+
+    await clickTestId('nav-toggle')
+    const drawer = screen.getByTestId('learning-drawer')
+    const input = within(drawer).getByTestId('root-question-input')
+    expect(screen.getByLabelText('根问题')).toBe(input)
+    await typeInto(input, '从节点抽屉提出的新根问题')
+    expect((input as HTMLTextAreaElement).value).toBe('从节点抽屉提出的新根问题')
+
+    const gate = host.generation.hold('answer-initial')
+    await clickTestId('root-question-submit')
+    await gate.waitForCall()
+    expect(host.generation.calls[0]?.request).toMatchObject({
+      task: 'answer-initial',
+      input: { question: '从节点抽屉提出的新根问题' },
+    })
+    await actAndWait(async () => {
+      gate.complete({
+        markdown: 'NODE_DRAWER_ROOT_ANS：抽屉提交的新根回答。',
+        concepts: [],
+        suggestedQuestions: [],
+      })
+    })
+
+    expect(screen.getByTestId('node-current-question').textContent).toBe('从节点抽屉提出的新根问题')
+    expect(screen.getByTestId('answer-markdown').textContent).toContain('NODE_DRAWER_ROOT_ANS')
+    expect(screen.getByTestId('learning-drawer').hasAttribute('hidden')).toBe(true)
+    await host.close()
+  })
+
+  it('首页与节点视图都不产生重复 testid', async () => {
+    const host = await createSystemHost({ initial: uiData(), now: '2026-01-10T04:00:00.000Z' })
+    await openPage(host, { timeZone: SHANGHAI })
+
+    expect(duplicateTestIds()).toEqual([])
+    await clickTestId('nav-toggle')
+    expect(duplicateTestIds()).toEqual([])
+    await clickTestId('tree-open-tree-1')
+    expect(duplicateTestIds()).toEqual([])
+    await clickTestId('nav-toggle')
+    expect(duplicateTestIds()).toEqual([])
+    await host.close()
+  })
+})
+
+function duplicateTestIds(): string[] {
+  const testIds = Array.from(document.querySelectorAll<HTMLElement>('[data-testid]')).map(
+    (element) => element.getAttribute('data-testid') ?? '',
+  )
+  return testIds.filter((testId, index) => testIds.indexOf(testId) !== index)
+}

@@ -171,6 +171,7 @@ export function NodeWorkspace({
               <span
                 className="dsh-learning-badge"
                 data-testid="node-understanding-badge"
+                data-understanding={node.understanding}
               >
                 {UNDERSTANDING_LABELS[node.understanding]}
               </span>

@@ -41,6 +41,8 @@
 | `pnpm test:contract` | 回答 Agent 的 DSH 运行时契约测试 |
 | `pnpm format` | 格式化 |
 
+构建产物 `index.js`、`index.js.map`、`client.js` 与 `client.js.map` 不入库，由 `pnpm build` 生成。克隆仓库后先执行 `pnpm install` 与 `pnpm verify`。
+
 ## 提交规范
 
 - **格式**：`type(scope): 标题`。
