@@ -81,9 +81,7 @@ export function TopicManager({
       </form>
 
       {topics.length === 0 ? (
-        <p className="dsh-learning-empty dsh-learning-empty-small">
-          还没有主题。创建主题后可以把追问树归类。
-        </p>
+        <p className="dsh-learning-empty dsh-learning-empty-small">还没有主题。</p>
       ) : (
         <ul className="dsh-learning-topic-list" data-testid="topic-list">
           {topics.map((topic) => {

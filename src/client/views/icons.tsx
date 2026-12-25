@@ -10,27 +10,26 @@ interface IconProps {
   className?: string;
 }
 
-/** 品牌标记：自绘的追问树分叉图形。 */
-export function BrandMark({ className }: IconProps): ReactElement {
+/** 说明图标：圆圈内的 i。 */
+export function InfoIcon({ className }: IconProps): ReactElement {
   return (
     <svg
       className={className}
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
+      viewBox="0 0 20 20"
+      width="16"
+      height="16"
       fill="none"
       aria-hidden="true"
       focusable="false"
     >
+      <circle cx="10" cy="10" r="7.4" stroke="currentColor" strokeWidth="1.5" />
       <path
-        d="M12 6.2v3.1c0 2.3-3.7 2.4-3.7 4.8v1.7M12 9.3c0 2.3 3.7 2.4 3.7 4.8v1.7"
+        d="M10 9.1v4.2"
         stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="round"
       />
-      <circle cx="12" cy="4.2" r="1.75" fill="currentColor" />
-      <circle cx="8.3" cy="17.9" r="1.75" fill="currentColor" />
-      <circle cx="15.7" cy="17.9" r="1.75" fill="currentColor" />
+      <circle cx="10" cy="6.5" r="0.95" fill="currentColor" />
     </svg>
   );
 }
@@ -124,6 +123,29 @@ export function ArrowRightIcon({ className }: IconProps): ReactElement {
         d="M4 10h12M11 5l5 5-5 5"
         stroke="currentColor"
         strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** 向上箭头：发送根问题。 */
+export function ArrowUpIcon({ className }: IconProps): ReactElement {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M8 13V3.4M3.7 7.7 8 3.4l4.3 4.3"
+        stroke="currentColor"
+        strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

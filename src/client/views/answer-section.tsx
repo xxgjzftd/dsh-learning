@@ -12,6 +12,7 @@ import { DiagramFrame } from '../diagram';
 import { Markdown } from '../markdown';
 import { FollowUpEditor } from './follow-up-editor';
 import { getVersionNumber } from './derive';
+import { InfoTip } from './info-tip';
 import { ANSWER_KIND_LABELS, formatDateTime } from './labels';
 
 /**
@@ -263,6 +264,18 @@ export function AnswerSection({
         <h3 className="dsh-learning-section-title">
           {isHistorical ? '历史回答（只读）' : '活动回答'}
         </h3>
+        {isHistorical ? (
+          <InfoTip
+            label="历史回答说明"
+            title="历史回答说明"
+            triggerTestId="answer-historical-info"
+            panelTestId="answer-historical-hint"
+          >
+            <p className="dsh-learning-info-text">
+              历史回答只读；新追问、图示、复述、摘要与复习问题只作用于活动回答。
+            </p>
+          </InfoTip>
+        ) : null}
         <p className="dsh-learning-meta" data-testid="answer-version-meta">
           回答版本 {versionNumber} / {node.answers.length} ·{' '}
           {ANSWER_KIND_LABELS[viewedAnswer.kind]}
@@ -279,12 +292,6 @@ export function AnswerSection({
           </button>
         ) : null}
       </div>
-
-      {isHistorical ? (
-        <p className="dsh-learning-hint" data-testid="answer-historical-hint">
-          正在只读查看历史回答。新追问、图示、复述、摘要与复习问题只作用于活动回答。
-        </p>
-      ) : null}
 
       <div
         ref={markdownRef}
@@ -362,10 +369,22 @@ export function AnswerSection({
             >
               转为复习问题
             </button>
+            <InfoTip
+              label="回答操作说明"
+              title="回答操作说明"
+              align="end"
+              className="dsh-learning-toolbar-infotip"
+              triggerTestId="answer-help-button"
+              panelTestId="answer-help-panel"
+            >
+              <p className="dsh-learning-info-text">
+                选中回答文字后点击「追问」或「图示解释」；未选中时「图示解释」按整段回答生成。
+              </p>
+              <p className="dsh-learning-info-text">
+                点击可追问概念打开追问编辑器；建议追问只填入问题，不自动提交。
+              </p>
+            </InfoTip>
           </div>
-          <p className="dsh-learning-hint">
-            选中文字后点击「追问」或「图示解释」；未选中时「图示解释」按整段回答生成。
-          </p>
           {selectionHint === null ? null : (
             <p
               className="dsh-learning-error-text"
@@ -402,9 +421,7 @@ export function AnswerSection({
 
       {showToolbar && closedDraft !== undefined ? (
         <div className="dsh-learning-followup-pending" data-testid="followup-pending">
-          <p>
-            有一份未提交的追问草稿，锚点为「{closedDraft.anchor.quote}」。可以继续编辑并提交。
-          </p>
+          <p>有一份未提交的追问草稿，锚点为「{closedDraft.anchor.quote}」。</p>
           <div className="dsh-learning-inline-row">
             <button
               type="button"
@@ -461,9 +478,6 @@ export function AnswerSection({
             <strong>未生成图示：</strong>
             {notice.reason}
           </p>
-          <p className="dsh-learning-hint">
-            原回答保持显示。你可以继续阅读文字回答，或选择其他句子后再请求图示。
-          </p>
           <button
             type="button"
             className="dsh-learning-button dsh-learning-button-small"
@@ -483,9 +497,6 @@ export function AnswerSection({
           >
             历史回答（{olderAnswers.length}）
           </summary>
-          <p className="dsh-learning-hint">
-            旧版本只读保留。展开后可查看旧版本内容，或只读切换主回答区显示。
-          </p>
           <ol className="dsh-learning-history-list">
             {olderAnswers.map((answer) => {
               const index = getVersionNumber(node, answer.id);

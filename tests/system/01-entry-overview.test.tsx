@@ -232,7 +232,9 @@ describe('S-002 提问、空值校验与根节点创建', () => {
     await gate.waitForCall()
     expect(screen.getByTestId('generation-banner').dataset.phase).toBe('running')
     expect(screen.getByTestId('generation-banner').textContent).toContain('正在生成回答')
-    expect(screen.getByTestId('root-question-submit').textContent).toBe('正在生成回答…')
+    expect(screen.getByTestId('root-question-submit').textContent).toBe('生成中')
+    expect(screen.getByTestId('root-question-submit').getAttribute('aria-label')).toBe('开始追问')
+    expect(screen.getByTestId('root-question-submit').getAttribute('aria-busy')).toBe('true')
     expect(page.state().snapshot?.data.trees).toHaveLength(0)
     expect(host.generation.calls).toHaveLength(1)
     expect(host.generation.calls[0]?.request).toMatchObject({

@@ -9,6 +9,7 @@ import {
 } from '../contracts';
 import type { ReviewQuestion } from '../../shared/pure';
 import { getReviewTopicName } from './derive';
+import { InfoTip } from './info-tip';
 import { dueStatusLabel, RATING_LABELS } from './labels';
 
 /**
@@ -38,11 +39,19 @@ export function ReviewCenterView({
   return (
     <section className="dsh-learning-view" data-testid="review-center-view">
       <div className="dsh-learning-view-head">
-        <h2 className="dsh-learning-view-title">复习中心</h2>
-        <p className="dsh-learning-view-lead">
-          先独立回忆并作答，再查看参考答案、解释、图示与来源节点，最后选择三档评分安排下一次复习。
-          到期列表与复习队列都只显示问题与到期信息。
-        </p>
+        <div className="dsh-learning-heading-row">
+          <h2 className="dsh-learning-view-title">复习中心</h2>
+          <InfoTip
+            label="复习中心说明"
+            title="复习中心说明"
+            triggerTestId="review-center-info-button"
+            panelTestId="review-center-info-panel"
+          >
+            <p className="dsh-learning-info-text">
+              先独立回忆并作答，再查看参考答案、解释与图示，最后选择评分。到期列表与复习队列只显示问题与到期信息。
+            </p>
+          </InfoTip>
+        </div>
       </div>
 
       <section
@@ -61,9 +70,6 @@ export function ReviewCenterView({
         {due.length === 0 ? (
           <p className="dsh-learning-empty" data-testid="due-empty">
             今天没有到期的复习问题。
-            {queue.length > 0
-              ? ' 未到期的复习问题会在到期日当天出现在这里。'
-              : ' 可以先把已理解的节点转为复习问题。'}
           </p>
         ) : (
           <ul className="dsh-learning-due-list" data-testid="due-list">
@@ -98,16 +104,25 @@ export function ReviewCenterView({
         data-testid="queue-section"
       >
         <div className="dsh-learning-section-head">
-          <h3 id="dsh-learning-queue-heading" className="dsh-learning-section-title">
-            复习队列 <span className="dsh-learning-count-badge">{queue.length}</span>
-          </h3>
-          <p className="dsh-learning-hint">
-            全部已保存的复习问题，不受主题筛选与到期日影响。展开「复习记录」查看评分与下次到期日。
-          </p>
+          <div className="dsh-learning-heading-row">
+            <h3 id="dsh-learning-queue-heading" className="dsh-learning-section-title">
+              复习队列 <span className="dsh-learning-count-badge">{queue.length}</span>
+            </h3>
+            <InfoTip
+              label="复习队列说明"
+              title="复习队列说明"
+              triggerTestId="review-queue-info-button"
+              panelTestId="review-queue-info-panel"
+            >
+              <p className="dsh-learning-info-text">
+                全部已保存的复习问题，不受主题筛选与到期日影响；展开「复习记录」查看评分与下次到期日。
+              </p>
+            </InfoTip>
+          </div>
         </div>
         {queue.length === 0 ? (
           <p className="dsh-learning-empty" data-testid="queue-empty">
-            复习队列为空。打开一个已有回答的节点，点击「转为复习问题」，确认后问题会加入这里。
+            复习队列为空。
           </p>
         ) : (
           <ol className="dsh-learning-review-queue" data-testid="review-queue">
@@ -141,7 +156,7 @@ export function ReviewCenterView({
                     </summary>
                     {records.length === 0 ? (
                       <p className="dsh-learning-hint">
-                        暂无评分记录。初始到期日为 {question.dueOn}，间隔 {question.intervalDays} 天。
+                        暂无评分记录；初始到期日 {question.dueOn}，间隔 {question.intervalDays} 天。
                       </p>
                     ) : (
                       <ol className="dsh-learning-review-record-list">
@@ -180,16 +195,25 @@ export function ReviewCenterView({
         aria-labelledby="dsh-learning-review-blind-heading"
         data-testid="review-blind-info"
       >
-        <h3 id="dsh-learning-review-blind-heading" className="dsh-learning-section-title">
-          盲测
-        </h3>
-        <p className="dsh-learning-hint">
-          盲测从全部复习问题中选择 3 至 5 道，只显示题目与进度，不显示参考答案、解释、图示、来源节点与 AI 提示。
-        </p>
+        <div className="dsh-learning-heading-row">
+          <h3 id="dsh-learning-review-blind-heading" className="dsh-learning-section-title">
+            盲测
+          </h3>
+          <InfoTip
+            label="盲测说明"
+            title="盲测说明"
+            triggerTestId="review-blind-info-button"
+            panelTestId="review-blind-info-panel"
+          >
+            <p className="dsh-learning-info-text">
+              盲测从复习队列选择 3 至 5 道题，只显示问题与进度，不改变复习数据。
+            </p>
+          </InfoTip>
+        </div>
         <p data-testid="review-blind-summary">
           {latestBlind === null
-            ? '还没有已保存的盲测结果。可以从导航点击「开始盲测」。'
-            : `最近一次盲测：正确 ${latestBlind.correctCount} / ${latestBlind.totalCount}，错题 ${latestBlind.incorrectCount} 道。可以从导航查看「最近盲测结果」或「开始盲测」。`}
+            ? '还没有已保存的盲测结果。'
+            : `最近一次盲测：正确 ${latestBlind.correctCount} / ${latestBlind.totalCount}，错题 ${latestBlind.incorrectCount} 道。`}
         </p>
       </section>
     </section>

@@ -1,6 +1,7 @@
 import { useId, type FormEvent, type ReactElement } from 'react';
 import type { FollowUpDraft, LearningActions, LearningClientState } from '../contracts';
 import type { LearningNode } from '../../shared/pure';
+import { InfoTip } from './info-tip';
 import { ORIGIN_LABELS } from './labels';
 
 /**
@@ -88,6 +89,16 @@ export function FollowUpEditor({
       <div className="dsh-learning-editor-head">
         <h3 className="dsh-learning-section-title">追问</h3>
         <span className="dsh-learning-badge">锚点追问</span>
+        <InfoTip
+          label="追问操作说明"
+          title="追问操作说明"
+          triggerTestId="followup-help-button"
+          panelTestId="followup-help-panel"
+        >
+          <p className="dsh-learning-info-text">
+            点击建议追问只填入问题，不会自动提交；可以继续编辑。
+          </p>
+        </InfoTip>
       </div>
 
       <div className="dsh-learning-anchor-block">
@@ -99,7 +110,7 @@ export function FollowUpEditor({
           锚点来源：{ORIGIN_LABELS[draft.anchor.origin]}
           {anchorAnswer === undefined
             ? ''
-            : ` · 来源回答版本：第 ${node.answers.findIndex((answer) => answer.id === anchorAnswer.id) + 1} 版（${anchorAnswer.kind === 'initial' ? '首次回答' : '重新解释'}）`}
+            : ` · 回答版本：第 ${node.answers.findIndex((answer) => answer.id === anchorAnswer.id) + 1} 版`}
         </p>
         {draft.anchor.contextBefore === undefined && draft.anchor.contextAfter === undefined ? null : (
           <p className="dsh-learning-anchor-context">
@@ -123,7 +134,7 @@ export function FollowUpEditor({
         id={inputId}
         className="dsh-learning-textarea"
         rows={3}
-        placeholder="写下你想追问的问题，或从下方建议追问中选择并编辑…"
+        placeholder="写下你想追问的问题…"
         value={draft.question}
         disabled={textareaDisabled}
         aria-invalid={error !== null}
@@ -165,7 +176,6 @@ export function FollowUpEditor({
               </li>
             ))}
           </ul>
-          <p className="dsh-learning-hint">点击建议只会填入问题，不会自动提交；可以继续编辑。</p>
         </fieldset>
       ) : null}
 

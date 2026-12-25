@@ -1,6 +1,7 @@
 import { useId, type FormEvent, type ReactElement } from 'react';
 import type { LearningNode } from '../../shared/pure';
 import type { LearningActions, LearningClientState } from '../contracts';
+import { InfoTip } from './info-tip';
 
 /**
  * 摘要草稿与复习问题草稿编辑器。
@@ -92,12 +93,19 @@ export function SummaryDraftEditor({
       <div className="dsh-learning-editor-head">
         <h3 className="dsh-learning-section-title">摘要草稿</h3>
         <span className="dsh-learning-badge dsh-learning-badge-accent">待确认</span>
+        <InfoTip
+          label="摘要草稿说明"
+          title="摘要草稿说明"
+          triggerTestId="summary-help-button"
+          panelTestId="summary-help-panel"
+        >
+          <p className="dsh-learning-info-text">
+            {parentNode === undefined
+              ? '确认后追加到父节点的补充摘要，不改写父节点原回答。'
+              : `确认后追加到父节点「${parentNode.question}」的补充摘要，不改写父节点原回答。`}
+          </p>
+        </InfoTip>
       </div>
-      <p className="dsh-learning-hint">
-        {parentNode === undefined
-          ? '确认后追加到父节点的补充摘要，不改写父节点原回答。'
-          : `确认后追加到父节点「${parentNode.question}」的补充摘要，不改写父节点原回答。`}
-      </p>
       <label className="dsh-learning-field-label" htmlFor={inputId}>
         摘要内容
       </label>
@@ -189,11 +197,17 @@ export function ReviewDraftEditor({
       <div className="dsh-learning-editor-head">
         <h3 className="dsh-learning-section-title">复习问题草稿</h3>
         <span className="dsh-learning-badge dsh-learning-badge-accent">待确认</span>
+        <InfoTip
+          label="复习问题草稿说明"
+          title="复习问题草稿说明"
+          triggerTestId="review-draft-help-button"
+          panelTestId="review-draft-help-panel"
+        >
+          <p className="dsh-learning-info-text">
+            确认后加入复习队列，初始间隔 1 天、次日到期；来源回答版本与已有图示随问题保存。取消不会加入复习队列。
+          </p>
+        </InfoTip>
       </div>
-      <p className="dsh-learning-hint">
-        确认后加入复习队列，初始间隔 1 天、次日到期。来源回答版本与已有图示会随问题保存。
-        取消不会加入复习队列。
-      </p>
 
       <label className="dsh-learning-field-label" htmlFor={questionId}>
         复习问题

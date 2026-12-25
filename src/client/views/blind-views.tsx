@@ -9,6 +9,7 @@ import {
   type LearningActions,
   type LearningClientState,
 } from '../contracts';
+import { InfoTip } from './info-tip';
 import { formatDateTime } from './labels';
 
 /**
@@ -42,10 +43,6 @@ export function BlindSelectView({
         <h2 id={headingId} className="dsh-learning-view-title">
           盲测选题
         </h2>
-        <p className="dsh-learning-view-lead">
-          从复习队列中选择 3 至 5 道不重复的复习问题。盲测会话只显示当前问题、进度与自评控件，
-          不显示参考答案、解释、图示、来源节点或 AI 提示；盲测不调用模型，也不会改变到期日与理解状态。
-        </p>
       </div>
 
       <p
@@ -70,9 +67,6 @@ export function BlindSelectView({
       {candidates.length === 0 ? (
         <div className="dsh-learning-empty-card" data-testid="blind-select-empty">
           <p>复习队列为空，暂时没有可以用于盲测的问题。</p>
-          <p className="dsh-learning-hint">
-            先打开一个已有回答的节点，把它转为复习问题并确认保存，然后再来开始盲测。
-          </p>
         </div>
       ) : (
         <ul className="dsh-learning-blind-candidates" data-testid="blind-select-list">
@@ -139,9 +133,6 @@ export function BlindSelectView({
           返回学习总览
         </button>
       </div>
-      <p className="dsh-learning-hint">
-        选够 3 道即可开始，最多 5 道；题目不会重复。中途退出盲测不会保存自评结果。
-      </p>
     </section>
   );
 }
@@ -166,7 +157,6 @@ function BlindPromptPanel({
       data-completed="false"
     >
       <div className="dsh-learning-blind-focus">
-        <p className="dsh-learning-eyebrow">盲测 · 独立回忆</p>
         <p
           className="dsh-learning-blind-progress"
           role="status"
@@ -178,10 +168,6 @@ function BlindPromptPanel({
         <h2 className="dsh-learning-blind-question" data-testid="blind-question">
           {prompt.question}
         </h2>
-        <p className="dsh-learning-hint">
-          先在心里或纸上作答，再如实自评。盲测只显示当前问题、进度与自评控件，不显示答案、解释、
-          图示、来源节点与 AI 提示。
-        </p>
         <div
           className="dsh-learning-blind-answer-actions"
           role="group"
@@ -210,13 +196,13 @@ function BlindPromptPanel({
           <button
             type="button"
             className="dsh-learning-button dsh-learning-button-quiet"
+            title="退出后不会保存本次自评结果"
             onClick={onExit}
             data-testid="blind-exit"
           >
             退出盲测
           </button>
         </div>
-        <p className="dsh-learning-hint">中途退出不会保存本次自评，也不会产生盲测记录。</p>
       </div>
     </section>
   );
@@ -232,17 +218,13 @@ function BlindResultContent({ result }: { result: BlindResultView }): ReactEleme
           <strong data-testid="blind-correct-count">{result.correctCount}</strong> /{' '}
           {result.totalCount}
         </p>
-        <p className="dsh-learning-hint">
-          共 {result.totalCount} 题，答对 {result.correctCount} 题，答错 {result.incorrectCount} 题。
-          盲测不改变复习问题、到期日、理解状态与复习记录。
-        </p>
       </div>
       <section aria-labelledby="dsh-learning-blind-wrong-heading">
         <h3
           id="dsh-learning-blind-wrong-heading"
           className="dsh-learning-section-title"
         >
-          回答错误的复习问题（错题）
+          错题
         </h3>
         {result.incorrectQuestions.length === 0 ? (
           <p className="dsh-learning-empty" data-testid="blind-no-wrong">
@@ -328,7 +310,6 @@ export function BlindSessionView({
         data-completed="true"
       >
         <div className="dsh-learning-view-head">
-          <p className="dsh-learning-eyebrow">盲测 · 本次结果</p>
           <h2 className="dsh-learning-view-title">盲测结果</h2>
           <p
             className="dsh-learning-hint"
@@ -427,17 +408,23 @@ export function BlindResultView({
   return (
     <section className="dsh-learning-view" data-testid="blind-result-view">
       <div className="dsh-learning-view-head">
-        <h2 className="dsh-learning-view-title">最近一次盲测结果</h2>
-        <p className="dsh-learning-view-lead">
-          这里只展示最近一次已保存盲测的正确数与错题列表。未保存成功的结果不会显示为最近一次。
-        </p>
+        <div className="dsh-learning-heading-row">
+          <h2 className="dsh-learning-view-title">最近一次盲测结果</h2>
+          <InfoTip
+            label="盲测结果说明"
+            title="盲测结果说明"
+            triggerTestId="blind-result-info-button"
+            panelTestId="blind-result-info-panel"
+          >
+            <p className="dsh-learning-info-text">
+              这里只展示最近一次已保存盲测的正确数与错题；盲测不改变复习问题、到期日、理解状态与复习记录。
+            </p>
+          </InfoTip>
+        </div>
       </div>
       {result === null ? (
         <div className="dsh-learning-empty-card" data-testid="blind-result-empty">
           <p>还没有已保存的盲测结果。</p>
-          <p className="dsh-learning-hint">
-            可以在左侧导航点击「开始盲测」，选择 3 至 5 道复习问题完成自评，保存后会在这里显示。
-          </p>
           <div className="dsh-learning-editor-actions">
             <button
               type="button"

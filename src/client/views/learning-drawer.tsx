@@ -103,15 +103,13 @@ export function LearningDrawer({
         tabIndex={-1}
       >
         <header className="dsh-learning-drawer-head">
-          <div className="dsh-learning-drawer-heading">
-            <p className="dsh-learning-drawer-kicker">学习</p>
-            <h2 className="dsh-learning-drawer-title">目录</h2>
-          </div>
+          <h2 className="dsh-learning-drawer-title">目录</h2>
           <button
             ref={closeRef}
             type="button"
             className="dsh-learning-drawer-close"
             aria-label="关闭目录"
+            title="关闭目录"
             onClick={onClose}
             data-testid="nav-close"
           >

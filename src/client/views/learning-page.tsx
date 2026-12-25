@@ -5,8 +5,9 @@ import { markdownCss } from '../markdown';
 import { refinedCss } from '../refined-styles';
 import { learningCss } from '../styles';
 import { BlindResultView, BlindSelectView, BlindSessionView } from './blind-views';
-import { BrandMark, MenuIcon, RefreshIcon } from './icons';
+import { MenuIcon, RefreshIcon } from './icons';
 import { ImportDialog } from './import-dialog';
+import { InfoTip } from './info-tip';
 import { LearningDrawer } from './learning-drawer';
 import { Navigation } from './navigation';
 import { NodeWorkspace } from './node-workspace';
@@ -83,11 +84,17 @@ export function LearningPage(props: LearningPageProps): ReactElement {
     state.view === 'blind-session' ||
     state.view === 'blind-select';
   const focusedTitle = state.view === 'review-session' ? '到期复习' : '盲测';
-  let focusedSubtitle = '只显示当前问题、进度与自评。';
-  if (state.view === 'review-session') {
-    focusedSubtitle = '先独立回忆并作答，再查看参考答案、解释与图示。';
-  } else if (state.view === 'blind-select') {
-    focusedSubtitle = '从复习队列选择 3 至 5 道题；盲测只显示问题、进度与自评。';
+  let focusedInfo =
+    '先独立回忆并作答，再查看参考答案、解释与图示；提交前不显示答案。选择「无法回忆」可直接提交；退出未评分的会话不会保存本次作答。';
+  let focusedInfoLabel = '到期复习说明';
+  if (state.view === 'blind-select') {
+    focusedInfo =
+      '从复习队列选择 3 至 5 道题；盲测只显示问题与进度，不显示答案、解释、图示与来源，也不改变到期日与理解状态。';
+    focusedInfoLabel = '盲测选题说明';
+  } else if (state.view === 'blind-session') {
+    focusedInfo =
+      '盲测只显示当前问题、进度与自评，不显示答案、解释、图示与来源；中途退出不会保存本次自评结果。';
+    focusedInfoLabel = '盲测说明';
   }
   const showNavigation = !focused && snapshot !== null;
 
@@ -112,8 +119,7 @@ export function LearningPage(props: LearningPageProps): ReactElement {
             {state.loadError.message}
           </p>
           <p className="dsh-learning-hint">
-            尚未加载到学习数据，可能是 Host 暂时不可用或网络中断。当前页面没有显示任何学习内容；
-            请检查与 DSH 的连接后重试。
+            当前页面没有显示任何学习内容；请检查与 DSH 的连接后重试。
           </p>
           <button
             type="button"
@@ -135,7 +141,6 @@ export function LearningPage(props: LearningPageProps): ReactElement {
           data-testid="loading-panel"
         >
           <h2 className="dsh-learning-view-title">正在加载学习数据</h2>
-          <p className="dsh-learning-hint">正在从本机 DSH 读取学习快照，请稍候…</p>
         </section>
       );
     } else {
@@ -145,9 +150,6 @@ export function LearningPage(props: LearningPageProps): ReactElement {
           data-testid="load-empty-panel"
         >
           <h2 className="dsh-learning-view-title">尚未加载学习数据</h2>
-          <p className="dsh-learning-hint">
-            页面还没有读取到学习快照。点击下方按钮加载；若加载失败，会显示可读的错误与下一步。
-          </p>
           <button
             type="button"
             className="dsh-learning-button dsh-learning-button-primary"
@@ -194,26 +196,24 @@ export function LearningPage(props: LearningPageProps): ReactElement {
       >
         {focused ? (
           <div className="dsh-learning-focus-head">
-            <span className="dsh-learning-brand-mark" aria-hidden="true">
-              <BrandMark />
-            </span>
-            <div className="dsh-learning-focus-text">
-              <h1 className="dsh-learning-focus-title">{focusedTitle}</h1>
-              <p className="dsh-learning-focus-sub">{focusedSubtitle}</p>
-            </div>
+            <h1 className="dsh-learning-focus-title">{focusedTitle}</h1>
+            <InfoTip
+              label={focusedInfoLabel}
+              title={focusedInfoLabel}
+              triggerTestId="focus-info-button"
+              panelTestId="focus-info-panel"
+              panelClassName="dsh-learning-infotip-panel-topbar"
+            >
+              <p className="dsh-learning-info-text">{focusedInfo}</p>
+            </InfoTip>
           </div>
         ) : (
           <>
-            <div className="dsh-learning-brand">
-              <span className="dsh-learning-brand-mark" aria-hidden="true">
-                <BrandMark />
-              </span>
-              <h1 className="dsh-learning-brand-name">学习</h1>
-            </div>
+            <h1 className="dsh-learning-brand-name">学习</h1>
             <div className="dsh-learning-topbar-actions">
               {snapshot !== null && state.loading ? (
                 <span
-                  className="dsh-learning-topbar-status"
+                  className="dsh-learning-visually-hidden"
                   role="status"
                   data-testid="refreshing-status"
                 >
@@ -235,12 +235,13 @@ export function LearningPage(props: LearningPageProps): ReactElement {
                     state.loading ? ' dsh-learning-refresh-icon-spinning' : ''
                   }`}
                 />
-                <span>{state.loading ? '刷新中' : '刷新'}</span>
               </button>
               {snapshot === null ? null : (
                 <button
                   type="button"
                   className="dsh-learning-topbar-button dsh-learning-directory-button"
+                  aria-label="打开学习目录"
+                  title="打开学习目录"
                   aria-expanded={drawerOpen}
                   aria-controls={drawerId}
                   aria-haspopup="dialog"
@@ -248,7 +249,6 @@ export function LearningPage(props: LearningPageProps): ReactElement {
                   data-testid="nav-toggle"
                 >
                   <MenuIcon />
-                  <span>目录</span>
                 </button>
               )}
             </div>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactElement } from 'react';
 import type { LearningActions, LearningClientState } from '../contracts';
+import { CloseIcon } from './icons';
 import { importErrorGuidance } from './labels';
 
 /**
@@ -121,7 +122,7 @@ export function ImportDialog({
             onClick={() => actions.cancelImport()}
             data-testid="import-close-button"
           >
-            ×
+            <CloseIcon />
           </button>
         </div>
 
@@ -184,11 +185,11 @@ export function ImportDialog({
           </dl>
           {confirmation.reconfirmed ? (
             <p className="dsh-learning-hint">
-              以上版本与摘要来自冲突后的最新刷新，确认后会以新的版本重新上传。
+              已按冲突后的最新刷新重新确认版本与摘要。
             </p>
           ) : (
             <p className="dsh-learning-hint">
-              此摘要与数据版本在弹窗打开时锁定；后台刷新不会改变这里展示的基准。
+              摘要与数据版本在弹窗打开时锁定，后台刷新不会改变此基准。
             </p>
           )}
         </section>

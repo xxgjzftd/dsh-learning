@@ -6,6 +6,7 @@ import type {
   RetellSessionState,
 } from '../contracts';
 import { getVersionNumber } from './derive';
+import { InfoTip } from './info-tip';
 import {
   ANSWER_KIND_LABELS,
   formatDateTime,
@@ -159,11 +160,18 @@ export function RetellHiddenView({
           复述讲解
         </h2>
         <span className="dsh-learning-badge dsh-learning-badge-accent">回答已隐藏</span>
+        <InfoTip
+          label="复述讲解说明"
+          title="复述讲解说明"
+          triggerTestId="retell-help-button"
+          panelTestId="retell-help-panel"
+        >
+          <p className="dsh-learning-info-text">
+            复述期间隐藏回答、图示、来源与已有复述记录；提交并保存成功后显示评判。
+          </p>
+          <p className="dsh-learning-info-text">复述评判不会自动改变理解状态。</p>
+        </InfoTip>
       </div>
-      <p className="dsh-learning-hint">
-        复述期间不会显示回答、图示、节点来源、补充摘要与已有复述记录。
-        请先用自己的话独立讲解；提交并保存成功后，才会展示评判与这些内容。
-      </p>
 
       {node.parentId !== null && rootQuestion !== null ? (
         <div className="dsh-learning-context-block" data-testid="retell-root-context">
@@ -210,9 +218,6 @@ export function RetellHiddenView({
             {lockNote}
           </p>
         )}
-        <p className="dsh-learning-hint">
-          复述评判不会自动改变理解状态；你可以在评判后自行切换理解状态。
-        </p>
         <div className="dsh-learning-editor-actions">
           <button
             type="submit"
@@ -314,15 +319,22 @@ export function RetellResultPanel({
           复述评判结果
         </h3>
         <span className="dsh-learning-badge dsh-learning-badge-success">已保存</span>
+        <InfoTip
+          label="复述评判说明"
+          title="复述评判说明"
+          triggerTestId="retell-result-help-button"
+          panelTestId="retell-result-help-panel"
+        >
+          <p className="dsh-learning-info-text">
+            复述评判不会自动改变理解状态；可以修改讲解后重新提交。
+          </p>
+        </InfoTip>
       </div>
       {record === null ? (
         <p className="dsh-learning-hint">尚未读取到复述记录，请刷新学习数据后重试。</p>
       ) : (
         <RetellEvaluationDetails record={record} />
       )}
-      <p className="dsh-learning-hint">
-        复述评判不会自动改变理解状态。你可以修改讲解后重新提交，或在节点操作中切换理解状态。
-      </p>
       <form className="dsh-learning-retell-form" aria-label="修改并重新提交复述讲解" onSubmit={submit}>
         <label className="dsh-learning-field-label" htmlFor={inputId}>
           我的讲解
@@ -408,8 +420,8 @@ export function RetellRecordSection({ node }: { node: LearningNode }): ReactElem
         {record.createdAt.length > 0 ? ` · 记录时间：${formatDateTime(record.createdAt)}` : ''}
       </p>
       {boundToActive ? null : (
-        <p className="dsh-learning-hint">
-          此复述记录绑定历史回答版本；它不会被重新解释删除，也不改变当前理解状态。
+        <p className="dsh-learning-meta" data-testid="retell-record-version-note">
+          记录绑定历史回答版本；重新解释不会删除该记录。
         </p>
       )}
     </section>

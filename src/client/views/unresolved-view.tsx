@@ -5,6 +5,7 @@ import {
   type LearningClientState,
 } from '../contracts';
 import { getNodeTopicName, getRootQuestion } from './derive';
+import { InfoTip } from './info-tip';
 import { formatDateTime, UNDERSTANDING_LABELS } from './labels';
 
 /**
@@ -27,21 +28,26 @@ export function UnresolvedView({
   return (
     <section className="dsh-learning-view" data-testid="unresolved-view">
       <div className="dsh-learning-view-head">
-        <h2 className="dsh-learning-view-title">
-          未解问题 <span className="dsh-learning-count-badge">{nodes.length}</span>
-        </h2>
-        <p className="dsh-learning-view-lead">
-          理解状态为「未理解」或「暂缓」的节点。主题筛选不影响本列表；全局未解问题数为{' '}
-          {nodes.length}。
-        </p>
+        <div className="dsh-learning-heading-row">
+          <h2 className="dsh-learning-view-title">
+            未解问题 <span className="dsh-learning-count-badge">{nodes.length}</span>
+          </h2>
+          <InfoTip
+            label="未解问题说明"
+            title="未解问题说明"
+            triggerTestId="unresolved-info-button"
+            panelTestId="unresolved-info-panel"
+          >
+            <p className="dsh-learning-info-text">
+              理解状态为「未理解」或「暂缓」的节点；主题筛选不影响本列表。
+            </p>
+          </InfoTip>
+        </div>
       </div>
 
       {nodes.length === 0 ? (
         <div className="dsh-learning-empty-card" data-testid="unresolved-empty">
           <p>当前没有未解问题。</p>
-          <p className="dsh-learning-hint">
-            在节点上把理解状态切换为「未理解」或「暂缓」后，节点会出现在这里，方便稍后继续。
-          </p>
         </div>
       ) : (
         <ul className="dsh-learning-unresolved-list" data-testid="unresolved-list">

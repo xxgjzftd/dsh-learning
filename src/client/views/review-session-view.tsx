@@ -10,6 +10,7 @@ import { selectReviewFeedback, selectReviewPrompt } from '../contracts';
 import { DiagramFrame } from '../diagram';
 import { Markdown } from '../markdown';
 import { getVersionNumber } from './derive';
+import { InfoTip } from './info-tip';
 import {
   ANSWER_KIND_LABELS,
   dueStatusLabel,
@@ -125,16 +126,12 @@ function ReviewAttempt({
       data-question-id={prompt.questionId}
     >
       <div className="dsh-learning-view-head">
-        <p className="dsh-learning-eyebrow">到期复习 · 先独立回忆</p>
         <h2 id={questionId} className="dsh-learning-review-question" data-testid="review-question">
           {prompt.question}
         </h2>
         <p className="dsh-learning-meta" data-testid="review-prompt-meta">
           到期日：{prompt.dueOn}（{dueStatusLabel(prompt.dueOn, prompt.today)}） · 今日：
           {prompt.today} · 主题：{prompt.topicName ?? '未归类'}
-        </p>
-        <p className="dsh-learning-hint">
-          提交作答前不会显示参考答案、解释、图示、来源节点与所属追问树。
         </p>
       </div>
 
@@ -154,7 +151,11 @@ function ReviewAttempt({
           data-testid="review-answer-input"
           onChange={(event) => actions.setReviewAnswer(event.target.value)}
         />
-        <label className="dsh-learning-checkbox-row" htmlFor={`${answerId}-cannot-recall`}>
+        <label
+          className="dsh-learning-checkbox-row"
+          htmlFor={`${answerId}-cannot-recall`}
+          title="选择后可不填写回答直接提交"
+        >
           <input
             id={`${answerId}-cannot-recall`}
             type="checkbox"
@@ -165,9 +166,6 @@ function ReviewAttempt({
           />
           <span>无法回忆</span>
         </label>
-        <p className="dsh-learning-hint">
-          选择「无法回忆」后可以不填写文本直接提交；提交后才会显示参考答案与解释，再选择评分。
-        </p>
         {error === null ? null : (
           <p
             id={errorId}
@@ -298,7 +296,6 @@ function ReviewFeedback({
       data-question-id={prompt.questionId}
     >
       <div className="dsh-learning-view-head">
-        <p className="dsh-learning-eyebrow">到期复习 · 反馈与评分</p>
         <h2 id={headingId} className="dsh-learning-review-question" data-testid="review-question">
           {prompt.question}
         </h2>
@@ -383,14 +380,12 @@ function ReviewFeedback({
           <button
             type="button"
             className="dsh-learning-button"
+            title="打开来源节点并定位到绑定的回答版本"
             onClick={() => actions.openReviewSourceNode()}
             data-testid="review-open-source"
           >
             打开来源节点
           </button>
-          <p className="dsh-learning-hint">
-            将打开来源节点并定位到该复习问题绑定的回答版本；历史版本的图示按问题保存时的集合显示。
-          </p>
         </div>
       </div>
 
@@ -407,10 +402,19 @@ function ReviewFeedback({
         }}
       >
         <fieldset className="dsh-learning-rating-fieldset" disabled={ratingLocked}>
-          <legend className="dsh-learning-section-title">本次评分</legend>
-          <p className="dsh-learning-hint">
-            根据刚才的作答选择评分。评分会更新下次到期日，并保存本次复习记录。
-          </p>
+          <legend className="dsh-learning-section-title">
+            <span>本次评分</span>
+            <InfoTip
+              label="评分说明"
+              title="评分说明"
+              triggerTestId="review-rating-info-button"
+              panelTestId="review-rating-info-panel"
+            >
+              <p className="dsh-learning-info-text">
+                评分会更新下次到期日，并保存本次复习记录。
+              </p>
+            </InfoTip>
+          </legend>
           <div className="dsh-learning-rating-options">
             {RATING_ORDER.map((rating) => (
               <label key={rating} className="dsh-learning-rating-option">

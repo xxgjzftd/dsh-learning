@@ -19,9 +19,7 @@ import {
 import { ReviewDraftEditor, SummaryDraftEditor } from './draft-editors';
 import { FullTree } from './node-tree';
 import {
-  ANSWER_KIND_LABELS,
   formatDateTime,
-  ORIGIN_LABELS,
   UNDERSTANDING_HINTS,
   UNDERSTANDING_LABELS,
   UNDERSTANDING_ORDER,
@@ -55,9 +53,7 @@ export function NodeWorkspace({
     return (
       <section className="dsh-learning-view dsh-learning-node-view" data-testid="node-view-empty">
         <h2 className="dsh-learning-view-title">当前没有打开的节点</h2>
-        <p className="dsh-learning-empty">
-          请从追问树列表选择一棵树，或返回学习总览查看现有内容。
-        </p>
+        <p className="dsh-learning-empty">请从目录选择追问树。</p>
         <button
           type="button"
           className="dsh-learning-button dsh-learning-button-primary"
@@ -83,13 +79,6 @@ export function NodeWorkspace({
 
   const parent = getParentNode(data, node);
   const anchor = node.anchor;
-  const anchorVersionNumber =
-    parent !== null && anchor !== null
-      ? getVersionNumber(parent, anchor.answerVersionId)
-      : 0;
-  const anchorVersion = parent?.answers.find((answer) => answer.id === anchor?.answerVersionId);
-  const anchorIsActive =
-    parent !== null && anchor !== null && parent.activeAnswerVersionId === anchor.answerVersionId;
   const hasReviewQuestions = nodeHasReviewQuestions(data, node.id);
   const topicName = getNodeTopicName(data, node);
 
@@ -260,16 +249,6 @@ export function NodeWorkspace({
                 <blockquote className="dsh-learning-anchor-quote" data-testid="node-anchor-quote">
                   {anchor.quote}
                 </blockquote>
-                <p className="dsh-learning-meta">
-                  锚点来源：{ORIGIN_LABELS[anchor.origin]}
-                  {anchorVersionNumber > 0
-                    ? ` · 锚定回答版本：第 ${anchorVersionNumber} 版${
-                        anchorVersion === undefined
-                          ? ''
-                          : `（${ANSWER_KIND_LABELS[anchorVersion.kind]}）`
-                      }${anchorIsActive ? ' · 活动回答' : ' · 历史回答版本'}`
-                    : ''}
-                </p>
               </div>
               <div className="dsh-learning-source-meta">
                 <p className="dsh-learning-source-parent">
@@ -324,9 +303,6 @@ export function NodeWorkspace({
             >
               补充摘要
             </h3>
-            <p className="dsh-learning-hint">
-              来自子节点的摘要回写。父节点原回答不被改写，摘要保留其绑定的回答版本。
-            </p>
             <ul className="dsh-learning-supplement-list">
               {supplements.map((supplement) => {
                 const source = data.nodes.find(

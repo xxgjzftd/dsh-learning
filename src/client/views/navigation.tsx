@@ -136,7 +136,7 @@ export function Navigation({
             追问树
           </h3>
           <span className="dsh-learning-tree-count-hint" data-testid="tree-list-count">
-            显示 {visibleTrees.length} / {summaries.length} 棵追问树
+            显示 {visibleTrees.length} / {summaries.length} 棵
           </span>
         </div>
         <div className="dsh-learning-filter">
@@ -163,9 +163,7 @@ export function Navigation({
         </div>
         {visibleTrees.length === 0 ? (
           <p className="dsh-learning-empty dsh-learning-empty-small" data-testid="tree-list-empty">
-            {summaries.length === 0
-              ? '还没有追问树。在提问区输入根问题，开始记录你的学习路径。'
-              : '当前主题筛选下没有追问树。可以切换到其他主题。'}
+            {summaries.length === 0 ? '还没有追问树。' : '当前主题筛选下没有追问树。'}
           </p>
         ) : (
           <ul className="dsh-learning-nav-tree-list" data-testid="tree-list">
