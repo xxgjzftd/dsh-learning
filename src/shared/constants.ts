@@ -12,6 +12,12 @@ export const UNDERSTANDING_STATES = [
   "deferred",
 ] as const;
 
+/** 会出现在未解问题清单中的理解状态。 */
+export const UNRESOLVED_UNDERSTANDING_STATES = [
+  "not_understood",
+  "deferred",
+] as const satisfies readonly (typeof UNDERSTANDING_STATES)[number][];
+
 /** 回答版本类型。 */
 export const ANSWER_KINDS = ["initial", "reexplanation"] as const;
 

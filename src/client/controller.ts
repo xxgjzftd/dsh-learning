@@ -1,8 +1,6 @@
 import {
-  dateKeyInTimeZone,
   deriveDueQuestions,
   deriveGlobalSummary,
-  createEmptyLearningData,
   getNodeTrail,
   type Anchor,
   type DiagramFocus,
@@ -17,21 +15,13 @@ import {
   type ReviewRating,
   type UnderstandingState,
 } from '../shared/pure';
-import {
-  LearningApi,
-  LearningApiError,
-  isAbortError,
-  type FetchLike,
-  type TimeZoneSource,
-} from './api';
+import { LearningApi, isAbortError, type FetchLike, type TimeZoneSource } from './api';
 import {
   createInitialLearningState,
-  selectCurrentPath,
   selectReviewFeedback,
   type ActionFeedback,
   type CommitContext,
   type CommitOptions,
-  type CompletedResultNotice,
   type DataSummary,
   type DiagramRequestOptions,
   type FollowUpAnchorInput,
@@ -40,7 +30,6 @@ import {
   type LearningActions,
   type LearningClientState,
   type LearningProblem,
-  type LearningProblemCode,
   type LearningStateSource,
   type LearningView,
   type OpenNodeOptions,
@@ -55,6 +44,21 @@ import {
   type StorageLike,
 } from './storage';
 import { millisUntilNextLocalMidnight } from './day-boundary';
+import {
+  cloneAnchor,
+  defaultRequestId,
+  findNodeInState,
+  findTreeInState,
+  localDayKey,
+  toProblem,
+  triggerBrowserDownload,
+} from './controller/helpers';
+import {
+  clearBlindSessionPatch as clearBlindSessionPatchForState,
+  NavigationController,
+} from './controller/navigation';
+import { WriteEffectsController } from './controller/write-effects';
+import { reconcileMutation } from './controller/write-reconciliation';
 
 /** 写队列中单次提交的结果。 */
 export type WriteOutcome =
@@ -125,83 +129,6 @@ interface PendingImport {
   timeZone: string | null;
 }
 
-function defaultRequestId(): string {
-  const cryptoApi = (globalThis as { crypto?: Crypto }).crypto;
-  if (cryptoApi !== undefined && typeof cryptoApi.randomUUID === 'function') {
-    return cryptoApi.randomUUID();
-  }
-  const bytes = new Uint8Array(16);
-  if (cryptoApi !== undefined && typeof cryptoApi.getRandomValues === 'function') {
-    cryptoApi.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
-  }
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-function localDayKey(now: Date, timeZone: string): string {
-  try {
-    return dateKeyInTimeZone(now, timeZone);
-  } catch {
-    return dateKeyInTimeZone(now, 'UTC');
-  }
-}
-
-function triggerBrowserDownload(blob: Blob, fileName: string): void {
-  if (typeof document === 'undefined' || typeof URL === 'undefined') {
-    return;
-  }
-  if (typeof URL.createObjectURL !== 'function') {
-    return;
-  }
-  const url = URL.createObjectURL(blob);
-  try {
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = fileName;
-    anchor.rel = 'noopener';
-    anchor.style.display = 'none';
-    anchor.click();
-  } finally {
-    setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url);
-      } catch {
-        // 释放失败不影响下载结果。
-      }
-    }, 1000);
-  }
-}
-
-function cloneAnchor(anchor: Anchor): Anchor {
-  return {
-    answerVersionId: anchor.answerVersionId,
-    origin: anchor.origin,
-    quote: anchor.quote,
-    ...(anchor.contextBefore === undefined ? {} : { contextBefore: anchor.contextBefore }),
-    ...(anchor.contextAfter === undefined ? {} : { contextAfter: anchor.contextAfter }),
-  };
-}
-
-function sameAnchor(left: Anchor, right: Anchor): boolean {
-  return (
-    left.answerVersionId === right.answerVersionId &&
-    left.origin === right.origin &&
-    left.quote === right.quote &&
-    left.contextBefore === right.contextBefore &&
-    left.contextAfter === right.contextAfter
-  );
-}
-
-function isNodeOnCurrentPath(state: LearningClientState, nodeId: string): boolean {
-  return selectCurrentPath(state).some((node) => node.id === nodeId);
-}
-
 /**
  * 学习 Client 控制器。
  *
@@ -223,6 +150,8 @@ export class LearningController implements LearningStateSource {
   private readonly windowRef: Window | null;
   private readonly documentRef: Document | null;
   private readonly lifecycleAbort = new AbortController();
+  private readonly navigation: NavigationController;
+  private readonly writeEffects: WriteEffectsController;
 
   private writeQueue: QueuedWrite[] = [];
   private activeItem: QueuedWrite | null = null;
@@ -279,6 +208,21 @@ export class LearningController implements LearningStateSource {
           ? null
           : document
         : options.document;
+    this.navigation = new NavigationController({
+      getState: () => this.state,
+      patch: (partial) => this.patch(partial),
+      setFeedback: (kind, message) => this.setFeedback(kind, message),
+      lastViewed: this.lastViewed,
+    });
+    this.writeEffects = new WriteEffectsController({
+      getState: () => this.state,
+      patch: (partial) => this.patch(partial),
+      navigation: this.navigation,
+      getRetellDraft: (nodeId) => this.retellDrafts[nodeId],
+      deleteRetellDraft: (nodeId) => {
+        delete this.retellDrafts[nodeId];
+      },
+    });
     this.focusHandler = () => {
       if (!this.disposed && !this.state.importing && !this.state.exporting) {
         void this.load();
@@ -545,17 +489,11 @@ export class LearningController implements LearningStateSource {
   }
 
   private findNode(nodeId: string | null | undefined): LearningNode | null {
-    if (nodeId === null || nodeId === undefined) {
-      return null;
-    }
-    return this.state.snapshot?.data.nodes.find((node) => node.id === nodeId) ?? null;
+    return findNodeInState(this.state, nodeId);
   }
 
   private findTree(treeId: string | null | undefined): InquiryTree | null {
-    if (treeId === null || treeId === undefined) {
-      return null;
-    }
-    return this.state.snapshot?.data.trees.find((tree) => tree.id === treeId) ?? null;
+    return findTreeInState(this.state, treeId);
   }
 
   private rejectHistoricalView(): boolean {
@@ -598,7 +536,7 @@ export class LearningController implements LearningStateSource {
         if (this.disposed || isAbortError(error)) {
           return this.state.snapshot;
         }
-        const problem = this.toProblem(error, 'read');
+        const problem = toProblem(error, 'read');
         this.patch({ loading: false, loadError: problem });
         return this.state.snapshot;
       } finally {
@@ -637,43 +575,6 @@ export class LearningController implements LearningStateSource {
       return { ok: false, error: null, unknown: false, blocked: true };
     }
     return this.enqueueWrite(mutation, { context: options.context ?? {} });
-  }
-
-  private toProblem(
-    error: unknown,
-    operation: 'read' | 'generate' | 'write' | 'import' | 'export',
-  ): LearningProblem {
-    if (error instanceof LearningApiError) {
-      let code: LearningProblemCode;
-      if (error.code !== null) {
-        code = error.code;
-      } else if (error.kind === 'network') {
-        code = 'NETWORK';
-      } else if (error.kind === 'protocol') {
-        code = 'INVALID_RESPONSE';
-      } else {
-        code = 'INTERNAL';
-      }
-      const unknownOutcome =
-        error.unknownOutcome ||
-        ((operation === 'write' || operation === 'import') &&
-          (error.kind === 'network' || error.kind === 'protocol'));
-      const retryable = error.retryable || unknownOutcome;
-      const details = error.details;
-      const problem: LearningProblem = {
-        message: error.message,
-        code,
-        retryable,
-      };
-      if (unknownOutcome) {
-        problem.unknownOutcome = true;
-      }
-      if (typeof details?.currentRevision === 'number') {
-        problem.currentRevision = details.currentRevision;
-      }
-      return problem;
-    }
-    return { message: '操作失败，请重试。', code: 'INTERNAL', retryable: true };
   }
 
   private summarize(snapshot: LearningSnapshot): DataSummary {
@@ -851,76 +752,6 @@ export class LearningController implements LearningStateSource {
     return true;
   }
 
-  private openNodeInternal(
-    nodeId: string,
-    options: OpenNodeOptions = {},
-    persist: boolean = true,
-  ): boolean {
-    const snapshot = this.state.snapshot;
-    if (snapshot === null) {
-      return false;
-    }
-    const node = snapshot.data.nodes.find((item) => item.id === nodeId);
-    if (node === undefined) {
-      return false;
-    }
-    const requestedVersion = options.answerVersionId ?? null;
-    const viewed =
-      requestedVersion !== null && node.answers.some((answer) => answer.id === requestedVersion)
-        ? requestedVersion
-        : null;
-    const collapsed = new Set(this.state.collapsedNodeIds);
-    for (const ancestor of getNodeTrail(snapshot.data, node.id)) {
-      collapsed.delete(ancestor.id);
-    }
-    if (persist) {
-      this.lastViewed.set(node.treeId, node.id);
-    }
-    this.patch({
-      view: 'node',
-      currentTreeId: node.treeId,
-      currentNodeId: node.id,
-      viewedAnswerVersionId: viewed,
-      collapsedNodeIds: collapsed,
-    });
-    return true;
-  }
-
-  private setCompletedResult(notice: CompletedResultNotice): void {
-    this.patch({ completedResult: notice });
-  }
-
-  /**
-   * 判断根问题结果是否可以自动打开。
-   *
-   * 只有用户仍停留在发起生成时的视图且没有复习或盲测会话时才自动打开，避免完成结果抢占
-   * 当前专注上下文。其余情况保留完成结果入口。
-   */
-  private canAutoOpenRootResult(context: CommitContext): boolean {
-    if (this.state.reviewSession !== null || this.state.blindSession !== null) {
-      return false;
-    }
-    if (
-      this.state.view === 'review-session' ||
-      this.state.view === 'blind-session' ||
-      this.state.view === 'blind-select'
-    ) {
-      return false;
-    }
-    if (context.originView !== undefined && context.originView !== this.state.view) {
-      return false;
-    }
-    if (this.state.view === 'node') {
-      if (context.originNodeId !== undefined && context.originNodeId !== this.state.currentNodeId) {
-        return false;
-      }
-      if (context.originTreeId !== undefined && context.originTreeId !== this.state.currentTreeId) {
-        return false;
-      }
-    }
-    return true;
-  }
-
   // ---------------------------------------------------------------------------
   // 生成任务
   // ---------------------------------------------------------------------------
@@ -973,7 +804,7 @@ export class LearningController implements LearningStateSource {
         if (isAbortError(error)) {
           return;
         }
-        let problem = this.toProblem(error, 'generate');
+        let problem = toProblem(error, 'generate');
         const isConflict = problem.code === 'REVISION_CONFLICT';
         if (isConflict) {
           await this.loadFresh();
@@ -1045,7 +876,7 @@ export class LearningController implements LearningStateSource {
         await onResult(data.result, data.baseRevision);
       } catch (error) {
         if (!this.disposed) {
-          const problem = this.toProblem(error, 'generate');
+          const problem = toProblem(error, 'generate');
           this.setFeedback('error', problem.message);
         }
       }
@@ -1388,7 +1219,7 @@ export class LearningController implements LearningStateSource {
         if (isAbortError(error)) {
           return;
         }
-        let problem = this.toProblem(error, 'write');
+        let problem = toProblem(error, 'write');
         if (problem.code === 'REVISION_CONFLICT' && item.conflictRetries < 1) {
           item.conflictRetries += 1;
           await this.loadFresh();
@@ -1426,14 +1257,7 @@ export class LearningController implements LearningStateSource {
       if (this.disposed) {
         return;
       }
-      const session = this.state.reviewSession;
-      if (session !== null && session.questionId === item.mutation.questionId) {
-        this.patch({
-          reviewSession: null,
-          view: this.state.view === 'review-session' ? 'review-center' : this.state.view,
-        });
-      }
-      this.patch({ feedback: { kind: 'error', message: problem.message } });
+      this.writeEffects.handleRateReviewNotDue(item.mutation, problem);
       this.activeItem = null;
       this.patch({ write: null });
       this.resolveItem(item, { ok: false, error: problem, unknown: false });
@@ -1464,268 +1288,10 @@ export class LearningController implements LearningStateSource {
     result: MutationResult,
   ): Promise<void> {
     this.applySnapshot(snapshot);
-    await this.finalizeWriteSuccess(item, result);
+    await this.writeEffects.finalizeWriteSuccess(item, result);
     this.activeItem = null;
     this.patch({ write: null, queuedWriteCount: this.writeQueue.length });
     this.resolveItem(item, { ok: true, snapshot: this.state.snapshot ?? snapshot, result });
-  }
-
-  private matchingFollowUpDraft(item: QueuedWrite): boolean {
-    const mutation = item.mutation;
-    if (mutation.type !== 'create-follow-up') {
-      return false;
-    }
-    const draft = this.state.followUpDrafts[mutation.parentNodeId];
-    return (
-      draft !== undefined &&
-      sameAnchor(draft.anchor, mutation.anchor) &&
-      draft.question.trim() === mutation.question.trim()
-    );
-  }
-
-  private async finalizeWriteSuccess(item: QueuedWrite, result: MutationResult): Promise<void> {
-    const mutation = item.mutation;
-    const context = item.context;
-    switch (mutation.type) {
-      case 'create-root': {
-        const matches = this.state.rootQuestionDraft.trim() === mutation.question.trim();
-        if (matches) {
-          this.patch({ rootQuestionDraft: '', rootQuestionError: null });
-        }
-        if (
-          result.nodeId !== undefined &&
-          result.nodeId !== null &&
-          matches &&
-          this.canAutoOpenRootResult(context)
-        ) {
-          this.openNodeInternal(result.nodeId, {}, true);
-          this.patch({ completedResult: null });
-        } else if (result.nodeId !== undefined && result.nodeId !== null) {
-          this.setCompletedResult({
-            nodeId: result.nodeId,
-            answerVersionId: result.answerVersionId ?? null,
-            message: '回答已生成并保存。',
-          });
-        }
-        break;
-      }
-      case 'create-follow-up': {
-        const matches = this.matchingFollowUpDraft(item);
-        if (matches) {
-          const drafts = { ...this.state.followUpDrafts };
-          delete drafts[mutation.parentNodeId];
-          this.patch({
-            followUpDrafts: drafts,
-            followUpEditorNodeId:
-              this.state.followUpEditorNodeId === mutation.parentNodeId
-                ? null
-                : this.state.followUpEditorNodeId,
-          });
-        }
-        if (
-          result.nodeId !== undefined &&
-          result.nodeId !== null &&
-          matches &&
-          this.state.currentNodeId === mutation.parentNodeId &&
-          this.state.view === 'node'
-        ) {
-          this.openNodeInternal(result.nodeId, {}, true);
-          this.patch({ completedResult: null });
-        } else if (result.nodeId !== undefined && result.nodeId !== null) {
-          this.setCompletedResult({
-            nodeId: result.nodeId,
-            answerVersionId: result.answerVersionId ?? null,
-            message: '追问回答已生成并保存。',
-          });
-        }
-        break;
-      }
-      case 'append-answer': {
-        const staleEditors: Partial<LearningClientState> = {};
-        if (this.state.summaryDraft?.nodeId === mutation.nodeId) {
-          staleEditors.summaryDraft = null;
-        }
-        if (this.state.reviewDraft?.nodeId === mutation.nodeId) {
-          staleEditors.reviewDraft = null;
-        }
-        if (this.state.retellSession?.nodeId === mutation.nodeId) {
-          staleEditors.retellSession = null;
-        }
-        if (this.state.diagramNotice?.nodeId === mutation.nodeId) {
-          staleEditors.diagramNotice = null;
-        }
-        if (Object.keys(staleEditors).length > 0) {
-          delete this.retellDrafts[mutation.nodeId];
-          this.patch(staleEditors);
-        }
-        if (this.state.currentNodeId === mutation.nodeId && this.state.view === 'node') {
-          this.openNodeInternal(mutation.nodeId, { answerVersionId: null }, true);
-          this.patch({ completedResult: null });
-        } else {
-          this.setCompletedResult({
-            nodeId: mutation.nodeId,
-            answerVersionId: result.answerVersionId ?? null,
-            message: '新的回答版本已保存。',
-          });
-        }
-        break;
-      }
-      case 'save-diagram': {
-        if (
-          this.state.currentNodeId === mutation.nodeId &&
-          this.state.view === 'node' &&
-          (this.state.viewedAnswerVersionId === null ||
-            this.state.viewedAnswerVersionId === mutation.answerVersionId)
-        ) {
-          this.patch({ completedResult: null });
-        } else {
-          this.setCompletedResult({
-            nodeId: mutation.nodeId,
-            answerVersionId: mutation.answerVersionId,
-            message: '图示已保存。',
-          });
-        }
-        break;
-      }
-      case 'save-retell': {
-        const retellContext = context.retell;
-        const session = this.state.retellSession;
-        const sameSession =
-          session !== null &&
-          session.nodeId === mutation.nodeId &&
-          session.answerVersionId === mutation.answerVersionId;
-        if (sameSession) {
-          const draft = this.retellDrafts[mutation.nodeId];
-          if (
-            draft !== undefined &&
-            draft.answerVersionId === mutation.answerVersionId &&
-            draft.explanation.trim() === mutation.explanation.trim()
-          ) {
-            delete this.retellDrafts[mutation.nodeId];
-          }
-          this.patch({
-            retellSession: {
-              ...session,
-              explanation: mutation.explanation,
-              completed: true,
-              error: null,
-            },
-          });
-          this.patch({ completedResult: null });
-        } else if (
-          retellContext !== undefined &&
-          this.state.currentNodeId === mutation.nodeId
-        ) {
-          this.setCompletedResult({
-            nodeId: mutation.nodeId,
-            answerVersionId: mutation.answerVersionId,
-            message: '复述评判已保存。',
-          });
-        } else {
-          this.setCompletedResult({
-            nodeId: mutation.nodeId,
-            answerVersionId: result.answerVersionId ?? mutation.answerVersionId,
-            message: '复述评判已保存。',
-          });
-        }
-        break;
-      }
-      case 'append-summary': {
-        if (this.state.summaryDraft !== null && this.state.summaryDraft.nodeId === mutation.nodeId) {
-          this.patch({ summaryDraft: null });
-        }
-        this.patch({ feedback: { kind: 'success', message: '摘要已保存到父节点。' } });
-        if (this.state.currentNodeId !== mutation.nodeId && result.nodeId !== undefined) {
-          this.setCompletedResult({
-            nodeId: result.nodeId,
-            answerVersionId: null,
-            message: '摘要已写入父节点。',
-          });
-        }
-        break;
-      }
-      case 'create-review-question': {
-        if (
-          this.state.reviewDraft !== null &&
-          this.state.reviewDraft.nodeId === mutation.nodeId
-        ) {
-          this.patch({ reviewDraft: null });
-        }
-        this.patch({ feedback: { kind: 'success', message: '复习问题已保存。' } });
-        if (this.state.currentNodeId !== mutation.nodeId) {
-          this.setCompletedResult({
-            nodeId: mutation.nodeId,
-            answerVersionId: result.answerVersionId ?? mutation.answerVersionId,
-            message: '复习问题已创建。',
-          });
-        }
-        break;
-      }
-      case 'set-understanding': {
-        break;
-      }
-      case 'rate-review': {
-        const session = this.state.reviewSession;
-        if (session !== null && session.questionId === mutation.questionId) {
-          this.patch({
-            reviewSession: null,
-            view: this.state.view === 'review-session' ? 'review-center' : this.state.view,
-            feedback: { kind: 'success', message: '评分已保存，复习计划已更新。' },
-          });
-        }
-        break;
-      }
-      case 'save-blind-test': {
-        this.patch({
-          blindSession: null,
-          blindSelection: [],
-          blindSelectError: null,
-          view: 'blind-result',
-          feedback: { kind: 'success', message: '盲测结果已保存。' },
-        });
-        break;
-      }
-      case 'create-topic': {
-        if (this.state.topicDraft.name.trim() === mutation.name.trim()) {
-          this.patch({ topicDraft: { name: '', error: null } });
-        }
-        this.patch({ feedback: { kind: 'success', message: '分类已创建。' } });
-        break;
-      }
-      case 'rename-topic': {
-        if (
-          this.state.renameTopicDraft !== null &&
-          this.state.renameTopicDraft.topicId === mutation.topicId
-        ) {
-          this.patch({ renameTopicDraft: null });
-        }
-        this.patch({ feedback: { kind: 'success', message: '分类已重命名。' } });
-        break;
-      }
-      case 'delete-topic': {
-        this.patch({
-          deleteTopicConfirmId:
-            this.state.deleteTopicConfirmId === mutation.topicId
-              ? null
-              : this.state.deleteTopicConfirmId,
-          renameTopicDraft:
-            this.state.renameTopicDraft?.topicId === mutation.topicId
-              ? null
-              : this.state.renameTopicDraft,
-          topicFilter:
-            this.state.topicFilter.kind === 'topic' &&
-            this.state.topicFilter.topicId === mutation.topicId
-              ? { kind: 'all' }
-              : this.state.topicFilter,
-          feedback: { kind: 'success', message: '分类已删除，相关学习脉络已归入未分类。' },
-        });
-        break;
-      }
-      case 'assign-tree-topic': {
-        this.patch({ feedback: { kind: 'success', message: '已更新分类。' } });
-        break;
-      }
-    }
   }
 
   private async retryWriteInternal(): Promise<void> {
@@ -1776,7 +1342,7 @@ export class LearningController implements LearningStateSource {
     if (after === null || this.state.write === null) {
       return;
     }
-    const reconciled = this.reconcileMutation(item.baseline, after, item.mutation);
+    const reconciled = reconcileMutation(item.baseline, after, item.mutation);
     if (reconciled.applied) {
       await this.finishWriteSuccess(item, after, reconciled.result);
       this.pumpWrites();
@@ -1791,429 +1357,68 @@ export class LearningController implements LearningStateSource {
     this.resolveItem(item, { ok: false, error: problem, unknown: false });
   }
 
-  private reconcileMutation(
-    baseline: LearningSnapshot | null,
-    after: LearningSnapshot,
-    mutation: Mutation,
-  ): { applied: boolean; result: MutationResult } {
-    const before = baseline?.data ?? createEmptyLearningData();
-    const data = after.data;
-    const beforeNodeIds = new Set(before.nodes.map((node) => node.id));
-    const beforeTreeIds = new Set(before.trees.map((tree) => tree.id));
-    const beforeQuestionIds = new Set(before.reviewQuestions.map((question) => question.id));
-    const beforeReviewRecordIds = new Set(before.reviewRecords.map((record) => record.id));
-    const beforeBlindIds = new Set(before.blindTests.map((record) => record.id));
-    const beforeTopicIds = new Set(before.topics.map((topic) => topic.id));
-
-    switch (mutation.type) {
-      case 'create-root': {
-        for (const tree of data.trees) {
-          if (beforeTreeIds.has(tree.id)) {
-            continue;
-          }
-          const root = data.nodes.find((node) => node.id === tree.rootNodeId);
-          if (root !== undefined && root.question.trim() === mutation.question.trim()) {
-            return {
-              applied: true,
-              result: {
-                treeId: tree.id,
-                nodeId: root.id,
-                answerVersionId: root.activeAnswerVersionId,
-              },
-            };
-          }
-        }
-        break;
-      }
-      case 'create-follow-up': {
-        for (const node of data.nodes) {
-          if (beforeNodeIds.has(node.id)) {
-            continue;
-          }
-          if (
-            node.parentId === mutation.parentNodeId &&
-            node.question.trim() === mutation.question.trim() &&
-            node.anchor !== null &&
-            sameAnchor(node.anchor, mutation.anchor)
-          ) {
-            return {
-              applied: true,
-              result: {
-                treeId: node.treeId,
-                nodeId: node.id,
-                answerVersionId: node.activeAnswerVersionId,
-              },
-            };
-          }
-        }
-        break;
-      }
-      case 'append-answer': {
-        const node = data.nodes.find((item) => item.id === mutation.nodeId);
-        const beforeNode = before.nodes.find((item) => item.id === mutation.nodeId);
-        if (node !== undefined) {
-          const beforeAnswerIds = new Set(beforeNode?.answers.map((answer) => answer.id) ?? []);
-          const added = node.answers.find(
-            (answer) =>
-              !beforeAnswerIds.has(answer.id) &&
-              answer.kind === 'reexplanation' &&
-              answer.markdown === mutation.answer.markdown,
-          );
-          if (added !== undefined) {
-            return {
-              applied: true,
-              result: {
-                treeId: node.treeId,
-                nodeId: node.id,
-                answerVersionId: added.id,
-              },
-            };
-          }
-        }
-        break;
-      }
-      case 'set-understanding': {
-        const node = data.nodes.find((item) => item.id === mutation.nodeId);
-        if (node !== undefined && node.understanding === mutation.understanding) {
-          return {
-            applied: true,
-            result: { treeId: node.treeId, nodeId: node.id },
-          };
-        }
-        break;
-      }
-      case 'append-summary': {
-        const source = data.nodes.find((node) => node.id === mutation.nodeId);
-        const parent =
-          source?.parentId === null || source?.parentId === undefined
-            ? undefined
-            : data.nodes.find((node) => node.id === source.parentId);
-        const beforeParent =
-          parent === undefined
-            ? undefined
-            : before.nodes.find((node) => node.id === parent.id);
-        if (parent !== undefined) {
-          const beforeIds = new Set(beforeParent?.supplements.map((item) => item.id) ?? []);
-          const added = parent.supplements.find(
-            (item) =>
-              !beforeIds.has(item.id) &&
-              item.sourceNodeId === mutation.nodeId &&
-              item.sourceAnswerVersionId === mutation.baseAnswerVersionId &&
-              item.text.trim() === mutation.text.trim(),
-          );
-          if (added !== undefined) {
-            return {
-              applied: true,
-              result: {
-                treeId: parent.treeId,
-                nodeId: parent.id,
-                supplementId: added.id,
-              },
-            };
-          }
-        }
-        break;
-      }
-      case 'save-retell': {
-        const node = data.nodes.find((item) => item.id === mutation.nodeId);
-        const retell = node?.retell ?? null;
-        if (
-          node !== undefined &&
-          retell !== null &&
-          retell.answerVersionId === mutation.answerVersionId &&
-          retell.explanation.trim() === mutation.explanation.trim()
-        ) {
-          return {
-            applied: true,
-            result: { treeId: node.treeId, nodeId: node.id, retellId: retell.id },
-          };
-        }
-        break;
-      }
-      case 'save-diagram': {
-        const node = data.nodes.find((item) => item.id === mutation.nodeId);
-        const answer = node?.answers.find((item) => item.id === mutation.answerVersionId);
-        const beforeNode = before.nodes.find((item) => item.id === mutation.nodeId);
-        const beforeAnswer = beforeNode?.answers.find(
-          (item) => item.id === mutation.answerVersionId,
-        );
-        const beforeIds = new Set(beforeAnswer?.diagrams.map((item) => item.id) ?? []);
-        const added = answer?.diagrams.find((item) => !beforeIds.has(item.id));
-        if (node !== undefined && added !== undefined) {
-          return {
-            applied: true,
-            result: {
-              treeId: node.treeId,
-              nodeId: node.id,
-              answerVersionId: mutation.answerVersionId,
-              diagramId: added.id,
-            },
-          };
-        }
-        break;
-      }
-      case 'create-review-question': {
-        const added = data.reviewQuestions.find(
-          (question) =>
-            !beforeQuestionIds.has(question.id) &&
-            question.sourceNodeId === mutation.nodeId &&
-            question.sourceAnswerVersionId === mutation.answerVersionId &&
-            question.question.trim() === mutation.question.trim() &&
-            question.referenceAnswer.trim() === mutation.referenceAnswer.trim(),
-        );
-        if (added !== undefined) {
-          const node = data.nodes.find((item) => item.id === mutation.nodeId);
-          return {
-            applied: true,
-            result: {
-              treeId: node?.treeId,
-              nodeId: mutation.nodeId,
-              answerVersionId: mutation.answerVersionId,
-              reviewQuestionId: added.id,
-              dueOn: added.dueOn,
-            },
-          };
-        }
-        break;
-      }
-      case 'rate-review': {
-        const added = data.reviewRecords.find(
-          (record) =>
-            !beforeReviewRecordIds.has(record.id) &&
-            record.reviewQuestionId === mutation.questionId &&
-            record.rating === mutation.rating,
-        );
-        if (added !== undefined) {
-          const question = data.reviewQuestions.find((item) => item.id === mutation.questionId);
-          const source = data.nodes.find((node) => node.id === question?.sourceNodeId);
-          return {
-            applied: true,
-            result: {
-              treeId: source?.treeId,
-              nodeId: source?.id,
-              reviewQuestionId: mutation.questionId,
-              reviewRecordId: added.id,
-              dueOn: added.dueOn,
-            },
-          };
-        }
-        break;
-      }
-      case 'save-blind-test': {
-        const added = data.blindTests.find(
-          (record) =>
-            !beforeBlindIds.has(record.id) &&
-            record.items.length === mutation.items.length &&
-            record.items.every(
-              (item, index) =>
-                item.questionId === mutation.items[index]?.questionId &&
-                item.correct === mutation.items[index]?.correct,
-            ),
-        );
-        if (added !== undefined) {
-          return { applied: true, result: { blindTestId: added.id } };
-        }
-        break;
-      }
-      case 'create-topic': {
-        const added = data.topics.find(
-          (topic) =>
-            !beforeTopicIds.has(topic.id) && topic.name.trim() === mutation.name.trim(),
-        );
-        if (added !== undefined) {
-          return { applied: true, result: { topicId: added.id } };
-        }
-        break;
-      }
-      case 'rename-topic': {
-        const topic = data.topics.find((item) => item.id === mutation.topicId);
-        if (topic !== undefined && topic.name.trim() === mutation.name.trim()) {
-          return { applied: true, result: { topicId: topic.id } };
-        }
-        break;
-      }
-      case 'delete-topic': {
-        const existed = beforeTopicIds.has(mutation.topicId);
-        const stillExists = data.topics.some((topic) => topic.id === mutation.topicId);
-        if (existed && !stillExists) {
-          return { applied: true, result: { topicId: mutation.topicId } };
-        }
-        break;
-      }
-      case 'assign-tree-topic': {
-        const tree = data.trees.find((item) => item.id === mutation.treeId);
-        if (tree !== undefined && tree.topicId === mutation.topicId) {
-          return { applied: true, result: { treeId: tree.id, topicId: tree.topicId } };
-        }
-        break;
-      }
-    }
-    return { applied: false, result: {} };
-  }
-
   // ---------------------------------------------------------------------------
-  // 导航、折叠、筛选
+  // 导航、折叠、筛选（实现位于 controller/navigation.ts）
   // ---------------------------------------------------------------------------
 
-  /** 重新打开总览。 */
   showOverview(): void {
-    this.patch({ view: 'overview', feedback: null, ...this.leaveFocusedSessionsPatch() });
+    this.navigation.showOverview();
   }
 
-  /** 显示未解问题列表。 */
   showUnresolved(): void {
-    this.patch({ view: 'unresolved', feedback: null, ...this.leaveFocusedSessionsPatch() });
+    this.navigation.showUnresolved();
   }
 
-  /** 显示学习脉络列表，保留现有草稿。 */
   showThreads(): void {
-    this.patch({ view: 'threads', feedback: null, ...this.leaveFocusedSessionsPatch() });
+    this.navigation.showThreads();
   }
 
-  /** 显示分类管理页，保留现有分类与重命名草稿。 */
   showTopics(): void {
-    this.patch({ view: 'topics', feedback: null, ...this.leaveFocusedSessionsPatch() });
+    this.navigation.showTopics();
   }
 
-  /** 显示数据管理页，保留现有草稿与进行中的界面状态。 */
   showData(): void {
-    this.patch({ view: 'data', feedback: null, ...this.leaveFocusedSessionsPatch() });
+    this.navigation.showData();
   }
 
-  /** 显示复习页并关闭当前复习会话。 */
   showReviewCenter(): void {
-    this.patch({
-      view: 'review-center',
-      reviewSession: null,
-      feedback: null,
-      ...this.clearBlindSessionPatch(),
-    });
+    this.navigation.showReviewCenter();
   }
 
-  /** 打开学习脉络，恢复最后查看节点或回退根节点。 */
   openTree(treeId: string): void {
-    const snapshot = this.state.snapshot;
-    const tree = this.findTree(treeId);
-    if (snapshot === null || tree === null) {
-      this.setFeedback('error', '学习脉络不存在，请刷新后重试。');
-      return;
-    }
-    const stored = this.lastViewed.get(treeId);
-    const storedNode =
-      stored === null
-        ? undefined
-        : snapshot.data.nodes.find(
-            (node) => node.id === stored && node.treeId === treeId,
-          );
-    const target = storedNode?.id ?? tree.rootNodeId;
-    if (!this.openNodeInternal(target, {}, true)) {
-      this.setFeedback('error', '学习脉络节点不存在，请刷新后重试。');
-      return;
-    }
-    this.patch({ feedback: null, ...this.leaveFocusedSessionsPatch() });
+    this.navigation.openTree(treeId);
   }
 
-  /** 打开节点并定位到可选的历史回答版本。 */
   openNode(nodeId: string, options: OpenNodeOptions = {}): void {
-    const existing = this.findNode(nodeId);
-    if (existing === null) {
-      this.setFeedback('error', '学习脉络节点不存在，请刷新后重试。');
-      return;
-    }
-    if (this.openNodeInternal(nodeId, options, true)) {
-      this.patch({ feedback: null, ...this.leaveFocusedSessionsPatch() });
-    }
+    this.navigation.openNode(nodeId, options);
   }
 
-  /** 返回当前学习脉络根节点。 */
   returnToRoot(): void {
-    const tree = this.findTree(this.state.currentTreeId);
-    if (tree === null) {
-      this.setFeedback('error', '当前没有打开的学习脉络。');
-      return;
-    }
-    if (this.openNodeInternal(tree.rootNodeId, {}, true)) {
-      this.patch({ feedback: null, ...this.leaveFocusedSessionsPatch() });
-    }
+    this.navigation.returnToRoot();
   }
 
-  /** 选择当前节点显示的回答版本。 */
   selectAnswerVersion(answerVersionId: string | null): void {
-    const node = this.findNode(this.state.currentNodeId);
-    if (node === null) {
-      return;
-    }
-    if (
-      answerVersionId !== null &&
-      !node.answers.some((answer) => answer.id === answerVersionId)
-    ) {
-      return;
-    }
-    this.patch({ viewedAnswerVersionId: answerVersionId, feedback: null });
+    this.navigation.selectAnswerVersion(answerVersionId);
   }
 
-  /** 折叠或展开节点分支。当前路径上的节点不可折叠。 */
   toggleNodeCollapsed(nodeId: string): void {
-    if (this.findNode(nodeId) === null) {
-      return;
-    }
-    const collapsed = !this.state.collapsedNodeIds.has(nodeId);
-    if (collapsed && isNodeOnCurrentPath(this.state, nodeId)) {
-      return;
-    }
-    const next = new Set(this.state.collapsedNodeIds);
-    if (collapsed) {
-      next.add(nodeId);
-    } else {
-      next.delete(nodeId);
-    }
-    this.patch({ collapsedNodeIds: next });
+    this.navigation.toggleNodeCollapsed(nodeId);
   }
 
-  /** 设置分类筛选。指向不存在分类时回退全部分类。 */
   setTopicFilter(filter: TopicFilter): void {
-    let next = filter;
-    if (next.kind === 'topic') {
-      const topicId = next.topicId;
-      if (
-        this.state.snapshot !== null &&
-        !this.state.snapshot.data.topics.some((topic) => topic.id === topicId)
-      ) {
-        next = { kind: 'all' };
-      }
-    }
-    this.patch({ topicFilter: next, feedback: null });
+    this.navigation.setTopicFilter(filter);
   }
 
   dismissFeedback(): void {
-    this.patch({ feedback: null });
+    this.navigation.dismissFeedback();
   }
 
   dismissCompletedResult(): void {
-    this.patch({ completedResult: null });
+    this.navigation.dismissCompletedResult();
   }
 
   openCompletedResult(): void {
-    const notice = this.state.completedResult;
-    if (notice === null) {
-      return;
-    }
-    if (this.openNodeInternal(
-      notice.nodeId,
-      notice.answerVersionId === null ? {} : { answerVersionId: notice.answerVersionId },
-      true,
-    )) {
-      this.patch({
-        completedResult: null,
-        feedback: null,
-        ...this.leaveFocusedSessionsPatch(),
-      });
-    } else {
-      this.patch({
-        completedResult: null,
-        feedback: { kind: 'error', message: '结果节点已不存在，请刷新后重试。' },
-      });
-    }
+    this.navigation.openCompletedResult();
   }
 
   // ---------------------------------------------------------------------------
@@ -3086,7 +2291,7 @@ export class LearningController implements LearningStateSource {
     if (feedback === null) {
       return;
     }
-    if (this.openNodeInternal(
+    if (this.navigation.openNodeInternal(
       feedback.sourceNode.id,
       { answerVersionId: feedback.question.sourceAnswerVersionId },
       true,
@@ -3100,18 +2305,7 @@ export class LearningController implements LearningStateSource {
   // ---------------------------------------------------------------------------
 
   private clearBlindSessionPatch(): Partial<LearningClientState> {
-    if (this.state.blindSession === null) {
-      return {};
-    }
-    return { blindSession: null, blindSelection: [], blindSelectError: null };
-  }
-
-  private leaveFocusedSessionsPatch(): Partial<LearningClientState> {
-    const patch = this.clearBlindSessionPatch();
-    if (this.state.reviewSession !== null) {
-      patch.reviewSession = null;
-    }
-    return patch;
+    return clearBlindSessionPatchForState(this.state);
   }
 
   openBlindSelect(): void {
@@ -3611,7 +2805,7 @@ export class LearningController implements LearningStateSource {
   }
 
   private async handleImportFailure(error: unknown, pending: PendingImport): Promise<void> {
-    const problem = this.toProblem(error, 'import');
+    const problem = toProblem(error, 'import');
     if (problem.code === 'REVISION_CONFLICT') {
       pending.requestId = null;
       pending.timeZone = null;
@@ -3744,7 +2938,7 @@ export class LearningController implements LearningStateSource {
         this.patch({ exporting: false });
         return;
       }
-      const problem = this.toProblem(error, 'export');
+      const problem = toProblem(error, 'export');
       this.patch({
         exporting: false,
         feedback: { kind: 'error', message: problem.message },

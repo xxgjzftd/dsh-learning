@@ -1,3 +1,4 @@
+import { UNRESOLVED_UNDERSTANDING_STATES } from "./constants";
 import type {
   BlindTestRecord,
   DateKey,
@@ -5,6 +6,7 @@ import type {
   LearningNode,
   ReviewQuestion,
   ReviewRecord,
+  UnderstandingState,
   UtcInstant,
 } from "./types";
 
@@ -12,7 +14,7 @@ import type {
  * 学习数据的只读派生。
  *
  * 本模块不依赖 Zod、Node、DOM 或 DSH，Client 与 Host 共用。所有函数都不修改输入。
- * 未解问题是 `understanding` 为 `not_understood` 或 `deferred` 的节点。到期问题是
+ * 未解问题是 `understanding` 属于 `UNRESOLVED_UNDERSTANDING_STATES` 的节点。到期问题是
  * `dueOn <= today` 的复习问题。排序口径与架构一致。
  */
 
@@ -83,10 +85,12 @@ function compareReviewQuestions(
   return compareCreatedAtAscending(left, right);
 }
 
+const UNRESOLVED_STATES = new Set<UnderstandingState>(
+  UNRESOLVED_UNDERSTANDING_STATES,
+);
+
 function isUnresolved(node: LearningNode): boolean {
-  return (
-    node.understanding === "not_understood" || node.understanding === "deferred"
-  );
+  return UNRESOLVED_STATES.has(node.understanding);
 }
 
 function isDue(question: ReviewQuestion, today: DateKey): boolean {
@@ -202,8 +206,8 @@ export function deriveGlobalSummary(
 /**
  * 派生未解问题列表。
  *
- * 返回 `understanding` 为 `not_understood` 或 `deferred` 的节点，按 `createdAt` 降序、
- * `id` 升序排列。
+ * 返回 `understanding` 属于 `UNRESOLVED_UNDERSTANDING_STATES` 的节点，按 `createdAt`
+ * 降序、`id` 升序排列。
  */
 export function deriveUnresolvedNodes(data: LearningData): LearningNode[] {
   return data.nodes.filter(isUnresolved).sort((left, right) => {

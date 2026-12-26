@@ -39,6 +39,8 @@ Q-003.1、Q-003.2 与 Q-005.2 以真实 DSH Web 页面人工 smoke 为发布门�
 
 以下新增用例用于回归本轮修复的问题，不新增验收场景编号，也不改变 S-001 至 S-039 的覆盖映射：`16-import-uncertainty`（补充 S-023、S-028 的导入结果未知与查询确认）、`17-import-write-queue`（补充 S-022、S-023 的生成/写队列与导入收敛）、`18-focus-generation`（补充 S-029 的专注视图生成与取消）、`19-blind-recovery`（补充 S-020 的盲测失败恢复）、`20-root-result-context`（补充 S-002、S-029 的根问题完成上下文）、`21-local-ui-state`（补充 S-001、S-002 的首页单输入与说明图标概况，以及 S-003、S-004 的局部 UI 状态与来源区精简）与 `22-ia-navigation`（补充 S-001、S-003、S-015、S-020、S-021、S-022、S-024 的纯入口目录与八入口分组、学习脉络页/分类页/数据页、复习双标签页、盲测记录入口、返回学习脉络与导入导出页面化）。
 
+控制器与共享规则的 characterization 单测位于 `tests/unit/client/controller/`（写对账 14 类变更、写冲突重试与确认、导航与完成入口、失败收尾、helpers）及 `tests/unit/shared/grammar.test.ts`、`rule-convergence.test.ts`、`schema-types.test.ts`，锁定错误码、issue 路径、文案与类型契约。
+
 **生成上下文标记矩阵**
 
 本节是 Host 注入学习上下文的核对清单，用于人工评审，不是逐格自动化断言。`tests/unit/host/generation/context.test.ts` 对七类任务的 `promptContext` 断言必需字段与部分排除项。`tests/unit/host/generation/direct-generation.test.ts` 断言直接生成使用 `DIRECT_SYSTEM_PROMPT`，提示中不含学习回答预设标记。`tests/system` 断言任务输入与界面不显示兄弟分支内容。`tests/contract` 使用真实 `learning-answer` 预设并捕获模型调用，但未对下表每个哨兵逐格断言。

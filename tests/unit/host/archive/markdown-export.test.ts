@@ -291,6 +291,42 @@ describe('buildLearningMarkdown review questions and records', () => {
     expect(markdown).toContain('- 本次间隔：14 天')
   })
 
+  it('keeps interleaved review records grouped by question in append order', () => {
+    const data = createRichData()
+    data.reviewQuestions[1]!.intervalDays = 3
+    data.reviewQuestions[1]!.dueOn = '2026-01-13'
+    data.reviewQuestions[1]!.lastRating = 'partially_mastered'
+    data.reviewQuestions[1]!.lastReviewedAt = '2026-01-10T04:00:00.000Z'
+    data.reviewRecords.push({
+      id: 'rr-4',
+      reviewQuestionId: 'rq-2',
+      rating: 'partially_mastered',
+      reviewedAt: '2026-01-10T04:00:00.000Z',
+      reviewedOn: '2026-01-10',
+      previousDueOn: '2026-01-10',
+      dueOn: '2026-01-13',
+      previousIntervalDays: 1,
+      intervalDays: 3,
+    })
+    const markdown = render(data)
+    const node3Heading = '##### 节点：确认应答有什么用？'
+    const node4Heading = '##### 节点：为什么序号是 32 位？'
+    const node3 = markdown.slice(
+      markdown.indexOf(node3Heading),
+      markdown.indexOf('## 盲测记录'),
+    )
+    const node4 = markdown.slice(markdown.indexOf(node4Heading), markdown.indexOf(node3Heading))
+
+    expect(node3).toContain('`rr-1`')
+    expect(node3).toContain('`rr-4`')
+    expect(node3.indexOf('`rr-1`')).toBeLessThan(node3.indexOf('`rr-4`'))
+    expect(node3).not.toContain('`rr-2`')
+    expect(node4).toContain('`rr-2`')
+    expect(node4).toContain('`rr-3`')
+    expect(node4.indexOf('`rr-2`')).toBeLessThan(node4.indexOf('`rr-3`'))
+    expect(node4).not.toContain('`rr-4`')
+  })
+
   it('renders nodes without review questions with a 无 placeholder', () => {
     const data = createRichData()
     data.reviewQuestions = []

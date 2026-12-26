@@ -11,6 +11,7 @@ export * from "./errors";
 export * from "./protocol";
 export * from "./dates";
 export * from "./markdown";
+export * from "./grammar";
 export * from "./diagram";
 export * from "./derive";
 export * from "./state";

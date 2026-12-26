@@ -1,6 +1,7 @@
 import {
   deriveBlindTestResult,
   describeDiagram,
+  groupReviewRecordsByQuestion,
   sortBlindTestsNewestFirst,
 } from '../../shared';
 import type {
@@ -525,15 +526,7 @@ export function buildLearningMarkdown(data: LearningData, exportedAt: Date | str
     }
   }
 
-  const reviewRecordsByQuestion = new Map<string, ReviewRecord[]>();
-  for (const record of data.reviewRecords) {
-    const existing = reviewRecordsByQuestion.get(record.reviewQuestionId);
-    if (existing === undefined) {
-      reviewRecordsByQuestion.set(record.reviewQuestionId, [record]);
-    } else {
-      existing.push(record);
-    }
-  }
+  const reviewRecordsByQuestion = groupReviewRecordsByQuestion(data);
 
   const questionById = new Map<string, ReviewQuestion>();
   for (const question of data.reviewQuestions) {

@@ -1,5 +1,6 @@
 import { DATA_BUDGET_BYTES, INITIAL_REVIEW_INTERVAL_DAYS } from "./constants";
 import { collectDiagramTextEntries, extractNumericTokens } from "./diagram";
+import { matchAnchorQuote, matchFocusQuote } from "./grammar";
 import { answerPlainText, normalizePlainText } from "./markdown";
 import {
   diagramSpecSchema,
@@ -148,14 +149,15 @@ export function validateDiagramSpec(
       ? undefined
       : normalizePlainText(context.focusQuote);
 
-  if (normalizedFocus !== undefined) {
-    if (normalizedFocus.length === 0 || !answerText.includes(normalizedFocus)) {
-      issueAt(
-        issues,
-        "focus.quote",
-        "图示焦点引文规范化后必须出现在目标回答中。",
-      );
-    }
+  if (
+    context.focusQuote !== undefined &&
+    matchFocusQuote(context.focusQuote, answerText) !== "ok"
+  ) {
+    issueAt(
+      issues,
+      "focus.quote",
+      "图示焦点引文规范化后必须出现在目标回答中。",
+    );
   }
 
   const sourceTexts: string[] = [normalizedQuestion, answerText];
@@ -281,26 +283,16 @@ function checkAnchor(
   if (anchor === null) {
     return;
   }
-  const normalizedQuote = normalizePlainText(anchor.quote);
-  if (normalizedQuote.length === 0) {
+  const mismatch = matchAnchorQuote(anchor, sourceAnswer);
+  if (mismatch === "empty") {
     issueAt(issues, anchorPath, "锚点引文规范化后不能为空。");
-    return;
-  }
-  if (anchor.origin === "selection") {
-    const plainText = answerPlainText(sourceAnswer.markdown);
-    if (!plainText.includes(normalizedQuote)) {
-      issueAt(
-        issues,
-        anchorPath,
-        "选区锚点的引文必须出现在来源回答版本的可见文本中。",
-      );
-    }
-    return;
-  }
-  const matched = sourceAnswer.concepts.some(
-    (concept) => normalizePlainText(concept) === normalizedQuote,
-  );
-  if (!matched) {
+  } else if (mismatch === "selection") {
+    issueAt(
+      issues,
+      anchorPath,
+      "选区锚点的引文必须出现在来源回答版本的可见文本中。",
+    );
+  } else if (mismatch === "concept") {
     issueAt(
       issues,
       anchorPath,

@@ -6,8 +6,8 @@ import {
   nextReviewSchedule,
   toUtcInstant,
 } from "./dates";
-import { answerPlainText, normalizePlainText } from "./markdown";
 import { LearningDomainError } from "./errors";
+import { matchAnchorQuote } from "./grammar";
 import { mutationSchema } from "./schema";
 import {
   toValidationIssues,
@@ -255,24 +255,17 @@ function replaceReviewQuestion(
 }
 
 function assertAnchorInAnswer(active: AnswerVersion, anchor: Anchor): void {
-  const normalizedQuote = normalizePlainText(anchor.quote);
-  if (normalizedQuote.length === 0) {
+  const mismatch = matchAnchorQuote(anchor, active);
+  if (mismatch === "empty") {
     throw new LearningDomainError("BAD_REQUEST", "锚点引文不能为空。");
   }
-  if (anchor.origin === "selection") {
-    const plainText = answerPlainText(active.markdown);
-    if (!plainText.includes(normalizedQuote)) {
-      throw new LearningDomainError(
-        "PRECONDITION_FAILED",
-        "锚点引文不在父节点当前活动回答的可见文本中，请重新选择后追问。",
-      );
-    }
-    return;
+  if (mismatch === "selection") {
+    throw new LearningDomainError(
+      "PRECONDITION_FAILED",
+      "锚点引文不在父节点当前活动回答的可见文本中，请重新选择后追问。",
+    );
   }
-  const matchesConcept = active.concepts.some(
-    (concept) => normalizePlainText(concept) === normalizedQuote,
-  );
-  if (!matchesConcept) {
+  if (mismatch === "concept") {
     throw new LearningDomainError(
       "PRECONDITION_FAILED",
       "概念锚点必须引用父节点当前活动回答的一个概念。",

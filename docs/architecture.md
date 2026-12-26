@@ -9,11 +9,11 @@
 - **公开接口契约**：
   - 类型：`LearningState`、`LearningData`、`LearningSnapshot`、`Topic`、`InquiryTree`、`LearningNode`、`AnswerVersion`、`Anchor`、`SupplementRecord`、`RetellRecord`、`DiagramRecord`、`ReviewQuestion`、`ReviewRecord`、`BlindTestRecord`。
   - 协议：`Mutation`、`GenerationTask`、`GenerationResult`、`ErrorCode`、`LearningSnapshot`，以及查询、提交、生成、导入的请求类型与 `GenerateData`、`CommitData`、`ImportData` 等数据形状。HTTP 响应包络由 Host 组装，Client 手工解析。
-  - 纯函数：`dateKeyInTimeZone`、`addCalendarDays`、`nextReviewSchedule`、`getNodeTrail`、`deriveTreeSummary`、`deriveUnresolvedNodes`、`deriveDueQuestions`、`deriveReviewQueue`、`countBlindTestItems`、`sortBlindTestsNewestFirst`、`deriveLatestBlindTest`、`validateDiagramSpec`、`validateAnswerLinks`、`describeDiagram`、`answerPlainText`、`normalizePlainText`。
-  - `answerPlainText` 是唯一的可见文本投影：使用 `unified`、`remark-parse`、`remark-gfm` 解析 Markdown AST，按文档顺序合并标题、段落、列表项、表格单元格、引用、链接文字、图片替代文本、行内代码、代码块与脚注内容，去掉格式标记与原始 HTML，再做 NFKC 与空白折叠。Client 的 `react-markdown` 使用同一解析链。渲染时跳过原始 HTML 并把图片降级为替代文本。引文按输入原文保存，比较时统一经 `normalizePlainText` 处理。Host 以该投影校验锚点、引文、概念与数值，Client 以 jsdom 渲染的可见文本做一致性测试。
+  - 纯函数：`dateKeyInTimeZone`、`addCalendarDays`、`nextReviewSchedule`、`getNodeTrail`、`deriveTreeSummary`、`deriveUnresolvedNodes`、`deriveDueQuestions`、`deriveReviewQueue`、`countBlindTestItems`、`sortBlindTestsNewestFirst`、`deriveLatestBlindTest`、`validateDiagramSpec`、`validateAnswerLinks`、`describeDiagram`、`answerPlainText`、`normalizePlainText`、`matchAnchorQuote`、`matchFocusQuote`。
+  - `answerPlainText` 是唯一的可见文本投影：使用 `unified`、`remark-parse`、`remark-gfm` 解析 Markdown AST，按文档顺序合并标题、段落、列表项、表格单元格、引用、链接文字、图片替代文本、行内代码、代码块与脚注内容，去掉格式标记与原始 HTML，再做 NFKC 与空白折叠。Client 的 `react-markdown` 使用同一解析链。渲染时跳过原始 HTML 并把图片降级为替代文本。引文按输入原文保存，比较时统一经 `normalizePlainText` 处理。Host 以该投影校验锚点、引文、概念与数值，Client 以 jsdom 渲染的可见文本做一致性测试。锚点与焦点的引文匹配由 `src/shared/grammar.ts` 的 `matchAnchorQuote`、`matchFocusQuote` 统一判定，validation、mutations 与生成上下文各自保留错误码、issue 路径与中文错误文案。
   - 时间表示：时刻字段统一为 UTC ISO 8601，`DateKey` 为本地日历日 `YYYY-MM-DD`，`timeZone` 为 IANA 名称。界面展示时刻使用浏览器本地时区的 `YYYY-MM-DD HH:mm`，日历日保持 `YYYY-MM-DD`，不改变存储值。
   - 派生口径：未解问题是 `understanding` 为 `not_understood` 或 `deferred` 的节点，按 `createdAt` 降序、`id` 升序排列。到期问题是 `dueOn <= today` 的复习问题，按 `dueOn`、`createdAt`、`id` 升序排列。全局未解数是节点数，全局到期数是问题数。每条学习脉络按 `treeId` 汇总同口径。首页「最近学习脉络」按最新节点时间倒序取最多 3 条。分类筛选只作用于学习脉络页的学习脉络列表，不改变未解、到期、全部复习问题、盲测候选与全局计数。盲测记录按完成时间倒序排列，完成时间相同按数组后追加者优先。最近一次盲测取该顺序的首条，不依赖数组末位。
-  - 常量：概念与建议追问上限均为 3，盲测题数为 3 至 5，复习间隔上限为 180 天，JSON 与导入请求大小上限，图示结构上限。
+  - 常量：概念与建议追问上限均为 3，盲测题数为 3 至 5，复习间隔上限为 180 天，JSON 与导入请求大小上限，图示结构上限。未解判定由 `UNRESOLVED_UNDERSTANDING_STATES` 单处声明，展示顺序与评分提示引用对应的共享常量。
 
 ### Host 学习服务（`src/host/learning`）
 
@@ -110,7 +110,7 @@
 - Host 入口导出 `name`、`inject`、`Config` 与 `apply`，`inject` 为 `llm`、`agentDefaultModel`、`agents`、`agentPresets`、`sessionData`、`tools`、`web`、`fs`、`shell`、`sandboxPolicy`、`permissionPresets`、`approval`、`connection`、`storageDomain`。`apply` 注册路由与关闭清理，卸载时中止生成、销毁活动的回答 Agent、清理活动实验目录，并等待写入队列收敛。`Config` 只含可选 `answerAgentTimeoutMs`（默认 120000）。
 - `createHandlers({ store, generation, archive, clock })` 不依赖 Cordis，测试直接构造 `Request` 调用。
 
-### Client 控制器、接口与本地存储（`src/client/controller.ts`、`src/client/api.ts`、`src/client/contracts.ts`、`src/client/storage.ts`、`src/client/index.tsx`）
+### Client 控制器、接口与本地存储（`src/client/controller.ts`、`src/client/controller`、`src/client/api.ts`、`src/client/contracts.ts`、`src/client/storage.ts`、`src/client/index.tsx`）
 
 - **职责**：注册独立学习入口与页面，定义 Client 公开状态、动作与选择器契约，管理浏览器状态、请求、生成任务、提交队列、草稿、视图与最后查看节点的版本化本地存储。
 - **依赖**：共享领域模型、React、浏览器 fetch 与 localStorage。不把任何 DSH Client 包作为运行时依赖。
@@ -120,6 +120,7 @@
   - `src/client/storage.ts` 定义 `StorageLike` 与 `LastViewedNodeStore`，提供 localStorage 与内存适配器，以 `{ version: 1, nodes }` 保存每条学习脉络的最后查看节点。读取失败、数据损坏或版本不匹配按无记录处理，写入失败不影响学习数据，该存储不进入 Host 状态、导出或 revision。
   - `LearningApi` 是唯一直接调用 fetch 的模块，使用相对路径 `api/dsh-learning/...`，解析错误包络，支持 `AbortSignal`，并处理 ZIP 响应。
   - `LearningController` 持有 `LearningClientState`，提供 `load`、`commit`、`cancelGeneration`、`exportArchive`、导航、草稿与生成任务动作。页面通过 `useSyncExternalStore` 订阅切片。controller 在插件 `apply` 中创建，切换 DSH 面板后保留。插件卸载时 abort 生成并释放计时器。
+  - 控制器按职责拆分：`controller/helpers.ts` 提供请求标识、本地日期、下载触发、锚点比较、节点查找与错误映射。`controller/write-reconciliation.ts` 提供 14 类 mutation 的纯确认对账。`controller/navigation.ts` 负责节点打开、视图/折叠/筛选与完成结果入口。`controller/write-effects.ts` 负责写成功后的草稿、会话与自动打开收尾，以及评分不再到期时的会话清理与反馈。子模块通过依赖端口访问状态与导航，不反向引用 `controller.ts`。`controller.ts` 保留公开 facade、生命周期、状态源、actions、写队列、生成任务、导入导出与模块接线。
   - 每次请求从浏览器 `Intl.DateTimeFormat().resolvedOptions().timeZone` 取得 IANA 时区，随查询、提交与导入传给 Host。Client 不提交时间戳或自行计算到期日。
   - 写操作走单一提交队列。每次生成任务通过对应动作调用 `LearningApi.generate` 产生草稿，再以固定 `requestId` 提交。保存失败与结果未知时保留原请求体，重试沿用同一 `requestId` 与 `expectedRevision`。明确冲突后刷新快照并重试。修改草稿后必须生成新的 `requestId`。结果未知时先查询确认，不直接放弃后换新 `requestId` 重写。
   - 导入确认弹窗打开时锁定所展示的 `expectedRevision` 与数据摘要，窗口重新聚焦触发的刷新不改变待确认基准。导入遇到 `REVISION_CONFLICT` 时不自动重试，刷新快照后回到确认弹窗，展示新状态并重新取得确认。确认后暂停新写入、中止进行中的生成，再上传 ZIP。导入成功才清空旧草稿与旧会话。

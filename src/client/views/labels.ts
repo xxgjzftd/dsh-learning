@@ -1,3 +1,11 @@
+import {
+  MASTERED_MIN_INTERVAL_DAYS,
+  MAX_REVIEW_INTERVAL_DAYS,
+  NOT_MASTERED_INTERVAL_DAYS,
+  PARTIALLY_MASTERED_INTERVAL_DAYS,
+  REVIEW_RATINGS,
+  UNDERSTANDING_STATES,
+} from '../../shared/pure';
 import type {
   AnchorOrigin,
   AnswerKind,
@@ -18,12 +26,8 @@ import type { GenerationState, LearningProblem } from '../contracts';
  */
 
 /** 理解状态的展示顺序。 */
-export const UNDERSTANDING_ORDER: readonly UnderstandingState[] = [
-  'answered',
-  'understood',
-  'not_understood',
-  'deferred',
-];
+export const UNDERSTANDING_ORDER: readonly UnderstandingState[] =
+  UNDERSTANDING_STATES;
 
 /** 理解状态标签。 */
 export const UNDERSTANDING_LABELS: Record<UnderstandingState, string> = {
@@ -42,11 +46,7 @@ export const UNDERSTANDING_HINTS: Record<UnderstandingState, string> = {
 };
 
 /** 复习评分顺序。 */
-export const RATING_ORDER: readonly ReviewRating[] = [
-  'not_mastered',
-  'partially_mastered',
-  'mastered',
-];
+export const RATING_ORDER: readonly ReviewRating[] = REVIEW_RATINGS;
 
 /** 复习评分标签。 */
 export const RATING_LABELS: Record<ReviewRating, string> = {
@@ -57,9 +57,9 @@ export const RATING_LABELS: Record<ReviewRating, string> = {
 
 /** 复习评分后的间隔说明。 */
 export const RATING_HINTS: Record<ReviewRating, string> = {
-  not_mastered: '1 天后再次到期',
-  partially_mastered: '3 天后再次到期',
-  mastered: '至少 7 天后再次到期，间隔逐次加倍，最长 180 天',
+  not_mastered: `${NOT_MASTERED_INTERVAL_DAYS} 天后再次到期`,
+  partially_mastered: `${PARTIALLY_MASTERED_INTERVAL_DAYS} 天后再次到期`,
+  mastered: `至少 ${MASTERED_MIN_INTERVAL_DAYS} 天后再次到期，间隔逐次加倍，最长 ${MAX_REVIEW_INTERVAL_DAYS} 天`,
 };
 
 /** 复述评判结论标签。 */

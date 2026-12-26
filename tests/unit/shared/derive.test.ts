@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  UNDERSTANDING_STATES,
+  UNRESOLVED_UNDERSTANDING_STATES,
   createEmptyLearningData,
   deriveBlindTestResult,
   deriveDueQuestions,
@@ -188,6 +190,28 @@ describe('deriveUnresolvedNodes', () => {
     deriveUnresolvedNodes(data)
 
     expect(data.nodes.map((node) => node.id)).toEqual(before)
+  })
+
+  it('uses the shared unresolved state constant for every understanding state', () => {
+    expect(UNRESOLVED_UNDERSTANDING_STATES).toEqual(['not_understood', 'deferred'])
+    const knownStates = new Set<string>(UNDERSTANDING_STATES)
+    for (const state of UNRESOLVED_UNDERSTANDING_STATES) {
+      expect(knownStates.has(state)).toBe(true)
+    }
+
+    const data = createRichData()
+    data.nodes.forEach((node, index) => {
+      node.understanding = UNDERSTANDING_STATES[index % UNDERSTANDING_STATES.length]!
+    })
+    const unresolved = new Set<string>(['not_understood', 'deferred'])
+    const expectedIds = data.nodes
+      .filter((node) => unresolved.has(node.understanding))
+      .map((node) => node.id)
+      .sort()
+
+    expect(deriveUnresolvedNodes(data).map((node) => node.id).sort()).toEqual(expectedIds)
+    expect(expectedIds.length).toBeGreaterThan(0)
+    expect(expectedIds.length).toBeLessThan(data.nodes.length)
   })
 })
 
