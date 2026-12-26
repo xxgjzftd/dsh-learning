@@ -50,7 +50,7 @@ export interface GenerationServiceOptions {
   agentDefaultModel: DefaultModelSource;
   /** 回答 Agent 运行器。省略时若提供 `dsh` 则由工厂构造默认回答 Agent。 */
   answerAgent?: AnswerAgentRunner;
-/** 回答 Agent 总时限。仅工厂自建 AnswerAgent 时使用，默认 300000。 */
+/** 回答 Agent 可选总时限。仅工厂自建 AnswerAgent 时使用，默认 0（不设总时限）。 */
   answerAgentTimeoutMs?: number;
   /** DSH Host 上下文。用于构造默认回答 Agent。 */
   dsh?: DshAnswerContext;

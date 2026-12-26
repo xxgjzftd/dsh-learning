@@ -79,7 +79,7 @@ interface HostContext {
  * 清理，最后等待写队列收敛并关闭存储。
  *
  * @param ctx Host 插件上下文，必需服务由 `inject` 保证。
- * @param config 插件行配置，缺省使用 300000 毫秒的回答总时限。
+ * @param config 插件行配置，缺省不设回答总时限。
  * @throws {RangeError} 配置时限非法时拒绝激活，不注册路由。
  */
 export async function apply(

@@ -32,8 +32,8 @@ export const ANSWER_TOOL_NAMES: readonly string[] = [
 /** 网页工具名称。其失败会立即终止本次回答。 */
 export const WEB_TOOL_NAMES: ReadonlySet<string> = new Set(['web_search', 'web_fetch']);
 
-/** 回答 Agent 默认总时限，单位为毫秒。允许自主检索与多步工具调用完成。 */
-export const ANSWER_AGENT_TIMEOUT_DEFAULT_MS = 300_000;
+/** 回答 Agent 默认不设总时限；0 表示关闭总时限，依赖取消、工具级时限与提供方空闲超时。 */
+export const ANSWER_AGENT_TIMEOUT_DEFAULT_MS = 0;
 /** 回答 Agent 最短总时限，单位为毫秒。 */
 export const ANSWER_AGENT_TIMEOUT_MIN_MS = 10_000;
 /** 回答 Agent 最长总时限，单位为毫秒。 */

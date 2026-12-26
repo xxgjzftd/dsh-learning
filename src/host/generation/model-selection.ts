@@ -43,11 +43,11 @@ export function readDefaultModelSelection(source: DefaultModelSource): ModelSele
 /**
  * 回答 Agent 的总时限校验。
  *
- * 合法值为 10000 至 600000 的整数。返回规范化后的数值。省略时返回默认 300000。
+ * 省略或 0 表示不设总时限。正整数合法值为 10000 至 600000，其余值抛错。
  * 非法值抛 `RangeError`，供 Host Config 校验与构造器共用。
  */
 export function resolveAnswerAgentTimeoutMs(value: unknown): number {
-  if (value === undefined) {
+  if (value === undefined || value === 0) {
     return ANSWER_AGENT_TIMEOUT_DEFAULT_MS;
   }
   if (
@@ -56,15 +56,16 @@ export function resolveAnswerAgentTimeoutMs(value: unknown): number {
     || value < ANSWER_AGENT_TIMEOUT_MIN_MS
     || value > ANSWER_AGENT_TIMEOUT_MAX_MS
   ) {
-    throw new RangeError('answerAgentTimeoutMs 必须为 10000 至 600000 的整数。');
+    throw new RangeError('answerAgentTimeoutMs 必须为 0（不设总时限）或 10000 至 600000 的整数。');
   }
   return value;
 }
 
 /** 判断配置值是否为合法的回答 Agent 总时限。 */
 export function isValidAnswerAgentTimeout(value: unknown): value is number {
-  return typeof value === 'number'
-    && Number.isSafeInteger(value)
-    && value >= ANSWER_AGENT_TIMEOUT_MIN_MS
-    && value <= ANSWER_AGENT_TIMEOUT_MAX_MS;
+  return value === 0
+    || (typeof value === 'number'
+      && Number.isSafeInteger(value)
+      && value >= ANSWER_AGENT_TIMEOUT_MIN_MS
+      && value <= ANSWER_AGENT_TIMEOUT_MAX_MS);
 }

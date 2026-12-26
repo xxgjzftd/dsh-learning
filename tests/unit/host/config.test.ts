@@ -19,13 +19,14 @@ const MAX = ANSWER_AGENT_TIMEOUT_MAX_MS
 const DEFAULT = ANSWER_AGENT_TIMEOUT_DEFAULT_MS
 
 describe('Host Config schema', () => {
-  it('fills the default timeout when the config is omitted or empty', () => {
+  it('falls back to no overall timeout when the config is omitted or empty', () => {
     expect(Config({})).toEqual({ answerAgentTimeoutMs: DEFAULT })
-    expect(DEFAULT_ANSWER_AGENT_TIMEOUT_MS).toBe(300_000)
+    expect(DEFAULT_ANSWER_AGENT_TIMEOUT_MS).toBe(0)
     expect(DEFAULT_ANSWER_AGENT_TIMEOUT_MS).toBe(DEFAULT)
   })
 
-  it('accepts the minimum, maximum and an interior integer timeout', () => {
+  it('accepts disabled, the minimum, maximum and an interior integer timeout', () => {
+    expect(Config({ answerAgentTimeoutMs: 0 })).toEqual({ answerAgentTimeoutMs: 0 })
     expect(Config({ answerAgentTimeoutMs: MIN })).toEqual({ answerAgentTimeoutMs: MIN })
     expect(Config({ answerAgentTimeoutMs: MAX })).toEqual({ answerAgentTimeoutMs: MAX })
     expect(Config({ answerAgentTimeoutMs: 150_000 })).toEqual({ answerAgentTimeoutMs: 150_000 })
@@ -33,10 +34,10 @@ describe('Host Config schema', () => {
 
   it.each([
     ['below minimum', MIN - 1],
+    ['one millisecond', 1],
     ['above maximum', MAX + 1],
     ['fractional', MIN + 0.5],
     ['negative', -1],
-    ['zero', 0],
     ['string', '120000'],
     ['NaN', Number.NaN],
     ['Infinity', Number.POSITIVE_INFINITY],
@@ -52,12 +53,14 @@ describe('resolveConfig', () => {
   })
 
   it('keeps valid configured timeouts', () => {
+    expect(resolveConfig({ answerAgentTimeoutMs: 0 })).toEqual({ answerAgentTimeoutMs: 0 })
     expect(resolveConfig({ answerAgentTimeoutMs: MIN })).toEqual({ answerAgentTimeoutMs: MIN })
     expect(resolveConfig({ answerAgentTimeoutMs: MAX })).toEqual({ answerAgentTimeoutMs: MAX })
   })
 
   it.each([
     ['below minimum', MIN - 1],
+    ['one millisecond', 1],
     ['above maximum', MAX + 1],
     ['fractional', 12_345.5],
     ['string', '120000'],
@@ -67,7 +70,8 @@ describe('resolveConfig', () => {
 })
 
 describe('answer agent timeout helpers', () => {
-  it('accepts only integers from 10000 to 600000', () => {
+  it('accepts disabled plus integers from 10000 to 600000', () => {
+    expect(isValidAnswerAgentTimeout(0)).toBe(true)
     expect(isValidAnswerAgentTimeout(MIN)).toBe(true)
     expect(isValidAnswerAgentTimeout(MAX)).toBe(true)
     expect(isValidAnswerAgentTimeout(120_000)).toBe(true)
@@ -79,14 +83,16 @@ describe('answer agent timeout helpers', () => {
     expect(isValidAnswerAgentTimeout(undefined)).toBe(false)
   })
 
-  it('resolves undefined to the default and passes valid values through', () => {
+  it('resolves undefined or zero to disabled and passes positive values through', () => {
     expect(resolveAnswerAgentTimeoutMs(undefined)).toBe(DEFAULT)
+    expect(resolveAnswerAgentTimeoutMs(0)).toBe(0)
     expect(resolveAnswerAgentTimeoutMs(MIN)).toBe(MIN)
     expect(resolveAnswerAgentTimeoutMs(MAX)).toBe(MAX)
   })
 
   it('throws RangeError for invalid values', () => {
     expect(() => resolveAnswerAgentTimeoutMs(MIN - 1)).toThrow(RangeError)
+    expect(() => resolveAnswerAgentTimeoutMs(1)).toThrow(RangeError)
     expect(() => resolveAnswerAgentTimeoutMs(MAX + 1)).toThrow(RangeError)
     expect(() => resolveAnswerAgentTimeoutMs(12_345.5)).toThrow(RangeError)
     expect(() => resolveAnswerAgentTimeoutMs('120000')).toThrow(RangeError)

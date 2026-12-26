@@ -18,8 +18,9 @@ export interface Config {
   /**
    * 回答 Agent 每次运行的总时限，单位毫秒。
    *
-   * 默认 300000，取 10000 至 600000 的整数，覆盖实验目录创建、模型选择、预设挂载、
-   * 会话创建、权限与工具校验以及初次与修复轮次。
+   * 省略或 0 表示不设总时限，依赖用户取消、工具级时限与提供方流空闲超时。正整数
+   * 取 10000 至 600000，覆盖实验目录创建、模型选择、预设挂载、会话创建、权限与
+   * 工具校验以及初次与修复轮次。
    */
   answerAgentTimeoutMs?: number;
 }
@@ -32,10 +33,14 @@ export interface Config {
  */
 export const Config: z<Config> = z.object({
   answerAgentTimeoutMs: z
-    .number()
-    .step(1)
-    .min(ANSWER_AGENT_TIMEOUT_MIN_MS)
-    .max(ANSWER_AGENT_TIMEOUT_MAX_MS)
+    .union([
+      z.const(0),
+      z
+        .number()
+        .step(1)
+        .min(ANSWER_AGENT_TIMEOUT_MIN_MS)
+        .max(ANSWER_AGENT_TIMEOUT_MAX_MS),
+    ])
     .default(ANSWER_AGENT_TIMEOUT_DEFAULT_MS),
 });
 
@@ -53,7 +58,7 @@ interface ResolvedConfig {
  *
  * @param config 插件行配置，可省略。
  * @returns 含默认值且已校验的配置。
- * @throws {RangeError} 时限不是 10000 至 600000 的安全整数时抛出，不吞掉错误。
+ * @throws {RangeError} 时限不是 0 或 10000 至 600000 的安全整数时抛出，不吞掉错误。
  */
 export function resolveConfig(config: Config = {}): ResolvedConfig {
   return {

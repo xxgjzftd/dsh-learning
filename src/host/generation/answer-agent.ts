@@ -43,7 +43,7 @@ export interface AnswerAgentRunner {
 interface AnswerAgentOptions {
   /** 回答运行时。生产使用 `DshAgentRuntime`，自动测试可注入确定性替身。 */
   runtime: AgentRuntime;
-/** 回答总时限，默认 300000，允许 10000 至 600000 的整数。 */
+/** 可选回答总时限，0 表示不设总时限；正整数允许 10000 至 600000 的整数。 */
   timeoutMs?: number;
   logger?: GenerationLogger;
 }
@@ -123,14 +123,16 @@ export class AnswerAgent implements AnswerAgentRunner {
     const activeRun: ActiveRun = { abort: markUserCancelled, done };
     this.activeRuns.add(activeRun);
 
-    const timer = setTimeout(() => {
-      if (finished || userCancelled || timedOut) {
-        return;
-      }
-      timedOut = true;
-      controller.abort('timeout');
-      cancelHandle('timeout');
-    }, this.timeoutMs);
+    const timer = this.timeoutMs > 0
+      ? setTimeout(() => {
+          if (finished || userCancelled || timedOut) {
+            return;
+          }
+          timedOut = true;
+          controller.abort('timeout');
+          cancelHandle('timeout');
+        }, this.timeoutMs)
+      : undefined;
 
     const onExternalAbort = (): void => {
       markUserCancelled();
@@ -263,7 +265,9 @@ export class AnswerAgent implements AnswerAgentRunner {
       throw modelOutputInvalid({ issues });
     } finally {
       finished = true;
-      clearTimeout(timer);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       signal?.removeEventListener('abort', onExternalAbort);
 
       if (handle !== undefined) {
