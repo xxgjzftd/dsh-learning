@@ -43,7 +43,7 @@ export function readDefaultModelSelection(source: DefaultModelSource): ModelSele
 /**
  * 回答 Agent 的总时限校验。
  *
- * 合法值为 10000 至 600000 的整数。返回规范化后的数值。省略时返回默认 120000。
+ * 合法值为 10000 至 600000 的整数。返回规范化后的数值。省略时返回默认 300000。
  * 非法值抛 `RangeError`，供 Host Config 校验与构造器共用。
  */
 export function resolveAnswerAgentTimeoutMs(value: unknown): number {

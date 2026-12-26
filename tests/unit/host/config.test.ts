@@ -21,7 +21,7 @@ const DEFAULT = ANSWER_AGENT_TIMEOUT_DEFAULT_MS
 describe('Host Config schema', () => {
   it('fills the default timeout when the config is omitted or empty', () => {
     expect(Config({})).toEqual({ answerAgentTimeoutMs: DEFAULT })
-    expect(DEFAULT_ANSWER_AGENT_TIMEOUT_MS).toBe(120_000)
+    expect(DEFAULT_ANSWER_AGENT_TIMEOUT_MS).toBe(300_000)
     expect(DEFAULT_ANSWER_AGENT_TIMEOUT_MS).toBe(DEFAULT)
   })
 
