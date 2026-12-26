@@ -48,7 +48,7 @@ export function InfoTip({
       // 模态弹窗与行内重命名输入拥有自己的 Escape 语义，说明面板不抢占。
       if (
         document.querySelector(
-          '[data-testid="import-dialog"], [data-testid="delete-topic-confirm"]',
+          '[data-testid="import-dialog"], [data-testid="delete-topic-confirm"], [data-testid="tree-delete-confirm"]',
         ) !== null
       ) {
         return;

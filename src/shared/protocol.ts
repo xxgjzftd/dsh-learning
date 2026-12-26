@@ -134,7 +134,7 @@ interface CreateRootMutation {
   answer: AnswerDraft;
 }
 
-/** `create-follow-up` 变更。以父节点活动回答的锚点创建子节点与首个回答版本。 */
+/** `create-follow-up` 变更。以父节点活动回答的锚点创建子节点与首个回答版本；锚点可为 direct。 */
 interface CreateFollowUpMutation {
   type: "create-follow-up";
   parentNodeId: string;
@@ -226,6 +226,12 @@ interface DeleteTopicMutation {
   topicId: string;
 }
 
+/** `delete-tree` 变更。移除学习脉络及其节点、回答、复习问题、复习记录与相关盲测。 */
+interface DeleteTreeMutation {
+  type: "delete-tree";
+  treeId: string;
+}
+
 /** `assign-tree-topic` 变更。`topicId` 为 `null` 时取消归类。 */
 interface AssignTreeTopicMutation {
   type: "assign-tree-topic";
@@ -248,6 +254,7 @@ export type Mutation =
   | CreateTopicMutation
   | RenameTopicMutation
   | DeleteTopicMutation
+  | DeleteTreeMutation
   | AssignTreeTopicMutation;
 
 /** ID 来源。每次调用返回一个当前数据中不存在的新 ID。 */

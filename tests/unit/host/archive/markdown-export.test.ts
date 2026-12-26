@@ -131,6 +131,27 @@ describe('buildLearningMarkdown nodes and answers', () => {
     expect(markdown).toContain('TCP 通过序列号与确认应答保证可靠传输。三次握手建立连接。')
   })
 
+  it('renders a direct anchor without quote blocks and keeps its source version', () => {
+    const data = createRichData()
+    data.nodes[1]!.anchor = {
+      answerVersionId: 'answer-1',
+      origin: 'direct',
+      quote: '',
+    }
+    const markdown = render(data)
+    const start = markdown.indexOf('##### 节点：序列号如何回绕？')
+    const end = markdown.indexOf('##### 节点：为什么序号是 32 位？', start)
+    const section = markdown.slice(start, end)
+
+    expect(section).toContain(
+      '- 锚点：\n  - 来源回答版本 ID：`answer-1`\n  - 来源类型：直接追问',
+    )
+    expect(section).not.toContain('  - 引文：')
+    expect(section).not.toContain('  - 原文前文：')
+    expect(section).not.toContain('  - 原文后文：')
+    expect(section).not.toContain('    > \n')
+  })
+
   it('labels a reexplanation as the active answer and the initial answer as history', () => {
     const data = createRichData()
     const node = data.nodes[0]!

@@ -79,6 +79,7 @@ export const ISSUE_KIND_LABELS: Record<RetellIssueKind, string> = {
 export const ORIGIN_LABELS: Record<AnchorOrigin, string> = {
   selection: '选中文本',
   concept: '可追问概念',
+  direct: '直接追问',
 };
 
 /** 回答版本类型标签。 */
@@ -125,6 +126,7 @@ export const MUTATION_LABELS: Record<Mutation['type'], string> = {
   'rename-topic': '重命名分类',
   'delete-topic': '删除分类',
   'assign-tree-topic': '保存学习脉络分类',
+  'delete-tree': '删除学习脉络',
 };
 
 /** 生成任务的短名称，用于失败提示。 */

@@ -31,8 +31,21 @@ export function ThreadsView({
   const data = state.snapshot?.data;
   const listHeadingId = useId();
   const [openTopicTreeId, setOpenTopicTreeId] = useState<string | null>(null);
+  const [deleteConfirmTreeId, setDeleteConfirmTreeId] = useState<string | null>(null);
+  const [pendingDeleteTreeId, setPendingDeleteTreeId] = useState<string | null>(null);
   const topicTriggerRefs = useRef(new Map<string, HTMLButtonElement>());
+  const deleteTriggerRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingTopicFocusRef = useRef<string | null>(null);
+  const pendingDeleteFocusRef = useRef<string | null>(null);
+  const deleteInFlightRef = useRef<string | null>(null);
+
+  const generationRunning = state.generation?.phase === 'running';
+  const writesBlocked =
+    state.write !== null ||
+    state.queuedWriteCount > 0 ||
+    generationRunning ||
+    state.importing ||
+    state.importConfirm !== null;
 
   // 保存期间分类按钮会禁用，浏览器会因此移走焦点；等写入结束、按钮重新可用后再回焦。
   useEffect(() => {
@@ -47,6 +60,30 @@ export function ThreadsView({
     pendingTopicFocusRef.current = null;
     trigger.focus();
   });
+
+  // 删除取消或 Escape 后，删除按钮可能因重渲染暂时禁用；等它恢复后再回焦。
+  useEffect(() => {
+    const pendingTreeId = pendingDeleteFocusRef.current;
+    if (pendingTreeId === null) {
+      return;
+    }
+    const trigger = deleteTriggerRefs.current.get(pendingTreeId);
+    if (trigger === undefined || trigger.disabled || !trigger.isConnected) {
+      return;
+    }
+    pendingDeleteFocusRef.current = null;
+    trigger.focus();
+  });
+
+  // 其他标签页/刷新或导入删掉正在确认的脉络时，关闭已无对应行的确认。
+  useEffect(() => {
+    if (
+      deleteConfirmTreeId !== null &&
+      (data === undefined || !data.trees.some((tree) => tree.id === deleteConfirmTreeId))
+    ) {
+      setDeleteConfirmTreeId(null);
+    }
+  }, [data, deleteConfirmTreeId]);
 
   useEffect(() => {
     if (openTopicTreeId === null) {
@@ -87,6 +124,29 @@ export function ThreadsView({
     };
   }, [openTopicTreeId]);
 
+  useEffect(() => {
+    if (deleteConfirmTreeId === null) {
+      return;
+    }
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return;
+      }
+      if (document.querySelector('[data-testid="import-dialog"]') !== null) {
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (writesBlocked || pendingDeleteTreeId !== null) {
+        return;
+      }
+      pendingDeleteFocusRef.current = deleteConfirmTreeId;
+      setDeleteConfirmTreeId(null);
+    };
+    document.addEventListener('keydown', closeOnEscape, true);
+    return () => document.removeEventListener('keydown', closeOnEscape, true);
+  }, [deleteConfirmTreeId, pendingDeleteTreeId, writesBlocked]);
+
   if (data === undefined) {
     return (
       <section className="dsh-learning-view dsh-learning-threads-view" data-testid="threads-view">
@@ -107,17 +167,42 @@ export function ThreadsView({
     ...data.topics.map((topic) => ({ value: `topic:${topic.id}`, label: topic.name })),
   ];
 
-  const generationRunning = state.generation?.phase === 'running';
-  const writesBlocked =
-    state.write !== null ||
-    state.queuedWriteCount > 0 ||
-    generationRunning ||
-    state.importing ||
-    state.importConfirm !== null;
-
   const selectFilter = (value: string): void => {
     setOpenTopicTreeId(null);
+    setDeleteConfirmTreeId(null);
     actions.setTopicFilter(parseTopicFilterValue(value));
+  };
+
+  const openDeleteConfirm = (treeId: string): void => {
+    if (writesBlocked || pendingDeleteTreeId !== null) {
+      return;
+    }
+    setOpenTopicTreeId(null);
+    setDeleteConfirmTreeId(treeId);
+  };
+
+  const cancelDeleteConfirm = (treeId: string): void => {
+    if (writesBlocked || pendingDeleteTreeId !== null) {
+      return;
+    }
+    pendingDeleteFocusRef.current = treeId;
+    setDeleteConfirmTreeId(null);
+  };
+
+  const confirmDeleteTree = async (treeId: string): Promise<void> => {
+    if (writesBlocked || deleteInFlightRef.current !== null) {
+      return;
+    }
+    deleteInFlightRef.current = treeId;
+    setPendingDeleteTreeId(treeId);
+    try {
+      await actions.deleteTree(treeId);
+    } finally {
+      if (deleteInFlightRef.current === treeId) {
+        deleteInFlightRef.current = null;
+      }
+      setPendingDeleteTreeId((current) => (current === treeId ? null : current));
+    }
   };
 
   return (
@@ -212,6 +297,7 @@ export function ThreadsView({
               className="dsh-learning-button dsh-learning-button-quiet"
               onClick={() => {
                 setOpenTopicTreeId(null);
+                setDeleteConfirmTreeId(null);
                 actions.setTopicFilter(TOPIC_FILTER_ALL);
               }}
               data-testid="threads-clear-filter"
@@ -234,6 +320,8 @@ export function ThreadsView({
               dueCount: treeDue,
             } = summary;
             const menuOpen = openTopicTreeId === tree.id;
+            const confirmingDelete = deleteConfirmTreeId === tree.id;
+            const pendingDelete = pendingDeleteTreeId === tree.id;
             return (
               <li
                 key={tree.id}
@@ -281,9 +369,10 @@ export function ThreadsView({
                         topicTriggerRefs.current.set(tree.id, element);
                       }
                     }}
-                    onClick={() =>
-                      setOpenTopicTreeId((current) => (current === tree.id ? null : tree.id))
-                    }
+                    onClick={() => {
+                      setDeleteConfirmTreeId(null);
+                      setOpenTopicTreeId((current) => (current === tree.id ? null : tree.id));
+                    }}
                   >
                     <TagIcon />
                     <span>{summary.topicName ?? '未分类'}</span>
@@ -326,6 +415,65 @@ export function ThreadsView({
                     </div>
                   ) : null}
                 </div>
+                <button
+                  type="button"
+                  className="dsh-learning-button dsh-learning-button-small dsh-learning-button-quiet dsh-learning-thread-delete"
+                  aria-label={`删除学习脉络：${rootQuestion}`}
+                  aria-expanded={confirmingDelete}
+                  aria-controls={
+                    confirmingDelete ? `tree-delete-confirm-${tree.id}` : undefined
+                  }
+                  title="删除学习脉络"
+                  disabled={writesBlocked || pendingDeleteTreeId !== null}
+                  data-testid={`tree-delete-button-${tree.id}`}
+                  ref={(element) => {
+                    if (element === null) {
+                      deleteTriggerRefs.current.delete(tree.id);
+                    } else {
+                      deleteTriggerRefs.current.set(tree.id, element);
+                    }
+                  }}
+                  onClick={() => openDeleteConfirm(tree.id)}
+                >
+                  删除
+                </button>
+                {confirmingDelete ? (
+                  <div
+                    id={`tree-delete-confirm-${tree.id}`}
+                    className="dsh-learning-delete-confirm dsh-learning-thread-delete-confirm"
+                    role="group"
+                    aria-label={`删除学习脉络确认：${rootQuestion}`}
+                    aria-describedby={`tree-delete-confirm-description-${tree.id}`}
+                    data-testid="tree-delete-confirm"
+                    data-tree-id={tree.id}
+                  >
+                    <p id={`tree-delete-confirm-description-${tree.id}`}>
+                  确认删除学习脉络「{rootQuestion}」。将一并删除该脉络的节点、回答、复习问题、复习记录，以及引用这些问题的盲测记录，且不可恢复。
+                    </p>
+                    <div className="dsh-learning-inline-row">
+                      <button
+                        type="button"
+                        className="dsh-learning-button"
+                        disabled={writesBlocked || pendingDelete}
+                        autoFocus
+                        onClick={() => cancelDeleteConfirm(tree.id)}
+                        data-testid="tree-delete-cancel-button"
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        className="dsh-learning-button dsh-learning-button-danger"
+                        disabled={writesBlocked || pendingDelete}
+                        aria-busy={pendingDelete ? 'true' : undefined}
+                        onClick={() => void confirmDeleteTree(tree.id)}
+                        data-testid="tree-delete-confirm-button"
+                      >
+                        {pendingDelete ? '正在删除…' : '确认删除'}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </li>
             );
           })}

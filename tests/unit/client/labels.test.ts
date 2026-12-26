@@ -5,6 +5,8 @@ import {
 } from '../../../src/shared'
 import type { LearningProblem } from '../../../src/client/contracts'
 import {
+  MUTATION_LABELS,
+  ORIGIN_LABELS,
   RATING_HINTS,
   RATING_ORDER,
   UNDERSTANDING_ORDER,
@@ -56,5 +58,10 @@ describe('learning label constants', () => {
       partially_mastered: '3 天后再次到期',
       mastered: '至少 7 天后再次到期，间隔逐次加倍，最长 180 天',
     })
+  })
+
+  it('labels direct follow-ups and tree deletion', () => {
+    expect(ORIGIN_LABELS.direct).toBe('直接追问')
+    expect(MUTATION_LABELS['delete-tree']).toBe('删除学习脉络')
   })
 })

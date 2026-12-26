@@ -11,11 +11,18 @@ import type { Anchor, AnswerVersion } from "./types";
 /** 锚点引文匹配结果。非 ok 时为空引文、选区引文不存在或概念不全等。 */
 export type AnchorQuoteMismatch = "ok" | "empty" | "selection" | "concept";
 
-/** 判断锚点引文是否匹配来源回答。 */
+/**
+ * 判断锚点引文是否匹配来源回答。
+ *
+ * direct 锚点没有引文，直接返回 ok；结构约束由 anchorSchema 负责。
+ */
 export function matchAnchorQuote(
   anchor: Pick<Anchor, "origin" | "quote">,
   answer: Pick<AnswerVersion, "markdown" | "concepts">,
 ): AnchorQuoteMismatch {
+  if (anchor.origin === "direct") {
+    return "ok";
+  }
   const quote = normalizePlainText(anchor.quote);
   if (quote.length === 0) {
     return "empty";

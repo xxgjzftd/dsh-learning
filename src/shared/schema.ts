@@ -88,11 +88,47 @@ const quoteContextShape = {
 };
 
 /** 锚点。 */
-const anchorSchema = z.strictObject({
-  answerVersionId: idSchema,
-  origin: anchorOriginSchema,
-  ...quoteContextShape,
-});
+const anchorSchema = z
+  .strictObject({
+    answerVersionId: idSchema,
+    origin: anchorOriginSchema,
+    quote: z.string(),
+    contextBefore: z.string().optional(),
+    contextAfter: z.string().optional(),
+  })
+  .superRefine((anchor, ctx) => {
+    if (anchor.origin === "direct") {
+      if (anchor.quote !== "") {
+        ctx.addIssue({
+          code: "custom",
+          message: "直接追问不带引文。",
+          path: ["quote"],
+        });
+      }
+      if (anchor.contextBefore !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: "直接追问不保存上下文。",
+          path: ["contextBefore"],
+        });
+      }
+      if (anchor.contextAfter !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: "直接追问不保存上下文。",
+          path: ["contextAfter"],
+        });
+      }
+      return;
+    }
+    if (anchor.quote.trim().length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "引文不能为空。",
+        path: ["quote"],
+      });
+    }
+  });
 
 /** 图示焦点。 */
 const diagramFocusSchema = z.strictObject({
@@ -942,6 +978,11 @@ const deleteTopicMutationSchema = z.strictObject({
   topicId: idSchema,
 });
 
+const deleteTreeMutationSchema = z.strictObject({
+  type: z.literal("delete-tree"),
+  treeId: idSchema,
+});
+
 const assignTreeTopicMutationSchema = z.strictObject({
   type: z.literal("assign-tree-topic"),
   treeId: idSchema,
@@ -963,6 +1004,7 @@ export const mutationSchema = z.discriminatedUnion("type", [
   createTopicMutationSchema,
   renameTopicMutationSchema,
   deleteTopicMutationSchema,
+  deleteTreeMutationSchema,
   assignTreeTopicMutationSchema,
 ]);
 

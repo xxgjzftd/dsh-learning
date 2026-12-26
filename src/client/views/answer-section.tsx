@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import type { LearningNode } from '../../shared/pure';
 import {
   selectIsViewingHistoricalAnswer,
@@ -19,8 +19,8 @@ import { ANSWER_KIND_LABELS, formatDateTime } from './labels';
 /**
  * 节点回答区。
  *
- * 默认展示活动回答，历史版本可展开为只读内容。选择回答文本或点击可追问概念只建立
- * 锚点并打开追问编辑器。建议追问只在编辑器内、已有锚点时出现。图示使用 `DiagramFrame`
+ * 默认展示活动回答，历史版本可展开为只读内容。未选中文本时可直接追问，选中回答文本或
+ * 点击可追问概念则带锚点打开追问编辑器。建议追问只在编辑器内出现。图示使用 `DiagramFrame`
  * 渲染，折叠只是视图状态。复述讲解保存成功前，本组件不会挂载。
  */
 
@@ -100,16 +100,9 @@ export function AnswerSection({
   const isHistorical = selectIsViewingHistoricalAnswer(state);
   const retellMode = selectRetellMode(state);
   const markdownRef = useRef<HTMLDivElement | null>(null);
-  const [selectionHint, setSelectionHint] = useState<string | null>(null);
   const [collapsedDiagramIds, setCollapsedDiagramIds] = useState<ReadonlySet<string>>(
     () => new Set<string>(),
   );
-  const viewedAnswerId = viewedAnswer?.id ?? null;
-
-  useEffect(() => {
-    setSelectionHint(null);
-  }, [node.id, viewedAnswerId]);
-
   if (viewedAnswer === null) {
     return (
       <section className="dsh-learning-answer-section" data-testid="answer-section">
@@ -152,16 +145,15 @@ export function AnswerSection({
   const closedDraft =
     state.followUpEditorNodeId === node.id ? undefined : state.followUpDrafts[node.id];
 
-  const beginSelectionFollowUp = (): void => {
+  const beginFollowUpFromAnswer = (): void => {
     if (followUpBlocked) {
       return;
     }
     const quote = readAnswerSelection(markdownRef.current);
     if (quote === null) {
-      setSelectionHint('请先在回答中选中非空文本，或点击下方的可追问概念。');
+      actions.beginFollowUp();
       return;
     }
-    setSelectionHint(null);
     const context = readSelectionContext(markdownRef.current, quote);
     actions.beginFollowUp({
       nodeId: node.id,
@@ -176,7 +168,6 @@ export function AnswerSection({
     if (followUpBlocked) {
       return;
     }
-    setSelectionHint(null);
     actions.beginFollowUp({
       nodeId: node.id,
       answerVersionId: viewedAnswer.id,
@@ -190,7 +181,6 @@ export function AnswerSection({
       return;
     }
     const quote = readAnswerSelection(markdownRef.current);
-    setSelectionHint(null);
     if (quote === null) {
       void actions.requestDiagram({
         nodeId: node.id,
@@ -308,9 +298,9 @@ export function AnswerSection({
               type="button"
               className="dsh-learning-button"
               disabled={followUpBlocked}
-              title="先在回答中选中文本，再点击追问；也可以直接点击可追问概念。"
+              title="直接继续追问；先在回答中选中文本再点击，可带引用锚点。"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={beginSelectionFollowUp}
+              onClick={beginFollowUpFromAnswer}
               data-testid="followup-button"
             >
               追问
@@ -377,22 +367,13 @@ export function AnswerSection({
               panelTestId="answer-help-panel"
             >
               <p className="dsh-learning-info-text">
-                选中回答文字后点击「追问」或「图示解释」；未选中时「图示解释」按整段回答生成。
+                直接点击「追问」继续追问；选中回答文字后点击「追问」可引用该段内容，点击「图示解释」可针对选中句或整段回答生成。
               </p>
               <p className="dsh-learning-info-text">
                 点击可追问概念打开追问编辑器；建议追问只填入问题，不自动提交。
               </p>
             </InfoTip>
           </div>
-          {selectionHint === null ? null : (
-            <p
-              className="dsh-learning-error-text"
-              role="alert"
-              data-testid="selection-hint"
-            >
-              {selectionHint}
-            </p>
-          )}
         </div>
       ) : null}
 
@@ -420,7 +401,11 @@ export function AnswerSection({
 
       {showToolbar && closedDraft !== undefined ? (
         <div className="dsh-learning-followup-pending" data-testid="followup-pending">
-          <p>有一份未提交的追问草稿，锚点为「{closedDraft.anchor.quote}」。</p>
+          <p>
+            {closedDraft.anchor.origin === 'direct'
+              ? '有一份未提交的直接追问草稿。'
+              : `有一份未提交的追问草稿，锚点为「${closedDraft.anchor.quote}」。`}
+          </p>
           <div className="dsh-learning-inline-row">
             <button
               type="button"

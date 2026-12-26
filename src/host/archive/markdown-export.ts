@@ -6,6 +6,7 @@ import {
 } from '../../shared';
 import type {
   Anchor,
+  AnchorOrigin,
   AnswerKind,
   AnswerVersion,
   BlindTestRecord,
@@ -79,9 +80,10 @@ function labelOf<K extends string>(labels: Partial<Record<K, string>>, value: K)
 }
 
 /** 锚点来源的中文呈现。 */
-const ANCHOR_ORIGIN_LABELS: Record<'selection' | 'concept', string> = {
+const ANCHOR_ORIGIN_LABELS: Record<AnchorOrigin, string> = {
   selection: '选区',
   concept: '概念',
+  direct: '直接追问',
 };
 
 function oneLine(text: string): string {
@@ -131,7 +133,11 @@ class MarkdownWriter {
 function renderAnchor(writer: MarkdownWriter, anchor: Anchor): void {
   writer.push('- 锚点：');
   writer.push(`  - 来源回答版本 ID：${inlineCode(anchor.answerVersionId)}`);
-  writer.push(`  - 来源类型：${ANCHOR_ORIGIN_LABELS[anchor.origin] ?? anchor.origin}`);
+  writer.push(`  - 来源类型：${ANCHOR_ORIGIN_LABELS[anchor.origin]}`);
+  if (anchor.origin === 'direct') {
+    writer.blank();
+    return;
+  }
   writer.push('  - 引文：');
   writer.quote(anchor.quote, '    ');
   if (anchor.contextBefore !== undefined) {

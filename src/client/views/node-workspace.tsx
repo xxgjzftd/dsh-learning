@@ -267,14 +267,20 @@ export function NodeWorkspace({
               aria-label="来源"
               data-testid="node-source"
             >
-              <div className="dsh-learning-anchor-block">
-                <blockquote className="dsh-learning-anchor-quote" data-testid="node-anchor-quote">
-                  {anchor.quote}
-                </blockquote>
-              </div>
+              {anchor.origin === 'direct' ? (
+                <p className="dsh-learning-hint" data-testid="node-source-direct">
+                  直接追问，未引用回答中的具体文本。
+                </p>
+              ) : (
+                <div className="dsh-learning-anchor-block">
+                  <blockquote className="dsh-learning-anchor-quote" data-testid="node-anchor-quote">
+                    {anchor.quote}
+                  </blockquote>
+                </div>
+              )}
               <div className="dsh-learning-source-meta">
                 <p className="dsh-learning-source-parent">
-                  来源父节点：
+                  {anchor.origin === 'direct' ? '直接追问自：' : '来源父节点：'}
                   <span data-testid="node-source-parent-question">{parent.question}</span>
                 </p>
                 <button

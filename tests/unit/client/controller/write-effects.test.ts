@@ -69,3 +69,17 @@ describe('WriteEffectsController.handleRateReviewNotDue', () => {
     expect(read().feedback).toEqual({ kind: 'error', message: '复习问题已不到期。' })
   })
 })
+
+describe('WriteEffectsController.finalizeWriteSuccess', () => {
+  it('reports a deleted tree while leaving navigation normalization to applySnapshot', async () => {
+    const { effects, read } = setup('question-1')
+
+    await effects.finalizeWriteSuccess(
+      { mutation: { type: 'delete-tree', treeId: 'tree-1' }, context: {} },
+      { treeId: 'tree-1' },
+    )
+
+    expect(read().feedback).toEqual({ kind: 'success', message: '学习脉络已删除。' })
+    expect(read().view).toBe('review-session')
+  })
+})

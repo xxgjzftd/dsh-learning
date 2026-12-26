@@ -261,6 +261,14 @@ export function reconcileMutation(
       }
       break;
     }
+    case 'delete-tree': {
+      const existed = beforeTreeIds.has(mutation.treeId);
+      const stillExists = data.trees.some((tree) => tree.id === mutation.treeId);
+      if (existed && !stillExists) {
+        return { applied: true, result: { treeId: mutation.treeId } };
+      }
+      break;
+    }
     case 'assign-tree-topic': {
       const tree = data.trees.find((item) => item.id === mutation.treeId);
       if (tree !== undefined && tree.topicId === mutation.topicId) {

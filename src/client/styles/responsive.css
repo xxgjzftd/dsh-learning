@@ -251,6 +251,10 @@
     align-self: flex-start;
   }
 
+  .dsh-learning-thread-delete {
+    align-self: flex-start;
+  }
+
   .dsh-learning-thread-topic-options {
     right: auto;
     left: 0;

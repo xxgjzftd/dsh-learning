@@ -146,6 +146,10 @@ const CASES: { name: string; mutation: () => Mutation }[] = [
     mutation: () => ({ type: 'delete-topic', topicId: 'topic-1' }),
   },
   {
+    name: 'delete-tree',
+    mutation: () => ({ type: 'delete-tree', treeId: 'tree-2' }),
+  },
+  {
     name: 'assign-tree-topic',
     mutation: () => ({ type: 'assign-tree-topic', treeId: 'tree-2', topicId: 'topic-1' }),
   },
@@ -262,6 +266,19 @@ describe('reconcileMutation', () => {
       answer: answer('已经存在的解释。'),
     }
     const baseline = snapshot(baselineData)
+
+    expect(reconcileMutation(baseline, baseline, mutation)).toEqual({
+      applied: false,
+      result: {},
+    })
+  })
+
+  it('does not confirm a delete-tree when the tree was already absent from the baseline', () => {
+    const mutation: Mutation = { type: 'delete-tree', treeId: 'tree-2' }
+    const baseline = snapshot({
+      ...baseData,
+      trees: baseData.trees.filter((tree) => tree.id !== 'tree-2'),
+    })
 
     expect(reconcileMutation(baseline, baseline, mutation)).toEqual({
       applied: false,

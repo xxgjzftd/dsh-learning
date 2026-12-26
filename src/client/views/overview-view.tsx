@@ -54,7 +54,7 @@ export function OverviewView({
         <h3 className="dsh-learning-info-heading">学习说明</h3>
         <ul className="dsh-learning-info-list">
           <li>输入问题后，AI 回答并建立学习脉络。</li>
-          <li>在回答中选中文字可以继续追问。</li>
+          <li>可直接追问，也可选中文字或点击概念带锚点追问。</li>
           <li>理解后可以复述与复习；Ctrl/Cmd + Enter 提交。</li>
           <li>未解问题指尚未理解的节点；复习问题由节点生成，用于到期复习与盲测。</li>
         </ul>

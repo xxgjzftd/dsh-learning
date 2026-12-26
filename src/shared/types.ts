@@ -74,8 +74,9 @@ export interface Anchor {
   /** 父节点的回答版本 ID，创建时必须是父节点的活动回答。 */
   answerVersionId: string;
   origin: AnchorOrigin;
-  /** 输入原文。去除首尾空白后非空。 */
+  /** 输入原文。selection/concept 去除首尾空白后非空；direct 为空字符串。 */
   quote: string;
+  /** selection/concept 可带上下文；direct 不保存上下文。 */
   contextBefore?: string;
   contextAfter?: string;
 }
@@ -155,7 +156,7 @@ export interface LearningNode {
   treeId: string;
   /** 根节点为空。 */
   parentId: string | null;
-  /** 根节点为空。非根节点必填并引用父节点回答版本。 */
+  /** 根节点为空。非根节点必填并引用父节点回答版本；direct 锚点没有引文。 */
   anchor: Anchor | null;
   /** 去除首尾空白后非空。 */
   question: string;

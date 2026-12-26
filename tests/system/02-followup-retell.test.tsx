@@ -353,7 +353,7 @@ describe('S-005 可追问概念、建议追问与不自动创建节点', () => {
     })
   }
 
-  it('不自动显示编辑器，拒绝空白选择，概念与建议追问只填入草稿', async () => {
+  it('空白选择可直接追问，概念与建议追问只填入草稿', async () => {
     const host = await createSystemHost({ initial: conceptsData() })
     const page = await openPage(host)
     await clickTestId('nav-threads')
@@ -363,19 +363,33 @@ describe('S-005 可追问概念、建议追问与不自动创建节点', () => {
     expect(screen.queryByTestId('suggested-questions')).toBeNull()
     expect(page.state().snapshot?.data.nodes).toHaveLength(1)
 
-    // 只选中空白字符：不建立锚点，显示提示，不打开编辑器。
+    // 只选中空白字符：不建立锚点，直接打开不带引用的追问编辑器。
     selectAnswerText(screen.getByTestId('answer-markdown'), '   ')
     await click(screen.getByRole('button', { name: '追问' }), '追问')
-    expect(screen.getByTestId('selection-hint').textContent).toContain('非空文本')
-    expect(screen.queryByTestId('followup-editor')).toBeNull()
+    expect(screen.getByTestId('followup-editor')).toBeTruthy()
+    expect(screen.queryByTestId('followup-anchor-quote')).toBeNull()
+    expect(screen.getByTestId('followup-direct-note').textContent).toContain(
+      '未引用回答中的具体文本',
+    )
+    expect(screen.getByTestId('followup-editor').textContent).toContain('直接追问')
+    expect(screen.queryByTestId('selection-hint')).toBeNull()
+    expect(
+      within(screen.getByTestId('suggested-questions')).getAllByRole('button'),
+    ).toHaveLength(3)
+    expect(page.state().followUpDrafts[ROOT]?.anchor).toEqual({
+      answerVersionId: 'ans-r',
+      origin: 'direct',
+      quote: '',
+    })
     expect(page.state().snapshot?.data.nodes).toHaveLength(1)
     expect(host.generation.calls).toHaveLength(0)
 
-    // 点击概念：成为锚点，打开编辑器并显示恰好 3 条建议追问。
+    // 点击概念：替换为概念锚点并保留 3 条建议追问。
     const concepts = screen.getByTestId('concepts')
     expect(within(concepts).getAllByRole('button')).toHaveLength(3)
     await clickTestId('concept-1')
     expect(screen.getByTestId('followup-anchor-quote').textContent).toBe('拥塞窗口')
+    expect(screen.queryByTestId('followup-direct-note')).toBeNull()
     expect(screen.getByTestId('followup-editor')).toBeTruthy()
     expect(
       within(screen.getByTestId('suggested-questions')).getAllByRole('button'),

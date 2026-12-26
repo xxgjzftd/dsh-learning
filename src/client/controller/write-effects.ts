@@ -307,6 +307,11 @@ export class WriteEffectsController {
         });
         break;
       }
+      case 'delete-tree': {
+        // 树、节点、草稿与当前视图的失效由 applySnapshot 归一；这里只报告成功。
+        this.deps.patch({ feedback: { kind: 'success', message: '学习脉络已删除。' } });
+        break;
+      }
       case 'assign-tree-topic': {
         this.deps.patch({ feedback: { kind: 'success', message: '已更新分类。' } });
         break;

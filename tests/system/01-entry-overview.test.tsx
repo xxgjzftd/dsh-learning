@@ -141,7 +141,7 @@ describe('S-001 独立学习入口与学习总览', () => {
     expect(infoTrigger.getAttribute('aria-expanded')).toBe('true')
     expect(infoPanel.hasAttribute('hidden')).toBe(false)
     expect(infoPanel.textContent).toContain('输入问题后，AI 回答并建立学习脉络。')
-    expect(infoPanel.textContent).toContain('在回答中选中文字可以继续追问。')
+    expect(infoPanel.textContent).toContain('可直接追问，也可选中文字或点击概念带锚点追问。')
     expect(infoPanel.textContent).toContain('未解问题')
     expect(infoPanel.textContent).toContain('到期复习')
     await clickTestId('home-info-button')

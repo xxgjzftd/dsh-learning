@@ -63,6 +63,16 @@ function dataWithReexplainedNode2(): LearningData {
   return data
 }
 
+function dataWithDirectAnchor(): LearningData {
+  const data = createRichData()
+  data.nodes[1]!.anchor = {
+    answerVersionId: 'answer-1',
+    origin: 'direct',
+    quote: '',
+  }
+  return data
+}
+
 describe('resolveGenerationContext answer-initial', () => {
   it('includes only the root question and trims it', () => {
     const context = resolveGenerationContext(
@@ -196,6 +206,44 @@ describe('resolveGenerationContext answer-followup', () => {
         ),
       'PRECONDITION_FAILED',
     )
+  })
+
+  it('renders a direct follow-up without anchor sections or an empty quote', () => {
+    const context = resolveGenerationContext(
+      dataWithDirectAnchor(),
+      request('answer-followup', {
+        parentNodeId: 'node-1',
+        anchor: { answerVersionId: 'answer-1', origin: 'direct', quote: '' },
+        question: '直接追问？',
+      }),
+    )
+
+    expect(context.promptContext).toBe(
+      [
+        '### 问题链（根问题至父节点）\n1. TCP 如何保证可靠传输？',
+        '### 父回答版本\nTCP 通过序列号与确认应答保证可靠传输。三次握手建立连接。',
+        '### 当前追问\n直接追问？',
+      ].join('\n\n'),
+    )
+    expect(context.promptContext).not.toContain('锚点')
+    expect(context.promptContext).not.toContain('锚点引文不能为空')
+  })
+
+  it('still rejects a direct follow-up whose source answer version is no longer active', () => {
+    const error = expectCode(
+      () =>
+        resolveGenerationContext(
+          dataWithSecondAnswer(),
+          request('answer-followup', {
+            parentNodeId: 'node-1',
+            anchor: { answerVersionId: 'answer-1', origin: 'direct', quote: '' },
+            question: '直接追问？',
+          }),
+        ),
+      'PRECONDITION_FAILED',
+    )
+
+    expect(error.message).toBe('锚点必须引用父节点当前的活动回答，请刷新后重试。')
   })
 
   it('rejects a cyclic question chain with the 学习脉络 error message', () => {
@@ -427,6 +475,22 @@ describe('resolveGenerationContext summary-draft', () => {
       'PRECONDITION_FAILED',
     )
   })
+
+  it('omits the anchor section for a direct node', () => {
+    const context = resolveGenerationContext(
+      dataWithDirectAnchor(),
+      request('summary-draft', { nodeId: 'node-2', baseAnswerVersionId: 'answer-2' }),
+    )
+
+    expect(context.promptContext).toBe(
+      [
+        '### 父节点问题\nTCP 如何保证可靠传输？',
+        '### 当前问题\n序列号如何回绕？',
+        '### 活动回答\n序列号是 32 位字段，按 2^32 取模回绕。',
+      ].join('\n\n'),
+    )
+    expect(context.promptContext).not.toContain('锚点')
+  })
 })
 
 describe('resolveGenerationContext review-draft', () => {
@@ -486,5 +550,36 @@ describe('resolveGenerationContext purity', () => {
     )
 
     expect(canonicalJsonStringify(data)).toBe(before)
+  })
+})
+
+describe('resolveGenerationContext direct node sources', () => {
+  it('uses direct source wording for reexplain, retell and review draft', () => {
+    const data = dataWithDirectAnchor()
+    const contexts = [
+      resolveGenerationContext(
+        data,
+        request('answer-reexplain', { nodeId: 'node-2', baseAnswerVersionId: 'answer-2' }),
+      ),
+      resolveGenerationContext(
+        data,
+        request('retell-evaluate', {
+          nodeId: 'node-2',
+          answerVersionId: 'answer-2',
+          explanation: '讲解。',
+        }),
+      ),
+      resolveGenerationContext(
+        data,
+        request('review-draft', { nodeId: 'node-2', sourceAnswerVersionId: 'answer-2' }),
+      ),
+    ]
+
+    for (const context of contexts) {
+      expect(context.promptContext).toContain(
+        '### 节点来源\n- 父节点问题：TCP 如何保证可靠传输？\n- 来源：直接追问自父节点的回答',
+      )
+      expect(context.promptContext).not.toContain('- 锚点：')
+    }
   })
 })

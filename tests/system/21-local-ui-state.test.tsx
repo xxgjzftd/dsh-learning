@@ -20,7 +20,6 @@ import {
   openPage,
   screen,
   typeInto,
-  waitUntil,
   within,
 } from './support/harness'
 
@@ -198,9 +197,9 @@ describe('补充回归：当前路径折叠与回答区局部状态', () => {
     await host.close()
   })
 
-  it('切换节点或回答版本时清除选择提示，活动回答标题与历史回答标题一致', async () => {
+  it('无选区可直接追问，切换历史版本或节点时隐藏直接草稿，活动与历史回答标题保持一致', async () => {
     const host = await createSystemHost({ initial: uiData(), now: '2026-01-10T04:00:00.000Z' })
-    await openPage(host, { timeZone: SHANGHAI })
+    const page = await openPage(host, { timeZone: SHANGHAI })
     await clickTestId('nav-threads')
     await clickTestId('tree-open-tree-1')
     await clickTestId('tree-node-node-a')
@@ -212,8 +211,14 @@ describe('补充回归：当前路径折叠与回答区局部状态', () => {
 
     clearSelection()
     await clickTestId('followup-button')
-    await waitUntil(() => {
-      expect(screen.getByTestId('selection-hint').textContent).toContain('请先在回答中选中非空文本')
+    expect(screen.getByTestId('followup-editor')).toBeTruthy()
+    expect(screen.queryByTestId('followup-anchor-quote')).toBeNull()
+    expect(screen.getByTestId('followup-direct-note').textContent).toContain('未引用回答中的具体文本')
+    expect(screen.queryByTestId('selection-hint')).toBeNull()
+    expect(page.state().followUpDrafts['node-a']?.anchor).toEqual({
+      answerVersionId: 'ans-a-v2',
+      origin: 'direct',
+      quote: '',
     })
 
     const history = screen.getByTestId('history-answers') as HTMLDetailsElement
@@ -223,6 +228,7 @@ describe('补充回归：当前路径折叠与回答区局部状态', () => {
     expect(screen.getByTestId('answer-version-meta').textContent).toContain('只读历史版本')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('V1_ONLY')
     expect(screen.queryByTestId('answer-toolbar')).toBeNull()
+    expect(screen.queryByTestId('followup-editor')).toBeNull()
     expect(screen.queryByTestId('selection-hint')).toBeNull()
     expect(within(answerSection).getByRole('heading', { name: '历史回答（只读）' })).toBeTruthy()
 
@@ -230,15 +236,23 @@ describe('补充回归：当前路径折叠与回答区局部状态', () => {
     expect(screen.getByTestId('answer-version-meta').textContent).toContain('活动回答')
     expect(screen.getByTestId('answer-markdown').textContent).toContain('V2_ONLY')
     expect(screen.getByTestId('answer-toolbar')).toBeTruthy()
+    expect(screen.getByTestId('followup-editor')).toBeTruthy()
+    expect(screen.queryByTestId('followup-anchor-quote')).toBeNull()
     expect(screen.queryByTestId('selection-hint')).toBeNull()
 
-    clearSelection()
-    await clickTestId('followup-button')
-    expect(screen.getByTestId('selection-hint')).toBeTruthy()
+    await clickTestId('followup-close')
+    expect(screen.getByTestId('followup-pending').textContent).toContain(
+      '有一份未提交的直接追问草稿。',
+    )
+    expect(screen.getByTestId('followup-pending').textContent).not.toContain('「」')
+
     await clickTestId('tree-node-node-r')
     expect(screen.getByTestId('node-current-question').textContent).toBe('R 根问题')
     expect(screen.getByTestId('answer-toolbar')).toBeTruthy()
+    expect(screen.queryByTestId('followup-editor')).toBeNull()
+    expect(screen.queryByTestId('followup-pending')).toBeNull()
     expect(screen.queryByTestId('selection-hint')).toBeNull()
+    expect(page.state().followUpDrafts['node-a']?.anchor.origin).toBe('direct')
 
     await host.close()
   })
@@ -561,7 +575,7 @@ describe('补充回归：DSH 原生外壳、info popover 与精简说明', () =>
     expect(document.activeElement).toBe(panel)
     const infoText = panel.textContent ?? ''
     expect(infoText).toContain('输入问题后，AI 回答并建立学习脉络。')
-    expect(infoText).toContain('在回答中选中文字可以继续追问。')
+    expect(infoText).toContain('可直接追问，也可选中文字或点击概念带锚点追问。')
     expect(infoText).toContain('未解问题指尚未理解的节点')
     expect(infoText).toContain('Ctrl/Cmd + Enter')
     expect(infoText).toContain('学习概况')
@@ -640,7 +654,8 @@ describe('补充回归：DSH 原生外壳、info popover 与精简说明', () =>
     await clickTestId('answer-help-button')
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
     expect(panel.hasAttribute('hidden')).toBe(false)
-    expect(panel.textContent).toContain('选中回答文字后点击「追问」或「图示解释」')
+    expect(panel.textContent).toContain('直接点击「追问」继续追问')
+    expect(panel.textContent).toContain('选中回答文字后点击「追问」可引用该段内容')
     expect(panel.textContent).toContain('建议追问只填入问题，不自动提交')
 
     await actAndWait(() => {

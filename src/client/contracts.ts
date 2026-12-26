@@ -295,12 +295,12 @@ export interface LearningClientState {
   completedResult: CompletedResultNotice | null;
 }
 
-/** 根问题与追问提交时使用的锚点输入。 */
+/** 带锚点追问使用的输入；省略该参数给 `beginFollowUp` 表示直接追问。 */
 export interface FollowUpAnchorInput {
   /** 父节点，省略时为当前节点。 */
   nodeId?: string;
-  /** 锚点来源。 */
-  origin: AnchorOrigin;
+  /** 带锚点追问的来源，直接追问请省略整个参数。 */
+  origin: Exclude<AnchorOrigin, 'direct'>;
   /** 选中文本或概念原文。 */
   quote: string;
   /** 来源回答版本，省略时为父节点活动回答。 */
@@ -411,8 +411,8 @@ export interface LearningActions {
   /** 提交根问题生成回答并自动保存、打开。 */
   submitRootQuestion(): Promise<void>;
 
-  /** 选择文本或概念后打开追问编辑器。空锚点不打开。 */
-  beginFollowUp(input: FollowUpAnchorInput): void;
+  /** 直接追问当前节点，或按选中文本/概念锚点打开追问编辑器。 */
+  beginFollowUp(input?: FollowUpAnchorInput): void;
   /** 重新打开当前节点已有的追问草稿。 */
   openFollowUpEditor(): void;
   /** 关闭追问编辑器但保留草稿。 */
@@ -514,6 +514,8 @@ export interface LearningActions {
   confirmDeleteTopic(): Promise<void>;
   /** 将学习脉络归入分类或取消归类。 */
   assignTreeTopic(treeId: string, topicId: string | null): Promise<void>;
+  /** 删除学习脉络及其节点、回答、复习问题、复习记录和引用这些问题的盲测记录；不可恢复。 */
+  deleteTree(treeId: string): Promise<void>;
 
   /** 选择 ZIP 后打开导入确认，锁定当前 revision 与摘要，不发送请求。 */
   beginImport(source: ImportSource, fileName?: string): Promise<void>;

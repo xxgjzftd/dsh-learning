@@ -90,10 +90,16 @@ function formatNodeSource(source: NodeSource | undefined): string {
   if (source === undefined) {
     return '（根节点，无来源）';
   }
+  if (source.anchor.origin === 'direct') {
+    return `- 父节点问题：${source.parent.question}\n- 来源：直接追问自父节点的回答`;
+  }
   return `- 父节点问题：${source.parent.question}\n- 锚点：${source.anchor.quote}`;
 }
 
 function assertAnchorInAnswer(active: AnswerVersion, anchor: Anchor): void {
+  if (anchor.origin === 'direct') {
+    return;
+  }
   const mismatch = matchAnchorQuote(anchor, active);
   if (mismatch === 'empty') {
     throw new LearningDomainError('BAD_REQUEST', '锚点引文不能为空。');
@@ -151,12 +157,13 @@ export function resolveGenerationContext(
     }
     case 'answer-followup': {
       const parent = requireNode(data, request.input.parentNodeId);
+      const anchor = request.input.anchor;
       const active = requireActiveAnswer(
         parent,
-        request.input.anchor.answerVersionId,
+        anchor.answerVersionId,
         '锚点必须引用父节点当前的活动回答，请刷新后重试。',
       );
-      assertAnchorInAnswer(active, request.input.anchor);
+      assertAnchorInAnswer(active, anchor);
       const chain = questionChain(data, parent)
         .map((question, index) => `${index + 1}. ${question}`)
         .join('\n');
@@ -164,8 +171,13 @@ export function resolveGenerationContext(
         task: request.task,
         promptContext: compose([
           section('问题链（根问题至父节点）', chain),
-          section('锚点所在父回答版本', active.markdown),
-          section('锚点', request.input.anchor.quote),
+          section(
+            anchor.origin === 'direct' ? '父回答版本' : '锚点所在父回答版本',
+            active.markdown,
+          ),
+          ...(anchor.origin === 'direct'
+            ? []
+            : [section('锚点', anchor.quote)]),
           section('当前追问', request.input.question.trim()),
         ]),
       };
@@ -257,7 +269,9 @@ export function resolveGenerationContext(
         task: request.task,
         promptContext: compose([
           section('父节点问题', source.parent.question),
-          section('锚点', source.anchor.quote),
+          ...(source.anchor.origin === 'direct'
+            ? []
+            : [section('锚点', source.anchor.quote)]),
           section('当前问题', node.question),
           section('活动回答', active.markdown),
         ]),

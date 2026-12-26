@@ -283,6 +283,9 @@ function checkAnchor(
   if (anchor === null) {
     return;
   }
+  if (anchor.origin === "direct") {
+    return;
+  }
   const mismatch = matchAnchorQuote(anchor, sourceAnswer);
   if (mismatch === "empty") {
     issueAt(issues, anchorPath, "锚点引文规范化后不能为空。");
@@ -306,8 +309,9 @@ function checkAnchor(
  *
  * 先执行 `learningDataSchema`。通过后校验：全部实体 ID 全局唯一。分类、学习脉络、节点、回答版本、
  * 锚点、摘要、复述、图示、复习问题、复习记录与盲测的引用与约束。每条学习脉络唯一根节点、父链无环
- * 并到达根节点。锚点引文与概念匹配。摘要来源为直接子节点。图示引文与数值来源。
- * 复习记录连续链与问题当前字段一致。盲测题目存在。最后检查规范化 JSON 的 8 MiB 预算。
+ * 并到达根节点。selection/concept 锚点的引文与概念匹配（direct 锚点无引文校验）。
+ * 摘要来源为直接子节点。图示引文与数值来源。复习记录连续链与问题当前字段一致。
+ * 盲测题目存在。最后检查规范化 JSON 的 8 MiB 预算。
  *
  * @returns `ok` 为真表示数据可直接持久化或替换当前状态。问题按可读路径逐条返回。
  */

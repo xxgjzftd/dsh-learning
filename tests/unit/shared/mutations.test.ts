@@ -1294,7 +1294,7 @@ describe('applyMutation context validation', () => {
 })
 
 describe('applyMutation full success chain', () => {
-  it('applies all fourteen mutation types in sequence and keeps the data valid', () => {
+  it('applies the fourteen non-delete mutation types in sequence and keeps the data valid', () => {
     const rootDraft = makeDraft({
       markdown: '根回答，包含概念甲。',
       concepts: ['概念甲'],
@@ -1565,6 +1565,7 @@ describe('applyMutation immutability', () => {
     { name: 'create-topic', mutation: { type: 'create-topic', name: '主题' }, ids: ['topic-a'] },
     { name: 'rename-topic', mutation: { type: 'rename-topic', topicId: 'topic-1', name: '名称' }, ids: [] },
     { name: 'delete-topic', mutation: { type: 'delete-topic', topicId: 'topic-1' }, ids: [] },
+    { name: 'delete-tree', mutation: { type: 'delete-tree', treeId: 'tree-1' }, ids: [] },
     { name: 'assign-tree-topic', mutation: { type: 'assign-tree-topic', treeId: 'tree-2', topicId: 'topic-1' }, ids: [] },
   ]
 

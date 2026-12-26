@@ -467,7 +467,7 @@ describe('learningSnapshotSchema', () => {
 })
 
 describe('mutationSchema', () => {
-  it('accepts all fourteen mutation types', () => {
+  it('accepts all fifteen mutation types', () => {
     const base = { answer: makeDraft() }
     const mutations = [
       { type: 'create-root', question: '问题？', ...base },
@@ -514,6 +514,7 @@ describe('mutationSchema', () => {
       { type: 'create-topic', name: '主题' },
       { type: 'rename-topic', topicId: 'topic-1', name: '名称' },
       { type: 'delete-topic', topicId: 'topic-1' },
+      { type: 'delete-tree', treeId: 'tree-1' },
       { type: 'assign-tree-topic', treeId: 'tree-1', topicId: null },
     ]
 
@@ -527,6 +528,7 @@ describe('mutationSchema', () => {
       { type: 'create-topic', name: '   ' },
       { type: 'rate-review', questionId: 'rq-1', rating: 'easy' },
       { type: 'assign-tree-topic', treeId: 'tree-1' },
+      { type: 'delete-tree', treeId: '   ' },
       { type: 'append-answer', nodeId: 'node-1', baseAnswerVersionId: 'answer-1' },
       { type: 'save-blind-test', items: [] },
       { type: 'unknown' },

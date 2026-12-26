@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import type { z } from 'zod'
 import type {
+  Anchor,
   AnswerDraft,
   DiagramSpec,
   GenerateRequest,
@@ -29,5 +30,8 @@ describe('schema output types match handwritten shared contracts', () => {
     expectTypeOf<z.infer<typeof answerDraftSchema>>().toEqualTypeOf<AnswerDraft>()
     expectTypeOf<z.infer<typeof retellEvaluationSchema>>().toEqualTypeOf<RetellEvaluation>()
     expectTypeOf<z.infer<typeof generateRequestSchema>>().toEqualTypeOf<GenerateRequest>()
+    expectTypeOf<
+      NonNullable<z.infer<typeof learningDataSchema>['nodes'][number]['anchor']>
+    >().toEqualTypeOf<Anchor>()
   })
 })

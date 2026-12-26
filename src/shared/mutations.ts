@@ -255,6 +255,9 @@ function replaceReviewQuestion(
 }
 
 function assertAnchorInAnswer(active: AnswerVersion, anchor: Anchor): void {
+  if (anchor.origin === "direct") {
+    return;
+  }
   const mismatch = matchAnchorQuote(anchor, active);
   if (mismatch === "empty") {
     throw new LearningDomainError("BAD_REQUEST", "锚点引文不能为空。");
@@ -290,7 +293,8 @@ function assertBudget(data: LearningData): void {
  * `reviewedOn` 取上下文 `today`。全部新 ID 由 `context.ids()` 依次生成。输入数据不被修改。
  * 新锚点与新增图示、复述、摘要、复习问题只引用节点当前活动回答版本。摘要追加至来源节点的
  * 父节点补充区。复习评分只接受到期问题并按三档间隔追加记录。删除分类时同一次归约清空相关
- * 学习脉络归类。归约后执行 8 MiB 数据预算与完整 `validateLearningData` 校验。
+ * 学习脉络归类。删除学习脉络时级联移除其节点、复习问题、复习记录与相关盲测记录。归约后执行
+ * 8 MiB 数据预算与完整 `validateLearningData` 校验。
  *
  * ID 生成顺序：`create-root` 为 tree、node、answer。`create-follow-up` 为 node、answer。
  * `append-answer` 为 answer。其余变更按创建的单条记录生成。
@@ -647,6 +651,38 @@ export function applyMutation(
         trees,
       };
       result = { topicId: location.topic.id };
+      break;
+    }
+    case "delete-tree": {
+      const location = requireTree(data, input.treeId);
+      const removedNodeIds = new Set(
+        data.nodes
+          .filter((node) => node.treeId === location.tree.id)
+          .map((node) => node.id),
+      );
+      const removedQuestionIds = new Set(
+        data.reviewQuestions
+          .filter((question) => removedNodeIds.has(question.sourceNodeId))
+          .map((question) => question.id),
+      );
+      nextData = {
+        ...data,
+        trees: data.trees.filter((_, index) => index !== location.index),
+        nodes: data.nodes.filter((node) => !removedNodeIds.has(node.id)),
+        reviewQuestions: data.reviewQuestions.filter(
+          (question) => !removedQuestionIds.has(question.id),
+        ),
+        reviewRecords: data.reviewRecords.filter(
+          (record) => !removedQuestionIds.has(record.reviewQuestionId),
+        ),
+        blindTests: data.blindTests.filter(
+          (blindTest) =>
+            !blindTest.items.some((item) =>
+              removedQuestionIds.has(item.questionId),
+            ),
+        ),
+      };
+      result = { treeId: location.tree.id };
       break;
     }
     case "assign-tree-topic": {

@@ -305,6 +305,7 @@ export class LearningController implements LearningStateSource {
       cancelDeleteTopic: this.cancelDeleteTopic.bind(this),
       confirmDeleteTopic: this.confirmDeleteTopic.bind(this),
       assignTreeTopic: this.assignTreeTopic.bind(this),
+      deleteTree: this.deleteTree.bind(this),
       beginImport: this.beginImport.bind(this),
       confirmImport: this.confirmImport.bind(this),
       checkImportOutcome: this.checkImportOutcome.bind(this),
@@ -1452,7 +1453,7 @@ export class LearningController implements LearningStateSource {
     await this.runAnswerInitial({ task: 'answer-initial', question });
   }
 
-  beginFollowUp(input: FollowUpAnchorInput): void {
+  beginFollowUp(input?: FollowUpAnchorInput): void {
     if (this.disposed) {
       return;
     }
@@ -1464,7 +1465,10 @@ export class LearningController implements LearningStateSource {
       this.setFeedback('error', '当前暂不能编辑追问，请稍后重试。');
       return;
     }
-    const node = input.nodeId === undefined ? this.findNode(this.state.currentNodeId) : this.findNode(input.nodeId);
+    const node =
+      input?.nodeId === undefined
+        ? this.findNode(this.state.currentNodeId)
+        : this.findNode(input.nodeId);
     if (node === null) {
       this.setFeedback('error', '请先打开一个节点。');
       return;
@@ -1473,29 +1477,39 @@ export class LearningController implements LearningStateSource {
       this.setFeedback('error', '追问正在保存或等待处理，请稍候。');
       return;
     }
-    if (input.quote.trim().length === 0) {
-      this.setFeedback('error', '须选择非空文本。');
-      return;
-    }
-    const answerVersionId = input.answerVersionId ?? node.activeAnswerVersionId;
-    if (!node.answers.some((answer) => answer.id === answerVersionId)) {
-      this.setFeedback('error', '回答版本不存在，请刷新后重试。');
-      return;
-    }
-    if (answerVersionId !== node.activeAnswerVersionId) {
-      this.setFeedback('error', '只有活动回答可以发起追问。');
-      return;
-    }
-    const anchor: Anchor = {
-      answerVersionId,
-      origin: input.origin,
-      quote: input.quote,
-    };
-    if (input.contextBefore !== undefined && input.contextBefore.trim().length > 0) {
-      anchor.contextBefore = input.contextBefore;
-    }
-    if (input.contextAfter !== undefined && input.contextAfter.trim().length > 0) {
-      anchor.contextAfter = input.contextAfter;
+    let anchor: Anchor;
+    if (input === undefined) {
+      const answerVersionId = node.activeAnswerVersionId;
+      if (!node.answers.some((answer) => answer.id === answerVersionId)) {
+        this.setFeedback('error', '当前节点没有可用的回答版本。');
+        return;
+      }
+      anchor = { answerVersionId, origin: 'direct', quote: '' };
+    } else {
+      if (input.quote.trim().length === 0) {
+        this.setFeedback('error', '须选择非空文本。');
+        return;
+      }
+      const answerVersionId = input.answerVersionId ?? node.activeAnswerVersionId;
+      if (!node.answers.some((answer) => answer.id === answerVersionId)) {
+        this.setFeedback('error', '回答版本不存在，请刷新后重试。');
+        return;
+      }
+      if (answerVersionId !== node.activeAnswerVersionId) {
+        this.setFeedback('error', '只有活动回答可以发起追问。');
+        return;
+      }
+      anchor = {
+        answerVersionId,
+        origin: input.origin,
+        quote: input.quote,
+      };
+      if (input.contextBefore !== undefined && input.contextBefore.trim().length > 0) {
+        anchor.contextBefore = input.contextBefore;
+      }
+      if (input.contextAfter !== undefined && input.contextAfter.trim().length > 0) {
+        anchor.contextAfter = input.contextAfter;
+      }
     }
     const existing = this.state.followUpDrafts[node.id];
     const sameExisting =
@@ -1634,7 +1648,7 @@ export class LearningController implements LearningStateSource {
     }
     const draft = this.state.followUpDrafts[nodeId];
     if (draft === undefined) {
-      this.setFeedback('error', '请先选择要追问的文本或概念。');
+      this.setFeedback('error', '请先打开追问编辑器，再提交追问。');
       return;
     }
     const question = draft.question.trim();
@@ -1647,7 +1661,8 @@ export class LearningController implements LearningStateSource {
       });
       return;
     }
-    if (draft.anchor.quote.trim().length === 0) {
+    const isDirect = draft.anchor.origin === 'direct';
+    if (!isDirect && draft.anchor.quote.trim().length === 0) {
       this.patch({
         followUpDrafts: {
           ...this.state.followUpDrafts,
@@ -1665,7 +1680,12 @@ export class LearningController implements LearningStateSource {
       this.patch({
         followUpDrafts: {
           ...this.state.followUpDrafts,
-          [nodeId]: { ...draft, error: '回答已更新，请重新选择追问文本。' },
+          [nodeId]: {
+            ...draft,
+            error: isDirect
+              ? '回答版本已更新，请关闭后重新发起追问。'
+              : '回答版本已更新，请重新选择追问文本。',
+          },
         },
       });
       return;
@@ -2584,6 +2604,35 @@ export class LearningController implements LearningStateSource {
     }
     this.patch({ feedback: null });
     await this.enqueueWrite({ type: 'assign-tree-topic', treeId, topicId });
+  }
+
+  async deleteTree(treeId: string): Promise<void> {
+    if (this.disposed) {
+      return;
+    }
+    if (this.findTree(treeId) === null) {
+      this.setFeedback('error', '学习脉络不存在，请刷新后重试。');
+      return;
+    }
+    if (
+      this.isWriteActiveFor(
+        'delete-tree',
+        (mutation) => mutation.type === 'delete-tree' && mutation.treeId === treeId,
+      )
+    ) {
+      this.setFeedback(
+        'error',
+        this.state.write?.status === 'saving'
+          ? '学习脉络正在删除，请稍候。'
+          : '学习脉络删除尚未完成，请先重试、查询确认或关闭。',
+      );
+      return;
+    }
+    if (!this.ensureCanStartWrite()) {
+      return;
+    }
+    this.patch({ feedback: null });
+    await this.enqueueWrite({ type: 'delete-tree', treeId });
   }
 
   // ---------------------------------------------------------------------------

@@ -22,7 +22,7 @@ export const UNRESOLVED_UNDERSTANDING_STATES = [
 export const ANSWER_KINDS = ["initial", "reexplanation"] as const;
 
 /** 锚点来源。 */
-export const ANCHOR_ORIGINS = ["selection", "concept"] as const;
+export const ANCHOR_ORIGINS = ["selection", "concept", "direct"] as const;
 
 /** 复述评判结论。 */
 export const RETELL_VERDICTS = [

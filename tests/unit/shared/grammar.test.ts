@@ -3,6 +3,7 @@ import {
   answerPlainText,
   matchAnchorQuote,
   matchFocusQuote,
+  type AnchorOrigin,
   type AnchorQuoteMismatch,
   type FocusQuoteMismatch,
 } from '../../../src/shared'
@@ -14,7 +15,7 @@ const ANSWER = {
 
 const ANCHOR_CASES: readonly {
   name: string
-  origin: 'selection' | 'concept'
+  origin: AnchorOrigin
   quote: string
   expected: AnchorQuoteMismatch
 }[] = [
@@ -71,6 +72,18 @@ const ANCHOR_CASES: readonly {
     origin: 'selection',
     quote: '   ',
     expected: 'empty',
+  },
+  {
+    name: 'accepts a direct anchor without quote matching',
+    origin: 'direct',
+    quote: '',
+    expected: 'ok',
+  },
+  {
+    name: 'leaves direct anchor quote structure to the schema',
+    origin: 'direct',
+    quote: '不参与匹配的文本',
+    expected: 'ok',
   },
   {
     name: 'rejects a full-width whitespace-only anchor quote',
